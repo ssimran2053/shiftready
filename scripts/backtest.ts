@@ -3,9 +3,9 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_CONFIG, GENERATOR_VERSION, generate, type BacktestConfig } from '@/lib/backtest/generate';
-import { applyMode, MODES, replay, type MissingMode } from '@/lib/backtest/replay';
-import { aggregate, dataLatencyHours, scoreTimeline, type ModeMetrics, type TimelineScore } from '@/lib/backtest/score';
+import { DEFAULT_CONFIG, GENERATOR_VERSION, generate, type BacktestConfig } from '@/scripts/backtest/generate';
+import { applyMode, MODES, replay, type MissingMode } from '@/scripts/backtest/replay';
+import { aggregate, dataLatencyHours, scoreTimeline, type ModeMetrics, type TimelineScore } from '@/scripts/backtest/score';
 import { RULE_VERSION } from '@/lib/warning/evaluate';
 import { C } from '@/lib/config/constants';
 
@@ -156,8 +156,8 @@ export function multiSeedSummary(seeds: number[]): string {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   if (process.argv.includes('--multi')) {
     const md = multiSeedSummary([2026, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    mkdirSync(path.resolve('backtest'), { recursive: true });
-    writeFileSync(path.resolve('backtest/MULTI_SEED.md'), md);
+    mkdirSync(path.resolve('submission/backtest'), { recursive: true });
+    writeFileSync(path.resolve('submission/backtest/MULTI_SEED.md'), md);
     console.log(md);
     process.exit(0);
   }
@@ -169,12 +169,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
   if (learners !== undefined && !(Number.isInteger(learners) && learners > 0)) throw new Error('--learners must be a positive integer');
   const run = runBacktest(seed, new Date(), learners ? { learners } : {});
   if (learners) run.runId += `-learners${learners}`;
-  const dir = path.resolve('backtest/runs');
+  const dir = path.resolve('submission/backtest/runs');
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${run.runId}.json`), JSON.stringify(run, null, 2));
   const md = toMarkdown(run);
   writeFileSync(path.join(dir, `${run.runId}.md`), md);
   // LATEST.md is always the spec configuration; cohort-size variants are sensitivity analyses only.
-  if (!learners) writeFileSync(path.resolve('backtest/LATEST.md'), md);
+  if (!learners) writeFileSync(path.resolve('submission/backtest/LATEST.md'), md);
   console.log(md);
 }

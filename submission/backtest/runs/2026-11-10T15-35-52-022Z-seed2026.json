@@ -1,0 +1,1511 @@
+{
+  "runId": "2026-11-10T15-35-52-022Z-seed2026",
+  "createdAt": "2026-11-10T15:35:52.022Z",
+  "seed": 2026,
+  "ruleVersion": "uew-1.0",
+  "generatorVersion": "bt-gen-1.0",
+  "config": {
+    "timelines": 20,
+    "injected": 10,
+    "weeks": 26,
+    "learners": 12,
+    "attemptProbability": 0.92,
+    "baseMissRate": 0.3,
+    "peakMissRate": 0.8,
+    "baseIncidentsPerWeek": 1,
+    "peakIncidentsPerWeek": 4,
+    "onsetWeekRange": [
+      10,
+      18
+    ],
+    "rampWeeksRange": [
+      3,
+      5
+    ],
+    "eventDelayRange": [
+      2,
+      4
+    ],
+    "reportDelayHoursRange": [
+      1,
+      72
+    ],
+    "timezone": "America/Los_Angeles",
+    "startWeekKey": 2905,
+    "seed": 2026
+  },
+  "thresholds": {
+    "WEIGHT_CRITICAL": 2,
+    "CVI_THRESHOLD": 1.2,
+    "MIN_GROUP_SIZE": 10,
+    "INCIDENT_BASELINE_WEEKS": 8,
+    "INCIDENT_SD_MULTIPLIER": 2,
+    "INCIDENT_MIN_SD": 1,
+    "INCIDENT_MIN_COUNT": 2,
+    "ALERT_PAIRING_DAYS": 7,
+    "ALERT_COOLDOWN_DAYS": 7,
+    "FEED_STALE_DAYS": 14
+  },
+  "dataLatency": {
+    "medianHours": 36,
+    "maxHours": 72
+  },
+  "modes": {
+    "full": {
+      "metrics": {
+        "sensitivity": {
+          "detected": 6,
+          "injected": 10,
+          "value": 0.6
+        },
+        "ppv": {
+          "truePositive": 6,
+          "allAlerts": 18,
+          "value": 0.3333333333333333
+        },
+        "falseAlarms": {
+          "controlAlertWeeks": 1,
+          "eligibleControlWeeks": 180,
+          "per26ControlUnitWeeks": 0.14444444444444446,
+          "controlAlertWeeksRaw": 1,
+          "rawControlWeeks": 260,
+          "per26Raw": 0.1
+        },
+        "leadTimeWeeks": {
+          "median": 1,
+          "min": 1,
+          "max": 3,
+          "values": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            3
+          ]
+        },
+        "totalAlertEpisodes": 18,
+        "falseBreakdown": {
+          "controlEpisodes": 1,
+          "injectedOtherFamilyOrPreOnset": 0,
+          "eventWeekSameProblem": 3,
+          "postEventSameProblem": 8
+        },
+        "detectedByEventWeek": 9
+      },
+      "timelines": [
+        {
+          "id": "T01",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 14,
+              "endWeek": 14
+            },
+            {
+              "family": "handoff_completeness",
+              "startWeek": 23,
+              "endWeek": 23
+            },
+            {
+              "family": "handoff_completeness",
+              "startWeek": 25,
+              "endWeek": 25
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 14,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 2,
+          "postEventSameProblemEpisodes": 2,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 3,
+          "alertWeeksAll": 3
+        },
+        {
+          "id": "T02",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "fall_safety",
+              "startWeek": 20,
+              "endWeek": 20
+            },
+            {
+              "family": "fall_safety",
+              "startWeek": 23,
+              "endWeek": 23
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 20,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 1,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T03",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "medication_safety",
+              "startWeek": 13,
+              "endWeek": 13
+            },
+            {
+              "family": "medication_safety",
+              "startWeek": 24,
+              "endWeek": 24
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 2,
+          "postEventSameProblemEpisodes": 1,
+          "eventWeekEpisodes": 1,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T04",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "medication_safety",
+              "startWeek": 20,
+              "endWeek": 21
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 20,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T05",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "fall_safety",
+              "startWeek": 16,
+              "endWeek": 16
+            },
+            {
+              "family": "fall_safety",
+              "startWeek": 20,
+              "endWeek": 20
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 16,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 1,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T06",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 15,
+              "endWeek": 16
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 15,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T07",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "fall_safety",
+              "startWeek": 15,
+              "endWeek": 15
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 15,
+          "leadTimeWeeks": 3,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T08",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 15,
+              "endWeek": 15
+            },
+            {
+              "family": "handoff_completeness",
+              "startWeek": 20,
+              "endWeek": 20
+            },
+            {
+              "family": "handoff_completeness",
+              "startWeek": 23,
+              "endWeek": 23
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 3,
+          "postEventSameProblemEpisodes": 2,
+          "eventWeekEpisodes": 1,
+          "alertWeeksAfterWarmup": 3,
+          "alertWeeksAll": 3
+        },
+        {
+          "id": "T09",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "fall_safety",
+              "startWeek": 18,
+              "endWeek": 18
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 1,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T10",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 16,
+              "endWeek": 16
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 1,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T11",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T12",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T13",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T14",
+          "kind": "control",
+          "episodes": [
+            {
+              "family": "fall_safety",
+              "startWeek": 9,
+              "endWeek": 9
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T15",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T16",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T17",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T18",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T19",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T20",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        }
+      ]
+    },
+    "drop10": {
+      "metrics": {
+        "sensitivity": {
+          "detected": 4,
+          "injected": 10,
+          "value": 0.4
+        },
+        "ppv": {
+          "truePositive": 4,
+          "allAlerts": 10,
+          "value": 0.4
+        },
+        "falseAlarms": {
+          "controlAlertWeeks": 0,
+          "eligibleControlWeeks": 180,
+          "per26ControlUnitWeeks": 0,
+          "controlAlertWeeksRaw": 0,
+          "rawControlWeeks": 260,
+          "per26Raw": 0
+        },
+        "leadTimeWeeks": {
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "totalAlertEpisodes": 10,
+        "falseBreakdown": {
+          "controlEpisodes": 0,
+          "injectedOtherFamilyOrPreOnset": 0,
+          "eventWeekSameProblem": 2,
+          "postEventSameProblem": 4
+        },
+        "detectedByEventWeek": 6
+      },
+      "timelines": [
+        {
+          "id": "T01",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 14,
+              "endWeek": 14
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 14,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T02",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "fall_safety",
+              "startWeek": 20,
+              "endWeek": 20
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 20,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T03",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "medication_safety",
+              "startWeek": 12,
+              "endWeek": 12
+            },
+            {
+              "family": "medication_safety",
+              "startWeek": 24,
+              "endWeek": 24
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 12,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 1,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T04",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "medication_safety",
+              "startWeek": 20,
+              "endWeek": 21
+            }
+          ],
+          "detected": true,
+          "firstTrueAlertWeek": 20,
+          "leadTimeWeeks": 1,
+          "truePositiveEpisodes": 1,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T05",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T06",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 16,
+              "endWeek": 16
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 1,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T07",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T08",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 17,
+              "endWeek": 17
+            },
+            {
+              "family": "handoff_completeness",
+              "startWeek": 23,
+              "endWeek": 23
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 2,
+          "postEventSameProblemEpisodes": 2,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 2,
+          "alertWeeksAll": 2
+        },
+        {
+          "id": "T09",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "fall_safety",
+              "startWeek": 18,
+              "endWeek": 18
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 1,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T10",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 16,
+              "endWeek": 16
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 1,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T11",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T12",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T13",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T14",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T15",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T16",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T17",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T18",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T19",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T20",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        }
+      ]
+    },
+    "drop30": {
+      "metrics": {
+        "sensitivity": {
+          "detected": 0,
+          "injected": 10,
+          "value": 0
+        },
+        "ppv": {
+          "truePositive": 0,
+          "allAlerts": 1,
+          "value": 0
+        },
+        "falseAlarms": {
+          "controlAlertWeeks": 0,
+          "eligibleControlWeeks": 180,
+          "per26ControlUnitWeeks": 0,
+          "controlAlertWeeksRaw": 0,
+          "rawControlWeeks": 260,
+          "per26Raw": 0
+        },
+        "leadTimeWeeks": {
+          "median": null,
+          "min": null,
+          "max": null,
+          "values": []
+        },
+        "totalAlertEpisodes": 1,
+        "falseBreakdown": {
+          "controlEpisodes": 0,
+          "injectedOtherFamilyOrPreOnset": 0,
+          "eventWeekSameProblem": 0,
+          "postEventSameProblem": 1
+        },
+        "detectedByEventWeek": 0
+      },
+      "timelines": [
+        {
+          "id": "T01",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T02",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T03",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T04",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T05",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T06",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T07",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T08",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T09",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T10",
+          "kind": "injected",
+          "episodes": [
+            {
+              "family": "handoff_completeness",
+              "startWeek": 16,
+              "endWeek": 16
+            }
+          ],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 1,
+          "postEventSameProblemEpisodes": 1,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 1,
+          "alertWeeksAll": 1
+        },
+        {
+          "id": "T11",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T12",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T13",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T14",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T15",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T16",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T17",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T18",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T19",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T20",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        }
+      ]
+    },
+    "signalB_outage": {
+      "metrics": {
+        "sensitivity": {
+          "detected": 0,
+          "injected": 10,
+          "value": 0
+        },
+        "ppv": {
+          "truePositive": 0,
+          "allAlerts": 0,
+          "value": null
+        },
+        "falseAlarms": {
+          "controlAlertWeeks": 0,
+          "eligibleControlWeeks": 180,
+          "per26ControlUnitWeeks": 0,
+          "controlAlertWeeksRaw": 0,
+          "rawControlWeeks": 260,
+          "per26Raw": 0
+        },
+        "leadTimeWeeks": {
+          "median": null,
+          "min": null,
+          "max": null,
+          "values": []
+        },
+        "totalAlertEpisodes": 0,
+        "falseBreakdown": {
+          "controlEpisodes": 0,
+          "injectedOtherFamilyOrPreOnset": 0,
+          "eventWeekSameProblem": 0,
+          "postEventSameProblem": 0
+        },
+        "detectedByEventWeek": 0
+      },
+      "timelines": [
+        {
+          "id": "T01",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T02",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T03",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T04",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T05",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T06",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T07",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T08",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T09",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T10",
+          "kind": "injected",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T11",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T12",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T13",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T14",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T15",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T16",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T17",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T18",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T19",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        },
+        {
+          "id": "T20",
+          "kind": "control",
+          "episodes": [],
+          "detected": false,
+          "firstTrueAlertWeek": null,
+          "leadTimeWeeks": null,
+          "truePositiveEpisodes": 0,
+          "falseEpisodes": 0,
+          "postEventSameProblemEpisodes": 0,
+          "eventWeekEpisodes": 0,
+          "alertWeeksAfterWarmup": 0,
+          "alertWeeksAll": 0
+        }
+      ]
+    }
+  },
+  "targets": {
+    "sensitivity": 0.8,
+    "ppv": 0.6,
+    "falseAlarmsPer26": 1,
+    "leadTimeWeeks": 1
+  },
+  "statement": "The generator and alert rule share assumptions. This tests the logic, not real-world prediction."
+}
