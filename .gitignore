@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+.claude/worktrees/
+CLAUDE.local.md
+coverage/
