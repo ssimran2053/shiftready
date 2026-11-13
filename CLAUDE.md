@@ -95,3 +95,36 @@ Never change these to make a test pass. Changes need Sim's approval, a `docs/CHA
 
 ## 8. Definition of done
 Ticket checks pass on a named commit, typecheck passes, no out-of-scope files changed, Evidence Log updated, and CI passes before merge. Hooks give feedback, and CI is the gate. Any Should ticket may be cut at a risk gate. Must tickets may not be cut without Sim's approval.
+
+## 9. Git Commit Rules
+Before creating any commit, test whether the project builds and runs, and never add `Co-Authored-By` lines.
+Use one of three status colors at the start of the commit message:
+
+* `green` (release quality): The code builds, runs, and works as expected. Safe to revert to later.
+* `blue` (beyond release quality): Cleanup, refactoring, or personal-taste changes made after the code already works. Does not change how the program outputs or operates. Builds, runs, and is safe to revert to.
+* `red` (interim save): Work-in-progress checkpoint to back up unfinished code. Do not revert to red commits. You must explicitly state in the description whether it builds, runs, or neither.
+
+Use this exact commit message format:
+
+```
+<color> ==> <description, 75 characters or less>
+<prefix> <FileName>: <what changed and why>
+```
+
+File prefixes:
+
+* `+++`: file added in this commit
+* `---`: file deleted in this commit
+* `***`: existing file modified in this commit
+
+Example:
+
+```
+green ==> Added Singleton renderer and fixed window resize
++++ MyRenderer.java: New singleton class for rendering
+*** Driver.java: Uses MyRenderer instead of inline draw code
+--- OldDraw.java: Redundant after MyRenderer
+
+red ==> WIP collision logic, builds but doesn't run correctly
+*** Ball.java: Started bounce detection
+```
