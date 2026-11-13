@@ -163,7 +163,11 @@ export function buildChart(bundle: FhirBundle, overlayInput: unknown): Chart {
 
 type Sql = ReturnType<typeof postgres>;
 
-/** Upserts the patient and replaces its chart lines in one transaction. Idempotent. Returns the patient id. */
+/**
+ * Upserts the patient and its chart lines in one transaction. Idempotent. Returns the patient id.
+ * Lines are upserted on (patient_id, line_no) so their ids stay stable: scoring_key_items and
+ * feedback_items reference chart_lines, and a delete-and-reinsert would break a reseed (A2).
+ */
 export async function writeChart(sql: Sql, chart: Chart): Promise<string> {
   const p = chart.patient;
   return sql.begin(async (tx) => {
@@ -176,9 +180,17 @@ export async function writeChart(sql: Sql, chart: Chart): Promise<string> {
         chart_json = excluded.chart_json
       returning id`;
     const patientId = row!.id;
-    await tx`delete from chart_lines where patient_id = ${patientId}`;
+    await tx`delete from chart_lines where patient_id = ${patientId} and line_no > ${chart.lines.length}`;
     const lineRows = chart.lines.map((l) => ({ patient_id: patientId, ...l }));
-    await tx`insert into chart_lines ${tx(lineRows, 'patient_id', 'line_no', 'section', 'label', 'value', 'fhir_resource_ref', 'loinc_code', 'is_abnormal')}`;
+    await tx`
+      insert into chart_lines ${tx(lineRows, 'patient_id', 'line_no', 'section', 'label', 'value', 'fhir_resource_ref', 'loinc_code', 'is_abnormal')}
+      on conflict (patient_id, line_no) do update set
+        section = excluded.section,
+        label = excluded.label,
+        value = excluded.value,
+        fhir_resource_ref = excluded.fhir_resource_ref,
+        loinc_code = excluded.loinc_code,
+        is_abnormal = excluded.is_abnormal`;
     return patientId;
   }) as Promise<string>;
 }
