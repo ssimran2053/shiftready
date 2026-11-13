@@ -1,0 +1,237 @@
+// Ticket L1.2 (F001 lean deviation, F008). Guest sessions: signed cookies, one per role.
+// A cookie only names a profile. Role, unit, notice state and guest flag always come from the database.
+
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { Sql } from '@/lib/db';
+
+export type Role = 'learner' | 'educator';
+export const ROLES: readonly Role[] = ['learner', 'educator'];
+export const COOKIE_NAMES: Record<Role, string> = { learner: 'sr_learner', educator: 'sr_educator' };
+
+/** Bump when the notice text changes; every profile then has to accept again. */
+export const NOTICE_VERSION = 'typed-1';
+/** Draft wording (Sim to confirm, decision D10). No retention sentence until D2-D4 are decided. */
+export const NOTICE_LINES: readonly string[] = [
+  'ShiftReady is a training prototype. It is not a clinical tool, and its content has not been clinically reviewed.',
+  'Every patient, chart and incident report here is synthetic.',
+  'Do not enter real patient information, real names, or details from a real workplace.',
+  "When you submit a hand-off for AI scoring, its text is stored in this prototype's database and sent to Anthropic's Claude.",
+  'This build does not collect or record audio.',
+  'You are using a temporary guest profile. To limit repeated sign-ups, a keyed hash of your network address may be stored with it.',
+];
+
+export type Session = {
+  profileId: string;
+  role: Role;
+  unitId: string | null;
+  isGuest: boolean;
+  /** True only when the current NOTICE_VERSION was accepted. */
+  noticeAccepted: boolean;
+  /** Guests only. */
+  expiresAt: Date | null;
+};
+
+type Payload = { v: 1; pid: string; role: Role; exp: number };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (s: unknown): s is string => typeof s === 'string' && UUID.test(s);
+
+export function sessionSecret(env: Record<string, string | undefined> = process.env): string {
+  const s = env.SESSION_SECRET;
+  if (!s || s.length < 32) throw new Error('SESSION_SECRET is missing or shorter than 32 characters (see .env.example).');
+  return s;
+}
+
+const mac = (data: string, secret: string) => createHmac('sha256', secret).update(data).digest('base64url');
+
+export function signSession(p: { profileId: string; role: Role; expiresAt: Date }, secret: string): string {
+  const payload: Payload = { v: 1, pid: p.profileId, role: p.role, exp: Math.floor(p.expiresAt.getTime() / 1000) };
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  return `${body}.${mac(body, secret)}`;
+}
+
+/** Returns the payload only for an untampered, unexpired token. Never throws. */
+export function verifySession(token: string | null | undefined, secret: string, now: Date): Payload | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [body, sig] = parts as [string, string];
+  const want = Buffer.from(mac(body, secret));
+  const got = Buffer.from(sig);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  let p: unknown;
+  try {
+    p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (typeof p !== 'object' || p === null) return null;
+  const o = p as Record<string, unknown>;
+  if (o.v !== 1 || !isUuid(o.pid) || (o.role !== 'learner' && o.role !== 'educator')) return null;
+  if (typeof o.exp !== 'number' || !Number.isFinite(o.exp) || o.exp * 1000 <= now.getTime()) return null;
+  return { v: 1, pid: o.pid, role: o.role, exp: o.exp };
+}
+
+export function cookieOptions(expiresAt: Date, env: Record<string, string | undefined> = process.env) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: env.NODE_ENV === 'production',
+    path: '/',
+    expires: expiresAt,
+  };
+}
+
+export function readCookie(header: string | null | undefined, name: string): string | null {
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return null;
+}
+
+type SessionRow = {
+  id: string;
+  role: string;
+  unit_id: string | null;
+  notice_accepted_at: Date | null;
+  notice_version: string | null;
+  is_guest: boolean;
+  expires_at: Date | null;
+};
+
+/**
+ * Authenticates the token as `role`. The profile is loaded from the database on every call:
+ * a deleted or expired guest, or a profile whose role differs from the cookie, is refused.
+ */
+export async function loadSession(sql: Sql, token: string | null | undefined, role: Role, secret: string, now = new Date()): Promise<Session | null> {
+  const p = verifySession(token, secret, now);
+  if (!p || p.role !== role) return null;
+  const rows = await sql<SessionRow[]>`
+    select p.id, p.role, p.unit_id, p.notice_accepted_at, p.notice_version,
+           (g.profile_id is not null) as is_guest, g.expires_at
+      from profiles p left join guest_profiles g on g.profile_id = p.id
+     where p.id = ${p.pid}`;
+  const r = rows[0];
+  if (!r || r.role !== role) return null;
+  if (r.is_guest && (!r.expires_at || r.expires_at.getTime() <= now.getTime())) return null;
+  return {
+    profileId: r.id,
+    role,
+    unitId: r.unit_id,
+    isGuest: r.is_guest,
+    noticeAccepted: r.notice_accepted_at !== null && r.notice_version === NOTICE_VERSION,
+    expiresAt: r.expires_at,
+  };
+}
+
+/**
+ * The client address, only where the platform sets it. On Vercel (`VERCEL=1`) the platform writes
+ * `x-vercel-forwarded-for` itself and overwrites `x-forwarded-for` (Vercel docs, Request headers).
+ * Anywhere else no forwarding header is trusted and the answer is null.
+ */
+export function clientAddress(headers: { get(name: string): string | null }, env: Record<string, string | undefined> = process.env): string | null {
+  if (env.VERCEL !== '1') return null;
+  const raw = headers.get('x-vercel-forwarded-for');
+  const first = raw?.split(',')[0]?.trim();
+  return first ? first : null;
+}
+
+/** Keyed hash for the creation limit. Requests without a trusted address share one strict bucket. */
+export function addrHash(address: string | null, secret: string): string {
+  return createHmac('sha256', secret).update(`addr:${address ?? 'untrusted'}`).digest('hex');
+}
+
+/** Mutations must come from the page's own origin. Missing, `null` or malformed Origin fails. */
+export function sameOrigin(origin: string | null | undefined, host: string | null | undefined): boolean {
+  if (!origin || !host) return false;
+  try {
+    const o = new URL(origin);
+    return (o.protocol === 'https:' || o.protocol === 'http:') && o.host.toLowerCase() === host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+export type GuestErrorCode = 'guest_closed' | 'guest_limit' | 'forbidden';
+export class GuestError extends Error {
+  constructor(public readonly code: GuestErrorCode) {
+    super(code);
+  }
+}
+
+export type GuestLogin = { token: string; expiresAt: Date; profileId: string; reused: boolean };
+
+/**
+ * Signs a guest in as `role`. `role` is a server-side literal: callers never pass a unit or a profile id,
+ * and the database function fixes the unit to 4-West. A valid session for that role is reused.
+ */
+export async function continueAsGuest(
+  role: Role,
+  deps: {
+    sql: Sql;
+    secret: string;
+    existingToken: string | null;
+    origin: string | null;
+    host: string | null;
+    address: string | null;
+    now?: Date;
+  },
+): Promise<GuestLogin> {
+  if (role !== 'learner' && role !== 'educator') throw new GuestError('forbidden');
+  if (!sameOrigin(deps.origin, deps.host)) throw new GuestError('forbidden');
+  const now = deps.now ?? new Date();
+  const existing = await loadSession(deps.sql, deps.existingToken, role, deps.secret, now);
+  if (existing?.isGuest && existing.expiresAt) {
+    return { token: deps.existingToken!, expiresAt: existing.expiresAt, profileId: existing.profileId, reused: true };
+  }
+  let row: { profile_id: string; expires_at: Date } | undefined;
+  try {
+    const rows = await deps.sql<{ profile_id: string; expires_at: Date }[]>`
+      select profile_id, expires_at from create_guest(${role}::user_role, ${addrHash(deps.address, deps.secret)})`;
+    row = rows[0];
+  } catch (err) {
+    const m = err instanceof Error ? err.message : '';
+    if (m.includes('guest_limit')) throw new GuestError('guest_limit');
+    if (m.includes('guest_closed')) throw new GuestError('guest_closed');
+    throw err;
+  }
+  if (!row) throw new GuestError('guest_closed');
+  return {
+    token: signSession({ profileId: row.profile_id, role, expiresAt: row.expires_at }, deps.secret),
+    expiresAt: row.expires_at,
+    profileId: row.profile_id,
+    reused: false,
+  };
+}
+
+/** Records the current notice version and the server time on this profile only. A repeat changes nothing. */
+export async function acceptNotice(sql: Sql, profileId: string): Promise<{ version: string; acceptedAt: Date }> {
+  await sql`
+    update profiles set notice_accepted_at = now(), notice_version = ${NOTICE_VERSION}
+     where id = ${profileId} and (notice_accepted_at is null or notice_version is distinct from ${NOTICE_VERSION})`;
+  const rows = await sql<{ notice_accepted_at: Date; notice_version: string }[]>`
+    select notice_accepted_at, notice_version from profiles where id = ${profileId}`;
+  const r = rows[0];
+  if (!r) throw new Error('profile not found');
+  return { version: r.notice_version, acceptedAt: r.notice_accepted_at };
+}
+
+/** Owner id of an attempt, or null. For `owner` rules in lib/api.ts. */
+export async function attemptOwner(sql: Sql, attemptId: string): Promise<string | null> {
+  if (!isUuid(attemptId)) return null;
+  const rows = await sql<{ learner_id: string }[]>`select learner_id from attempts where id = ${attemptId}`;
+  return rows[0]?.learner_id ?? null;
+}
+
+export type OwnedAttempt = { id: string; learner_id: string; scenario_id: string; kind: string; status: string; scoring_status: string };
+
+/** The attempt, only if this session's profile owns it. Someone else's attempt looks like a missing one. */
+export async function getOwnedAttempt(sql: Sql, session: Session, attemptId: string): Promise<OwnedAttempt | null> {
+  if (!isUuid(attemptId)) return null;
+  const rows = await sql<OwnedAttempt[]>`
+    select id, learner_id, scenario_id, kind, status, scoring_status
+      from attempts where id = ${attemptId} and learner_id = ${session.profileId}`;
+  return rows[0] ?? null;
+}

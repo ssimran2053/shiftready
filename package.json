@@ -11,7 +11,8 @@
     "test": "vitest run",
     "backtest": "tsx scripts/backtest.ts",
     "seed": "tsx scripts/seed.ts",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "guests:cleanup": "tsx scripts/guests-cleanup.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.7.0",
