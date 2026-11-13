@@ -15,14 +15,18 @@ export default async function NoticePage({ searchParams }: { searchParams: Promi
   if (!session) redirect('/login');
   if (session.noticeAccepted) redirect(HOME[as]);
   return (
-    <main>
-      <h1>Before you start</h1>
-      <ul>
+    <main className="page-shell narrow-shell">
+      <section className="surface notice-card" aria-labelledby="notice-title">
+        <div className="page-heading">
+          <h1 id="notice-title">Before you start</h1>
+        </div>
+        <ul className="notice-list">
         {NOTICE_LINES.map((line) => (
           <li key={line}>{line}</li>
         ))}
-      </ul>
-      <NoticeAccept as={as} next={HOME[as]} />
+        </ul>
+        <NoticeAccept as={as} next={HOME[as]} />
+      </section>
     </main>
   );
 }

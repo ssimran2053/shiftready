@@ -11,16 +11,23 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   const message = typeof error === 'string' ? ERRORS[error] : undefined;
   return (
-    <main>
-      <h1>ShiftReady</h1>
-      <p>Training prototype. Every patient, chart and incident report is synthetic.</p>
-      {message ? <p role="alert">{message}</p> : null}
-      <form action={continueAsLearner}>
-        <button type="submit">Continue as Guest — Learner</button>
-      </form>
-      <form action={continueAsEducator}>
-        <button type="submit">Continue as Guest — Educator</button>
-      </form>
+    <main className="page-shell auth-shell">
+      <section className="auth-card" aria-labelledby="login-title">
+        <div className="brand-mark" aria-hidden="true">SR</div>
+        <div className="page-heading">
+          <h1 id="login-title">ShiftReady</h1>
+          <p>Training prototype. Every patient, chart and incident report is synthetic.</p>
+        </div>
+        {message ? <p className="message message--error status-with-icon" role="alert">{message}</p> : null}
+        <div className="button-stack">
+          <form action={continueAsLearner}>
+            <button className="button button--primary button--full" type="submit">Continue as Guest — Learner</button>
+          </form>
+          <form action={continueAsEducator}>
+            <button className="button button--secondary button--full" type="submit">Continue as Guest — Educator</button>
+          </form>
+        </div>
+      </section>
     </main>
   );
 }

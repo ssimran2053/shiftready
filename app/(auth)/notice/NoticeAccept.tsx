@@ -29,9 +29,9 @@ export function NoticeAccept({ as, next }: { as: 'learner' | 'educator'; next: s
   }
 
   return (
-    <div>
-      {error ? <p role="alert">{error}</p> : null}
-      <button type="button" onClick={accept} disabled={busy}>
+    <div className="notice-actions">
+      {error ? <p className="message message--error status-with-icon" role="alert">{error}</p> : null}
+      <button className="button button--primary" type="button" onClick={accept} disabled={busy}>
         I understand, continue
       </button>
     </div>

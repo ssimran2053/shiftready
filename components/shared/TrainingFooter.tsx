@@ -6,10 +6,12 @@ export const TRAINING_FOOTER_TEXT = 'Training prototype only. Not a clinical too
 export function TrainingFooter() {
   return (
     <footer className="training-footer">
-      <p>{TRAINING_FOOTER_TEXT}</p>
-      <p>
+      <div className="training-footer__inner">
+        <p className="training-footer__notice">{TRAINING_FOOTER_TEXT}</p>
+        <p className="training-footer__link">
         <Link href="/limitations">Limits and assumptions</Link>
-      </p>
+        </p>
+      </div>
     </footer>
   );
 }

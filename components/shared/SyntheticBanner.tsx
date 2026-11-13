@@ -3,8 +3,11 @@ export const SYNTHETIC_BANNER_TEXT = 'SYNTHETIC TRAINING PATIENT — NOT REAL PH
 
 export function SyntheticBanner() {
   return (
-    <p className="synthetic-banner" role="note">
-      {SYNTHETIC_BANNER_TEXT}
+    <p className="synthetic-banner status-with-icon" role="note">
+      <svg className="status-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3 2.8 19h18.4L12 3Zm0 5.2v5.6m0 3.2v.2" />
+      </svg>
+      <span>{SYNTHETIC_BANNER_TEXT}</span>
     </p>
   );
 }
