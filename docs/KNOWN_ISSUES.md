@@ -28,12 +28,20 @@ None of these affects the seeded demo or a published back-test number. Each list
 | R06 | `totalAlertEpisodes` is the PPV denominator (repeat Alerts in one injected problem count once, SDD §11), not the raw episode count. The report column says "Alert episodes". | `scripts/backtest/score.ts`, `aggregate`; `scripts/backtest.ts` report table | Reported and raw counts were equal in all 40 runs (10 seeds × 4 modes, measured). | A run has two separate true episodes for one problem. Then rename the column or report both numbers. |
 | R07 | Replay evaluates at week start + 162 hours. In a week with a clock change that is Sunday 17:00 or 19:00 local, not 18:00. | `scripts/backtest/replay.ts`, `EVAL_OFFSET_MS` | The back-test window (Sep 2025 to Feb 2026) has one such week, week 9. Anchoring to local Sunday 18:00 changed no output for any seed or mode (measured). | The window, generator, or pairing rule changes. Rerun the comparison then. |
 | S1 | `pnpm seed` commits in several steps, not one transaction. Two checks run after writes begin: learner membership and key-item chart line. | `scripts/seed.ts` (steps 4 and 6) | Every step is an upsert on fixed ids, so a failed run is repaired by running it again. The file comment "check all content before the first write" overstates it. | A failed seed is left unrepaired on a shared database. |
+| K03 | Guest cleanup has no schedule. Expired guest data is deleted on the next guest sign-in or `pnpm guests:cleanup`, so it can outlive expiry indefinitely on a quiet site. | `cleanup_expired_guests`, `scripts/guests-cleanup.ts` | Sim has not chosen a trigger (D3). | Before any retention statement is shown to users. |
+| K04 | Retained `audit_log` rows hold the model output, which for scoring includes short quotes of submitted text, and the deleted guest's profile id. | `lib/audit.ts` | REQ-FUNC-113 requires the output; decision D4 is open. | Before B4 goes public. |
+| K05 | The model budget is an estimate from configured prices and caller-supplied token bounds, not a hard dollar cap. A provider failure without usage keeps its full reservation until someone settles it by hand. | `reserve_model_action`, `runModelAction` | By design (conservative). | Budget drains during a provider outage; settle unsettled rows manually. |
+| K06 | A valid signed cookie for a non-guest profile is accepted, but nothing mints one: seeded profiles have no sign-in path. | `lib/auth.ts`, `loadSession` | Kept for controlled demos later. | A sign-in path for seeded profiles is added. |
 | K02 | `audit_log` is not guarded against `TRUNCATE`; the trigger blocks `UPDATE` and `DELETE` only. | `db/migrations/0001_lean_schema.sql` | Schema follows SDD §12 verbatim (CHANGELOG, Nov 12 L1.1 entry). | Before any deployment with a database role that can truncate. |
 
 ## Open: constraints on work not built yet
 
 | ID | Constraint | Applies to |
 |---|---|---|
+| C02 | Guest access and model calls ship closed (`access_limits`, migration `0002`). Guest login needs decisions D1, D5, D6; paid calls need D7-D9 (CHANGELOG, Nov 13 L1.2 entry). | Sim; L2.1 (hosted database), B4 |
+| C03 | Every provider call must go through `runModelAction` (`lib/audit.ts`). B4 must measure billed input tokens for the exact request and prove its bounds cover everything billed before prices are set. | Ticket B4 |
+| C04 | Routes that change shared unit data (huddle edit, approve, publish; educator reviews) are closed to guests unless they isolate rows per guest (D11). | Tickets E6, B6 |
+| C05 | The login and notice pages have never been rendered: no root layout exists yet. Check them in a browser as part of L1.3. | Ticket L1.3 |
 | C01 | After R01, the loader must take `simulationLastAt` and `lastHeartbeatAt` only from data at or before `asOf`. The demo runs after `DEMO_AS_OF`, so a tester attempt on Nov 20 would otherwise count as a future timestamp and drop the demo Alert to Watch. | Ticket E4, `lib/warning/load.ts` |
 
 ## Reviewed and not an issue
