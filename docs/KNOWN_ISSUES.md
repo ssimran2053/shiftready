@@ -1,0 +1,48 @@
+# ShiftReady bugs and known issues
+
+One place for bugs that were fixed and for issues that are known and left open. Decisions and their reasons stay in `docs/CHANGELOG.md`; this file is the list.
+
+- Add a row when a bug is fixed or an issue is accepted as open.
+- Move a row from "Open" to "Fixed" when it is fixed, and name the commit.
+- IDs: `R` rows come from the independent retest of Nov 12, 2026 (`ShiftReady_Retest.md`), `S` rows from its seed review, `K` rows from our own records.
+
+## Fixed
+
+| ID | Bug | Fix | Files | Tests | Commit |
+|---|---|---|---|---|---|
+| R01 | A feed timestamp after `asOf` passed the 14-day freshness check, so a feed with a bad clock could still allow an Alert. | A feed timestamp after `asOf` counts as missing: the level caps at Watch and the feed is named. Exactly at `asOf` is fresh. | `lib/warning/evaluate.ts` | `tests/unit/warning.test.ts` (both feeds, at `asOf` and 1 ms after) | `457e99e` |
+| R02 | The Alert banner described both signals as current, even when one had fired earlier in the 7-day pairing window and was quiet now. | The earlier signal is worded in the past tense ("…in the past 7 days"). Text is unchanged when both fire now. | `lib/warning/display.ts` | `tests/unit/warning-display.test.ts` | `457e99e` |
+| R03 | The chart importer checked only `subject.reference`, so an `AllergyIntolerance` (which uses `patient.reference`) linked to another patient was accepted. A resource with no patient link also passed. | Every non-Patient resource must link to the bundle's Patient. Allergies are checked through `patient`. | `scripts/synthea-to-chart.ts` | `tests/unit/chart-import.test.ts` | `457e99e` |
+| K01 | `writeChart` deleted and re-inserted chart lines, which fails on a reseed once `scoring_key_items` reference them. | Lines are upserted on `(patient_id, line_no)`, so ids stay stable. | `scripts/synthea-to-chart.ts` | `tests/db/seed.test.ts` (seed runs twice) | `8ebfe22` |
+
+Measured after R01-R03 (Nov 13, 2026): `pnpm vitest run` 122 passed; `pnpm tsc --noEmit` exit 0; `pnpm backtest --multi` 10-seed means unchanged (sensitivity 33%, PPV 25%, 0.07 false Alerts per 26 control unit-weeks).
+
+## Open: known edge cases
+
+None of these affects the seeded demo or a published back-test number. Each lists what would make it matter.
+
+| ID | Issue | Where | Why it is open | Matters when |
+|---|---|---|---|---|
+| R04 | Two resources with the same `resourceType/id` in one bundle are accepted; the later one silently wins. | `scripts/synthea-to-chart.ts`, `byRef` map in `buildChart` | The Bed 12 bundle has 46 resources and 46 unique ids (measured). | A hand-edited or generated bundle repeats an id. |
+| R05 | The overlay text check looks only for the Observation's number. A wrong sign (`-3.1`) or wrong unit (`3.1 mg/dL`) passes. | `scripts/synthea-to-chart.ts`, `containsNumber` | It is a typo guard on text we author and review. A plain unit check would reject the valid chart: the bundle uses `mm[Hg]` and `/min` where lines #10 and #12 show neither. | Chart text comes from a source nobody reviews. |
+| R06 | `totalAlertEpisodes` is the PPV denominator (repeat Alerts in one injected problem count once, SDD §11), not the raw episode count. The report column says "Alert episodes". | `scripts/backtest/score.ts`, `aggregate`; `scripts/backtest.ts` report table | Reported and raw counts were equal in all 40 runs (10 seeds × 4 modes, measured). | A run has two separate true episodes for one problem. Then rename the column or report both numbers. |
+| R07 | Replay evaluates at week start + 162 hours. In a week with a clock change that is Sunday 17:00 or 19:00 local, not 18:00. | `scripts/backtest/replay.ts`, `EVAL_OFFSET_MS` | The back-test window (Sep 2025 to Feb 2026) has one such week, week 9. Anchoring to local Sunday 18:00 changed no output for any seed or mode (measured). | The window, generator, or pairing rule changes. Rerun the comparison then. |
+| S1 | `pnpm seed` commits in several steps, not one transaction. Two checks run after writes begin: learner membership and key-item chart line. | `scripts/seed.ts` (steps 4 and 6) | Every step is an upsert on fixed ids, so a failed run is repaired by running it again. The file comment "check all content before the first write" overstates it. | A failed seed is left unrepaired on a shared database. |
+| K02 | `audit_log` is not guarded against `TRUNCATE`; the trigger blocks `UPDATE` and `DELETE` only. | `db/migrations/0001_lean_schema.sql` | Schema follows SDD §12 verbatim (CHANGELOG, Nov 12 L1.1 entry). | Before any deployment with a database role that can truncate. |
+
+## Open: constraints on work not built yet
+
+| ID | Constraint | Applies to |
+|---|---|---|
+| C01 | After R01, the loader must take `simulationLastAt` and `lastHeartbeatAt` only from data at or before `asOf`. The demo runs after `DEMO_AS_OF`, so a tester attempt on Nov 20 would otherwise count as a future timestamp and drop the demo Alert to Watch. | Ticket E4, `lib/warning/load.ts` |
+
+## Reviewed and not an issue
+
+| ID | Claim | Why not |
+|---|---|---|
+| S2 | Seed cleanup deletes every `is_synthetic_seed` attempt, not only this scenario's. | This is the recorded reseed rule (CHANGELOG, A2 entry), and the seed is the only writer of those rows. Revisit only if a second script starts writing seeded attempts. |
+| — | Database execution is unverified. | True for the reviewer's machine only. The 27 database tests pass on local Postgres 17 (part of the 122). |
+
+## Back-test results against design targets
+
+Not a bug, but it belongs with the known limits: across 10 seeds the rule measures 33% mean sensitivity and 25% mean PPV, against design targets of 80% and 60%. These are synthetic results and are reported as they are (REQ-NONFUNC-019). See the CHANGELOG entry of Nov 9.
