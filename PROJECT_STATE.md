@@ -1,7 +1,7 @@
 # ShiftReady Project State & Phase Tracker (`PROJECT_STATE.md`)
 
 **Current Active Phase**: Lean Build, Phase L1: Database, seed, and guest access
-**Current Active Ticket**: L1.1 Database schema
+**Current Active Ticket**: E1 Incident generator (L1.1 and A1 done)
 **Target Tech Stack (lean)**: Next.js 16, TypeScript, Postgres (hosted on Supabase) via `postgres`, plain SQL migrations, Claude (Anthropic SDK), Vercel
 **Last Updated**: Thu Nov 12, 2026
 
@@ -131,6 +131,6 @@ Voice escalation (2.D), policy Q&A (2.C), Beds 7 and 21, `DEMO_MODE`, tester acc
 | A1 | e313fb3 | `pnpm vitest run tests/unit/chart-import.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; importer CLI ×2 on local DB | 15 passed; 77 passed; tsc exit 0; 1 patient + 20 chart_lines both runs, #14 = `Observation/obs-k-31`, LOINC 2823-3 | Source is the hand-built 06a bundle, not Synthea. Sim's calls (Nov 12): Bed 12 stays "male"/"man" (SRS §6.3 says "unknown"); `is_abnormal` all false; line #8 ref `med-bed12-1` |
 
 ## Latest Session Handoff Summary
-* **Last Completed Step**: L1.1 SQL schema, migrate script, and schema test (62 tests). Private repo at github.com/ssimran2053/shiftready. Local Postgres 17 with `shiftready_test` in `.env.local`.
-* **Exact Next Step**: A1 (FHIR import, Bed 12 chart lines). Opening prompt for Claude Code: "Read @PROJECT_STATE.md, @CLAUDE.md and @docs/CHANGELOG.md. Verify git status and run `pnpm vitest run`. Then plan ticket A1 in Plan Mode and wait for my approval."
-* **Known Blockers / Dead Ends**: Deploy accounts (Anthropic, Supabase, Vercel) not confirmed yet. Sim to add the L1.1 CHANGELOG entry. No licensed reviewer (never claim clinical validation). Rule-variant decision pending from Sim.
+* **Last Completed Step**: A1 FHIR import (77 tests) on `e313fb3`. CLAUDE.md §9 Git Commit Rules added; all past commit messages rewritten to that format and force-pushed by Sim (`main` = `origin/main`).
+* **Exact Next Step**: E1 (incident generator). Opening prompt for Claude Code: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket E1 in Plan Mode and wait for my approval."
+* **Known Blockers / Dead Ends**: Deploy accounts (Anthropic, Supabase, Vercel) not confirmed yet. Sim to add CHANGELOG entries for L1.1 exceptions and A1 decisions. No licensed reviewer (never claim clinical validation). Rule-variant decision pending from Sim.
