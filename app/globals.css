@@ -1,0 +1,62 @@
+/* Ticket L1.3. Minimal base styles; labels never rely on color alone. */
+:root {
+  --ink: #1a1f24;
+  --paper: #ffffff;
+  --muted: #55606b;
+  --line: #c9d1d9;
+  --banner-bg: #fff4ce;
+  --banner-ink: #4a3b00;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+main { flex: 1; width: 100%; max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { font-size: 1.6rem; margin: 0 0 0.75rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 0.5rem; }
+a { color: #0b57d0; }
+button {
+  font: inherit;
+  padding: 0.6rem 1rem;
+  margin: 0.35rem 0;
+  border: 1px solid var(--ink);
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+[role='alert'] { border-left: 4px solid #b3261e; padding: 0.5rem 0.75rem; background: #fdecea; }
+.synthetic-banner {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--banner-bg);
+  color: var(--banner-ink);
+  border: 1px solid var(--banner-ink);
+}
+.not-reviewed-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+}
+.training-footer {
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-align: center;
+}
+.training-footer p { margin: 0.15rem 0; }
