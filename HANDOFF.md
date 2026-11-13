@@ -13,7 +13,7 @@ E1 (incident generator; F070, F071, F073, F074) is **done** on `957aeca`. Next t
 - [VERIFIED] Threshold check: the existing rule `uew-1.0` computes deterioration threshold **2.875** (mean 0.875, SD 0.599, count 4, fires) and fall safety **2.375** (mean 0.375, SD 0.484, count 3, fires) from the eight baseline weeks. Nothing is hard-coded; the test reads the values from `evaluateUnitWarning`.
 - [VERIFIED] `writeIncidents` smoke test on the local DB with a temporary unit: 25 rows on each of two runs (idempotent), 25 synthetic, feed status upserted, current-week deterioration = 3 `delayed_escalation` + 1 `missed_lab_followup`. Temporary unit and rows deleted afterward. This was a throwaway script, not a committed test; A2's `tests/db/seed.test.ts` should cover it.
 - [DONE] `docs/CHANGELOG.md` has the E1 defaults entry (2026-11-12). Sim unlocked that one file for Claude on Nov 12: `.claude/settings.json` now denies edits to each other `docs/` file by name, so a new file added to `docs/` is not protected until it is listed there.
-- [OPEN] CHANGELOG entries for the L1.1 exceptions and the A1 decisions are still not written. Claude can now draft them if Sim asks.
+- [DONE, needs Sim's read] CHANGELOG entries for the L1.1 exception and gap and the A1 decisions are drafted by Claude from the Evidence Log, commit messages, and code comments (2026-11-12). Two rationales were not on record and are marked or left out: why the `audit_log` TRUNCATE gap was accepted, and why chart line #8 needed a decision.
 - [BLOCKED on Sim] Deploy accounts (Anthropic, Supabase, Vercel).
 
 ## 4. Modified & Key Files

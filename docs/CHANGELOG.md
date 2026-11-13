@@ -22,6 +22,22 @@ Across 10 seeds: mean sensitivity 33% (range 20-60%), mean PPV 25%, mean false A
 
 Finding: the rule is very quiet in controls but usually alerts late. The two-signal Alert waits for incident counts (Signal B), which rise slowly, and the severe event often lands during the ramp. Most "false" Alerts are the right problem alerting in or after the event week. Any rule change is Sim's decision and needs a re-run.
 
+## 2026-11-12 — L1.1 lean schema: one exception and one known gap (Sim)
+
+Commit `7b257b2`, `db/migrations/0001_lean_schema.sql`. The DDL is copied from SDD §12.2 and §12.3 for the lean subset, with no `vector` extension and no RLS.
+
+- **Exception: `action_reservations` is kept.** The L1.1 ticket lists it under tables to skip, but the same ticket requires the §12 rate-limit function, and `reserve_action` (SDD §12.3) counts and inserts rows in `action_reservations`. Without the table the function can't run. Sim approved keeping it on Nov 12. `PROJECT_STATE.md` still lists the table under "Skip" in the L1.1 ticket text; this entry is the correction.
+- **Known gap: `audit_log` is not guarded against `TRUNCATE`.** The SDD append-only trigger blocks `UPDATE` and `DELETE` only, and the schema follows the SDD verbatim. Left as is for the Nov 20 build; the reason for accepting it was not recorded. Closing it means a schema change in a new `0002_*.sql` migration and Sim's approval.
+
+## 2026-11-12 — A1 Bed 12 chart import: spec-conflict decisions (Sim)
+
+Commit `e313fb3`, `scripts/synthea-to-chart.ts`, `content/fhir/bed12.bundle.json`, `content/charts/bed12.overlay.json`.
+
+- **Source is a hand-built synthetic bundle, not Synthea output.** The Bed 12 bundle is a copy of the `bed12` bundle in `docs/06a_fhir_bundles.json`, and a test enforces that they match. The script is still named `synthea-to-chart.ts` and the column is still `synthea_id`, as in the SDD. Logs, the deck, and the video must say "hand-built synthetic bundle" and must not say the data came from Synthea.
+- **Bed 12 stays "male" / "72-year-old man".** `06a` §2 and §2.1 line #1 describe a 72-year-old man, while the SRS §6.3 example shows `"gender": "unknown"`. The spec order in `CLAUDE.md` §2 puts the SRS above `06a`, so this is a deliberate exception: Sim chose the `06a` wording on Nov 12. The bundle's `Patient.gender` is `male`, so the chart text and the bundle agree.
+- **`is_abnormal` is `false` on all 20 chart lines.** The column exists in SDD §12.2 with default `false`, but no spec defines which lines are abnormal or how to decide. Per Sim (Nov 12) none are set. No code reads the column yet.
+- **Chart line #8 points to `MedicationRequest/med-bed12-1`.** Line #8 is "IV furosemide 40 mg every 12 hours, last given 18:00". The bundle holds four medication requests (`med-bed12-1` to `-4`), and Sim confirmed `med-bed12-1` as the reference on Nov 12.
+
 ## 2026-11-12 — E1 demo incident seed: user-approved synthetic defaults (Sim)
 
 These are synthetic-data choices approved by Sim, not facts from the specs. They fill gaps that `06a` §7 leaves open. No threshold, constant, or warning rule changed. All values live in `content/incidents/plan.json`; the generator is `scripts/incidents.ts` (`inc-gen-1.0`).
