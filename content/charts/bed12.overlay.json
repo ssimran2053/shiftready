@@ -1,0 +1,29 @@
+{
+  "syntheaId": "synthea-bed12",
+  "displayName": "Bed 12, synthetic patient",
+  "origin": "hand-built synthetic bundle (docs/06a_fhir_bundles.json), not Synthea output",
+  "reviewStatus": "DRAFT: NOT CLINICALLY REVIEWED",
+  "source": "docs/06a_Synthetic_Scenarios_and_Policies.md §2.1",
+  "lines": [
+    { "lineNo": 1, "section": "Demographics", "label": "Patient", "value": "Bed 12, synthetic patient, 72-year-old man", "fhirRef": "Patient/synthea-bed12" },
+    { "lineNo": 2, "section": "Problems", "label": "Primary problem", "value": "Acute decompensated heart failure, hospital day 3", "fhirRef": "Condition/cond-bed12-1" },
+    { "lineNo": 3, "section": "Problems", "label": "Other problems", "value": "Hypertension, type 2 diabetes", "fhirRef": "Condition/cond-bed12-2" },
+    { "lineNo": 4, "section": "Allergies", "label": "Allergy", "value": "Penicillin (rash)", "fhirRef": "AllergyIntolerance/allergy-bed12" },
+    { "lineNo": 5, "section": "Communication", "label": "Preferred language", "value": "Spanish; interpreter requested", "fhirRef": null },
+    { "lineNo": 6, "section": "Status", "label": "Code status", "value": "Full code", "fhirRef": null },
+    { "lineNo": 7, "section": "Medications", "label": "Scheduled oral", "value": "Metoprolol succinate 25 mg daily, atorvastatin 40 mg nightly", "fhirRef": "MedicationRequest/med-bed12-2" },
+    { "lineNo": 8, "section": "Medications", "label": "Scheduled IV", "value": "IV furosemide 40 mg every 12 hours, last given 18:00", "fhirRef": "MedicationRequest/med-bed12-1" },
+    { "lineNo": 9, "section": "Safety", "label": "Morse Fall Scale", "value": "Morse Fall Risk Score 65, High", "fhirRef": null },
+    { "lineNo": 10, "section": "Vitals", "label": "Blood pressure trend", "value": "118/70, 104/64, 96/60, 90/58", "fhirRef": "Observation/obs-bed12-sbp-4" },
+    { "lineNo": 11, "section": "Telemetry", "label": "Rhythm", "value": "Sinus tachycardia with new PVCs", "fhirRef": null },
+    { "lineNo": 12, "section": "Vitals", "label": "HR and RR", "value": "HR 108, RR 22", "fhirRef": "Observation/obs-bed12-hr-4" },
+    { "lineNo": 13, "section": "Vitals", "label": "SpO₂ and temperature", "value": "94% on room air, 36.9 °C", "fhirRef": "Observation/obs-bed12-spo2-4" },
+    { "lineNo": 14, "section": "Labs", "label": "Potassium", "value": "K⁺ 3.1 mEq/L, repeat BMP pending", "fhirRef": "Observation/obs-k-31" },
+    { "lineNo": 15, "section": "Labs", "label": "Magnesium", "value": "1.7 mg/dL", "fhirRef": "Observation/obs-bed12-mg-3" },
+    { "lineNo": 16, "section": "Labs", "label": "Creatinine", "value": "1.4 mg/dL, was 1.0 two days ago", "fhirRef": "Observation/obs-bed12-cr-3" },
+    { "lineNo": 17, "section": "Labs", "label": "BUN", "value": "32 mg/dL", "fhirRef": "Observation/obs-bed12-bun-3" },
+    { "lineNo": 18, "section": "Intake and output", "label": "48-hour balance", "value": "Net negative 3.2 L", "fhirRef": null },
+    { "lineNo": 19, "section": "Medications", "label": "As needed", "value": "Acetaminophen 650 mg every 6 hours as needed", "fhirRef": "MedicationRequest/med-bed12-4" },
+    { "lineNo": 20, "section": "Assessment", "label": "Neuro and symptoms", "value": "Alert and oriented; dizzy when standing", "fhirRef": null }
+  ]
+}

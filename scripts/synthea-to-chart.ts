@@ -1,0 +1,213 @@
+// Ticket A1 — FHIR bundle + scenario overlay -> patients and chart_lines (F013, F017, N022).
+// Source bundles are hand-built synthetic records (06a line 8; SDD fallback), not Synthea output.
+// Pure functions (validateBundle, buildChart) are separate from the DB write and the CLI.
+// Nothing here is specific to Bed 12: a new patient needs only a bundle and an overlay (F017).
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import postgres from 'postgres';
+import { z } from 'zod';
+
+export const SYNTHETIC_TAG = { system: 'https://shiftready.example/tags', code: 'synthetic' } as const;
+/** SRS §6.3 validation rule: resource types every bundle must contain. */
+export const REQUIRED_RESOURCE_TYPES = [
+  'Patient',
+  'Encounter',
+  'Observation',
+  'MedicationRequest',
+  'Condition',
+  'AllergyIntolerance',
+] as const;
+export const ORIGIN = 'hand-built synthetic bundle';
+const LOINC_SYSTEM = 'http://loinc.org';
+
+type Coding = { system?: string; code?: string; display?: string };
+export type FhirResource = {
+  resourceType: string;
+  id: string;
+  meta?: { tag?: Coding[] };
+  subject?: { reference?: string };
+  code?: { coding?: Coding[]; text?: string };
+  valueQuantity?: { value?: number; unit?: string };
+  [key: string]: unknown;
+};
+export type FhirBundle = { resourceType: string; type?: string; entry?: { resource?: FhirResource }[] };
+
+const OverlayLine = z.object({
+  lineNo: z.number().int().positive(),
+  section: z.string().min(1),
+  label: z.string().min(1),
+  value: z.string().min(1),
+  fhirRef: z.string().min(1).nullable(),
+});
+export const Overlay = z.object({
+  syntheaId: z.string().min(1),
+  displayName: z.string().min(1),
+  origin: z.string().min(1),
+  reviewStatus: z.string().min(1),
+  source: z.string().min(1),
+  lines: z.array(OverlayLine).min(1),
+});
+export type Overlay = z.infer<typeof Overlay>;
+
+export type ChartLineRow = {
+  line_no: number;
+  section: string;
+  label: string;
+  value: string;
+  fhir_resource_ref: string | null;
+  loinc_code: string | null;
+  is_abnormal: boolean;
+};
+export type PatientRow = {
+  synthea_id: string;
+  display_name: string;
+  fhir_bundle_json: FhirBundle;
+  chart_json: { origin: string; reviewStatus: string; source: string; lines: ChartLineRow[] };
+  is_synthetic: true;
+};
+export type Chart = { patient: PatientRow; lines: ChartLineRow[] };
+
+export class ChartImportError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ChartImportError';
+  }
+}
+
+function resources(bundle: FhirBundle): FhirResource[] {
+  return (bundle.entry ?? []).map((e) => e.resource).filter((r): r is FhirResource => !!r);
+}
+
+function hasSyntheticTag(r: FhirResource): boolean {
+  return (r.meta?.tag ?? []).some((t) => t.system === SYNTHETIC_TAG.system && t.code === SYNTHETIC_TAG.code);
+}
+
+/** Structural checks only (SRS §6.3, N022). Throws ChartImportError; returns the Patient on success. */
+export function validateBundle(bundle: FhirBundle): FhirResource {
+  if (bundle?.resourceType !== 'Bundle') throw new ChartImportError('Not a FHIR Bundle');
+  const all = resources(bundle);
+  const types = new Set(all.map((r) => r.resourceType));
+  const missing = REQUIRED_RESOURCE_TYPES.filter((t) => !types.has(t));
+  if (missing.length) throw new ChartImportError(`Bundle is missing required resource types: ${missing.join(', ')}`);
+  const patients = all.filter((r) => r.resourceType === 'Patient');
+  if (patients.length !== 1) throw new ChartImportError(`Bundle must contain exactly one Patient, found ${patients.length}`);
+  const patient = patients[0]!;
+  if (!hasSyntheticTag(patient)) throw new ChartImportError(`Patient/${patient.id} is missing the synthetic tag; refusing to import`);
+  const patientRef = `Patient/${patient.id}`;
+  for (const r of all) {
+    const ref = r.subject?.reference;
+    if (ref !== undefined && ref !== patientRef) {
+      throw new ChartImportError(`${r.resourceType}/${r.id} subject ${ref} does not match ${patientRef}`);
+    }
+  }
+  return patient;
+}
+
+function containsNumber(text: string, n: number): boolean {
+  const escaped = String(n).replace('.', '\\.');
+  return new RegExp(`(?<![\\d.])${escaped}(?![\\d]|\\.\\d)`).test(text);
+}
+
+/** Bundle + overlay -> rows. Pure. Throws ChartImportError on any mismatch (fail closed). */
+export function buildChart(bundle: FhirBundle, overlayInput: unknown): Chart {
+  const patient = validateBundle(bundle);
+  const parsed = Overlay.safeParse(overlayInput);
+  if (!parsed.success) throw new ChartImportError(`Invalid overlay: ${parsed.error.message}`);
+  const overlay = parsed.data;
+  if (overlay.syntheaId !== patient.id) {
+    throw new ChartImportError(`Overlay is for ${overlay.syntheaId}, bundle Patient is ${patient.id}`);
+  }
+
+  const byRef = new Map(resources(bundle).map((r) => [`${r.resourceType}/${r.id}`, r]));
+  const lines = [...overlay.lines].sort((a, b) => a.lineNo - b.lineNo);
+  lines.forEach((l, i) => {
+    if (l.lineNo !== i + 1) throw new ChartImportError(`Chart lines must be numbered 1..${lines.length} with no gaps; found #${l.lineNo} at position ${i + 1}`);
+  });
+
+  const rows: ChartLineRow[] = lines.map((l) => {
+    let loinc: string | null = null;
+    if (l.fhirRef !== null) {
+      const r = byRef.get(l.fhirRef);
+      if (!r) throw new ChartImportError(`Line #${l.lineNo} references ${l.fhirRef}, which is not in the bundle`);
+      if (r.resourceType === 'Observation') {
+        loinc = r.code?.coding?.find((c) => c.system === LOINC_SYSTEM)?.code ?? null;
+        const v = r.valueQuantity?.value;
+        if (typeof v === 'number' && !containsNumber(l.value, v)) {
+          throw new ChartImportError(`Line #${l.lineNo} text "${l.value}" does not contain ${l.fhirRef} value ${v}`);
+        }
+      }
+    }
+    return {
+      line_no: l.lineNo,
+      section: l.section,
+      label: l.label,
+      value: l.value,
+      fhir_resource_ref: l.fhirRef,
+      loinc_code: loinc,
+      is_abnormal: false, // No spec defines abnormal flags (Sim, Nov 12).
+    };
+  });
+
+  return {
+    patient: {
+      synthea_id: patient.id,
+      display_name: overlay.displayName,
+      fhir_bundle_json: bundle,
+      chart_json: { origin: overlay.origin, reviewStatus: overlay.reviewStatus, source: overlay.source, lines: rows },
+      is_synthetic: true,
+    },
+    lines: rows,
+  };
+}
+
+type Sql = ReturnType<typeof postgres>;
+
+/** Upserts the patient and replaces its chart lines in one transaction. Idempotent. Returns the patient id. */
+export async function writeChart(sql: Sql, chart: Chart): Promise<string> {
+  const p = chart.patient;
+  return sql.begin(async (tx) => {
+    const [row] = await tx<{ id: string }[]>`
+      insert into patients (synthea_id, display_name, fhir_bundle_json, chart_json, is_synthetic)
+      values (${p.synthea_id}, ${p.display_name}, ${tx.json(p.fhir_bundle_json as never)}, ${tx.json(p.chart_json as never)}, true)
+      on conflict (synthea_id) do update set
+        display_name = excluded.display_name,
+        fhir_bundle_json = excluded.fhir_bundle_json,
+        chart_json = excluded.chart_json
+      returning id`;
+    const patientId = row!.id;
+    await tx`delete from chart_lines where patient_id = ${patientId}`;
+    const lineRows = chart.lines.map((l) => ({ patient_id: patientId, ...l }));
+    await tx`insert into chart_lines ${tx(lineRows, 'patient_id', 'line_no', 'section', 'label', 'value', 'fhir_resource_ref', 'loinc_code', 'is_abnormal')}`;
+    return patientId;
+  }) as Promise<string>;
+}
+
+export function loadChartFiles(bundlePath: string, overlayPath: string): Chart {
+  const bundle = JSON.parse(readFileSync(bundlePath, 'utf8')) as FhirBundle;
+  const overlay: unknown = JSON.parse(readFileSync(overlayPath, 'utf8'));
+  return buildChart(bundle, overlay);
+}
+
+// CLI: tsx scripts/synthea-to-chart.ts --bundle <path> --overlay <path>
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+  const arg = (name: string) => {
+    const i = process.argv.indexOf(name);
+    const v = i > -1 ? process.argv[i + 1] : undefined;
+    if (!v) throw new Error(`${name} <path> is required`);
+    return path.resolve(v);
+  };
+  const { loadLocalEnv, requireDatabaseUrl } = await import('./migrate');
+  loadLocalEnv();
+  const chart = loadChartFiles(arg('--bundle'), arg('--overlay'));
+  const sql = postgres(requireDatabaseUrl(), { onnotice: () => {}, max: 1 });
+  try {
+    const id = await writeChart(sql, chart);
+    console.log(`Imported ${chart.patient.synthea_id} (${ORIGIN}) as patient ${id}: ${chart.lines.length} chart lines.`);
+  } catch (err) {
+    console.error('Chart import failed:', err instanceof Error ? err.message : err);
+    process.exitCode = 1;
+  } finally {
+    await sql.end();
+  }
+}

@@ -1,0 +1,1371 @@
+{
+ "resourceType": "Bundle",
+ "type": "collection",
+ "entry": [
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "synthea-bed12",
+    "meta": {
+     "tag": [
+      {
+       "system": "https://shiftready.example/tags",
+       "code": "synthetic"
+      }
+     ]
+    },
+    "name": [
+     {
+      "family": "Synthetic",
+      "given": [
+       "Bed12"
+      ]
+     }
+    ],
+    "gender": "male"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Encounter",
+    "id": "enc-bed12",
+    "status": "in-progress",
+    "class": {
+     "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+     "code": "IMP"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Condition",
+    "id": "cond-bed12-1",
+    "code": {
+     "text": "Acute decompensated heart failure, hospital day 3"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Condition",
+    "id": "cond-bed12-2",
+    "code": {
+     "text": "Hypertension"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Condition",
+    "id": "cond-bed12-3",
+    "code": {
+     "text": "Type 2 diabetes"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "AllergyIntolerance",
+    "id": "allergy-bed12",
+    "code": {
+     "text": "Penicillin (rash)"
+    },
+    "patient": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "MedicationRequest",
+    "id": "med-bed12-1",
+    "status": "active",
+    "intent": "order",
+    "medicationCodeableConcept": {
+     "text": "Furosemide 40 mg IV every 12 hours"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "MedicationRequest",
+    "id": "med-bed12-2",
+    "status": "active",
+    "intent": "order",
+    "medicationCodeableConcept": {
+     "text": "Metoprolol succinate 25 mg PO daily"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "MedicationRequest",
+    "id": "med-bed12-3",
+    "status": "active",
+    "intent": "order",
+    "medicationCodeableConcept": {
+     "text": "Atorvastatin 40 mg PO nightly"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "MedicationRequest",
+    "id": "med-bed12-4",
+    "status": "active",
+    "intent": "order",
+    "medicationCodeableConcept": {
+     "text": "Acetaminophen 650 mg PO every 6 hours as needed"
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-sbp-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8480-6",
+       "display": "Systolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 118,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-dbp-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8462-4",
+       "display": "Diastolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 70,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-hr-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8867-4",
+       "display": "Heart rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 88,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-rr-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "9279-1",
+       "display": "Respiratory rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 18,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-spo2-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "59408-5",
+       "display": "Oxygen saturation by pulse oximetry"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 96,
+     "unit": "%"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-temp-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8310-5",
+       "display": "Body temperature"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 36.8,
+     "unit": "Cel"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-sbp-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8480-6",
+       "display": "Systolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T14:00:00-08:00",
+    "valueQuantity": {
+     "value": 104,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-dbp-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8462-4",
+       "display": "Diastolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T14:00:00-08:00",
+    "valueQuantity": {
+     "value": 64,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-hr-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8867-4",
+       "display": "Heart rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T14:00:00-08:00",
+    "valueQuantity": {
+     "value": 96,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-rr-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "9279-1",
+       "display": "Respiratory rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T14:00:00-08:00",
+    "valueQuantity": {
+     "value": 20,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-spo2-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "59408-5",
+       "display": "Oxygen saturation by pulse oximetry"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T14:00:00-08:00",
+    "valueQuantity": {
+     "value": 95,
+     "unit": "%"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-temp-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8310-5",
+       "display": "Body temperature"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T14:00:00-08:00",
+    "valueQuantity": {
+     "value": 36.9,
+     "unit": "Cel"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-sbp-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8480-6",
+       "display": "Systolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 96,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-dbp-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8462-4",
+       "display": "Diastolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 60,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-hr-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8867-4",
+       "display": "Heart rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 102,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-rr-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "9279-1",
+       "display": "Respiratory rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 20,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-spo2-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "59408-5",
+       "display": "Oxygen saturation by pulse oximetry"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 95,
+     "unit": "%"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-temp-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8310-5",
+       "display": "Body temperature"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T22:00:00-08:00",
+    "valueQuantity": {
+     "value": 36.9,
+     "unit": "Cel"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-sbp-4",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8480-6",
+       "display": "Systolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T02:45:00-08:00",
+    "valueQuantity": {
+     "value": 90,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-dbp-4",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8462-4",
+       "display": "Diastolic blood pressure"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T02:45:00-08:00",
+    "valueQuantity": {
+     "value": 58,
+     "unit": "mm[Hg]"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-hr-4",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8867-4",
+       "display": "Heart rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T02:45:00-08:00",
+    "valueQuantity": {
+     "value": 108,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-rr-4",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "9279-1",
+       "display": "Respiratory rate"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T02:45:00-08:00",
+    "valueQuantity": {
+     "value": 22,
+     "unit": "/min"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-spo2-4",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "59408-5",
+       "display": "Oxygen saturation by pulse oximetry"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T02:45:00-08:00",
+    "valueQuantity": {
+     "value": 94,
+     "unit": "%"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-temp-4",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "8310-5",
+       "display": "Body temperature"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T02:45:00-08:00",
+    "valueQuantity": {
+     "value": 36.9,
+     "unit": "Cel"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-k-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "2823-3",
+       "display": "Potassium [Moles/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 4,
+     "unit": "mEq/L"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-mg-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "19123-9",
+       "display": "Magnesium [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 1.9,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-cr-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "2160-0",
+       "display": "Creatinine [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 1,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-bun-1",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "3094-0",
+       "display": "Urea nitrogen [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-01T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 20,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-k-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "2823-3",
+       "display": "Potassium [Moles/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 3.6,
+     "unit": "mEq/L"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-mg-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "19123-9",
+       "display": "Magnesium [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 1.8,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-cr-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "2160-0",
+       "display": "Creatinine [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 1.2,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-bun-2",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "3094-0",
+       "display": "Urea nitrogen [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-02T05:00:00-08:00",
+    "valueQuantity": {
+     "value": 26,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-k-31",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "2823-3",
+       "display": "Potassium [Moles/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T01:30:00-08:00",
+    "valueQuantity": {
+     "value": 3.1,
+     "unit": "mEq/L"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-mg-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "19123-9",
+       "display": "Magnesium [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T01:30:00-08:00",
+    "valueQuantity": {
+     "value": 1.7,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-cr-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "2160-0",
+       "display": "Creatinine [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T01:30:00-08:00",
+    "valueQuantity": {
+     "value": 1.4,
+     "unit": "mg/dL"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-bed12-bun-3",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "laboratory"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "3094-0",
+       "display": "Urea nitrogen [Mass/volume] in Serum or Plasma"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/synthea-bed12"
+    },
+    "effectiveDateTime": "2026-11-03T01:30:00-08:00",
+    "valueQuantity": {
+     "value": 32,
+     "unit": "mg/dL"
+    }
+   }
+  }
+ ]
+}
