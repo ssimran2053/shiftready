@@ -15,9 +15,10 @@ if (!url) console.warn('tests/db/schema.test.ts skipped: DATABASE_URL is not set
 const SCHEMA = `l11_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
 
 const EXPECTED_TABLES = [
-  'action_reservations', 'attempts', 'audit_log', 'backtest_runs', 'chart_lines',
-  'educator_reviews', 'feedback', 'feedback_items', 'incident_feed_status', 'incident_reports',
-  'patients', 'preceptor_weekly_digests', 'profiles', 'reviewer_signoffs', 'scenario_secrets',
+  // access_limits, guest_profiles, model_prices, model_usage come from 0002_guest_access.sql (L1.2).
+  'access_limits', 'action_reservations', 'attempts', 'audit_log', 'backtest_runs', 'chart_lines',
+  'educator_reviews', 'feedback', 'feedback_items', 'guest_profiles', 'incident_feed_status', 'incident_reports',
+  'model_prices', 'model_usage', 'patients', 'preceptor_weekly_digests', 'profiles', 'reviewer_signoffs', 'scenario_secrets',
   'scenarios', 'schema_migrations', 'scoring_key_items', 'scoring_keys', 'unit_warnings', 'units',
 ];
 
@@ -64,7 +65,7 @@ describe.skipIf(!url)('L1.1 schema (db/migrations)', () => {
   });
 
   it('applies 0001 once and is a no-op on re-run', async () => {
-    expect(firstRun).toEqual(['0001_lean_schema.sql']);
+    expect(firstRun).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql']);
     expect(await migrate(sql)).toEqual([]);
   });
 
