@@ -1,7 +1,7 @@
 # ShiftReady Project State & Phase Tracker (`PROJECT_STATE.md`)
 
 **Current Active Phase**: Lean Build, Phase L1: Database, seed, and guest access
-**Current Active Ticket**: E1 Incident generator (L1.1 and A1 done)
+**Current Active Ticket**: A2 Seed script (L1.1, A1, E1 done)
 **Target Tech Stack (lean)**: Next.js 16, TypeScript, Postgres (hosted on Supabase) via `postgres`, plain SQL migrations, Claude (Anthropic SDK), Vercel
 **Last Updated**: Thu Nov 12, 2026
 
@@ -70,7 +70,7 @@
 |---|---|---|---|---|---|---|
 | [x] | L1.1 | SQL schema: copy the SDD §12.2 DDL **verbatim** (same names, columns, enums, checks) for this lean subset: the 7 enum types; `units`, `profiles`, `patients`, `chart_lines`, `scenarios`, `scenario_secrets`, `scoring_keys`, `scoring_key_items`, `attempts`, `feedback`, `feedback_items`, `educator_reviews`, `audit_log` (append-only trigger), `incident_reports`, `incident_feed_status`, `unit_warnings`, `preceptor_weekly_digests` (huddles use `kind = 'huddle'`), `backtest_runs`, `reviewer_signoffs` (stays empty); plus the §12 rate-limit function. **Skip** `policies`, `policy_versions`, `policy_chunks` (no `vector` extension), `qa_answers`, `escalation_rules`, `voice_leases`, `action_reservations`, `competency_frameworks`, `learner_skill_snapshots`, `content_revisions`, and all RLS. Add a migrate script | F017, F072, F114, N036 | `db/migrations/`, `scripts/migrate.ts`, `tests/db/schema.test.ts` | — | `pnpm vitest run tests/db/schema.test.ts` (needs local Postgres) |
 | [x] | A1 | Import FHIR bundles, write Bed 12 chart lines | F013, F017, N022 | `scripts/synthea-to-chart.ts`, `content/` | L1.1 | `pnpm vitest run tests/unit/chart-import.test.ts` |
-| [ ] | E1 | Incident generator: 4-West (≥ 8 weeks coverage, Alert-producing week), 3 North (group too small) | F070, F071, F073, F074 | `scripts/incidents.ts`, `content/` | L1.1 | `pnpm vitest run tests/unit/incidents.test.ts` |
+| [x] | E1 | Incident generator: 4-West (≥ 8 weeks coverage, Alert-producing week), 3 North (group too small) | F070, F071, F073, F074 | `scripts/incidents.ts`, `content/` | L1.1 | `pnpm vitest run tests/unit/incidents.test.ts` |
 | [ ] | A2 | Seed units, synthetic learners (≥ 12 on 4-West, < 10 on 3 North), Bed 12 scenario and key, demo attempts that reproduce `06a` §7 | F005, F010, F117 | `scripts/seed.ts`, `content/scenarios/` | A1, E1 | `pnpm seed && pnpm vitest run tests/db/seed.test.ts` |
 | [ ] | L1.2 | Guest auth: "Continue as Guest — Learner" and "— Educator", signed cookie, role and unit guard; API wrapper with audit row and rate limit | F001, F008, F113, F115, N026 | `lib/auth.ts`, `lib/api.ts`, `lib/audit.ts`, `lib/rate-limit.ts`, `app/(auth)/` | L1.1 | `pnpm vitest run tests/unit/auth.test.ts tests/unit/api.test.ts` |
 | [ ] | E4 | Loader with `DEMO_AS_OF`, warning API | F125 | `lib/warning/load.ts`, `app/api/educator/unit-warnings/` | E3, A2, L1.2 | `pnpm vitest run tests/db/warning-load.test.ts` |
@@ -129,8 +129,9 @@ Voice escalation (2.D), policy Q&A (2.C), Beds 7 and 21, `DEMO_MODE`, tester acc
 | layout | 14ad8cd | `pnpm vitest run` | 51 passed after moving back-test to `scripts/backtest/` | None |
 | L1.1 | 7b257b2 | `pnpm vitest run tests/db/schema.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; `pnpm db:migrate` ×2 | 11 passed (local Postgres 17.12, `.env.local`); 62 passed; tsc exit 0; migrate applied 0001, then "No pending migrations" | `action_reservations` kept for `reserve_action` (Sim, Nov 12; CHANGELOG entry pending from Sim). Audit TRUNCATE not guarded, as in SDD |
 | A1 | e313fb3 | `pnpm vitest run tests/unit/chart-import.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; importer CLI ×2 on local DB | 15 passed; 77 passed; tsc exit 0; 1 patient + 20 chart_lines both runs, #14 = `Observation/obs-k-31`, LOINC 2823-3 | Source is the hand-built 06a bundle, not Synthea. Sim's calls (Nov 12): Bed 12 stays "male"/"man" (SRS §6.3 says "unknown"); `is_abnormal` all false; line #8 ref `med-bed12-1` |
+| E1 | 957aeca | `pnpm vitest run tests/unit/incidents.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; dry-run CLI; `writeIncidents` smoke ×2 on local DB (temp unit, removed) | 24 passed; 101 passed; tsc exit 0; rule `uew-1.0` computes deterioration threshold 2.875 (count 4, fires) and fall 2.375 (count 3, fires); 25 rows both runs | Hand-off, medication, 3 North, heartbeat, category split, severity are Sim-approved synthetic defaults (Nov 12), see HANDOFF.md §5; CHANGELOG entry pending from Sim. `.env.example` `DEMO_AS_OF` differs from 06a §7 |
 
 ## Latest Session Handoff Summary
-* **Last Completed Step**: A1 FHIR import (77 tests) on `e313fb3`. CLAUDE.md §9 Git Commit Rules added; all past commit messages rewritten to that format and force-pushed by Sim (`main` = `origin/main`).
-* **Exact Next Step**: E1 (incident generator). Opening prompt for Claude Code: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket E1 in Plan Mode and wait for my approval."
-* **Known Blockers / Dead Ends**: Deploy accounts (Anthropic, Supabase, Vercel) not confirmed yet. Sim to add CHANGELOG entries for L1.1 exceptions and A1 decisions. No licensed reviewer (never claim clinical validation). Rule-variant decision pending from Sim.
+* **Last Completed Step**: E1 incident generator (101 tests) on `957aeca`. Synthetic defaults approved by Sim and recorded in `HANDOFF.md` §5.
+* **Exact Next Step**: A2 (seed script). Opening prompt for Claude Code: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket A2 in Plan Mode and wait for my approval."
+* **Known Blockers / Dead Ends**: Sim to paste the E1 CHANGELOG entry from `HANDOFF.md` §9 (`docs/` is locked for Claude), plus the L1.1 and A1 entries. Sim to pick one `DEMO_AS_OF` (`.env.example` says Nov 19 18:00, 06a §7 says Nov 18 23:59) before A2. Deploy accounts not confirmed. No licensed reviewer (never claim clinical validation). Rule-variant decision pending from Sim.
