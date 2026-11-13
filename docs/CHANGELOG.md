@@ -62,3 +62,13 @@ These are synthetic-data choices approved by Sim, not facts from the specs. They
 **Banner wording.** The banner reads "…and delayed-escalation and missed-lab reports are above baseline." The `06a` §7.3 example says "delayed-escalation reports are above baseline." The difference is deliberate: Signal B counts the whole `deterioration_recognition` family, which holds both categories, so naming only one would misdescribe the count.
 
 **Threshold check (measured).** The existing rule `uew-1.0` computes, from the eight baseline weeks, deterioration mean 0.875, SD 0.599, threshold 2.875, current 4 (fires); fall safety mean 0.375, SD 0.484, threshold 2.375, current 3 (fires). Nothing is hard-coded. These match `06a` §7.2.
+
+## 2026-11-12 — `DEMO_AS_OF` moved to Nov 19, 18:00 (Sim)
+
+Sim changed the demo evaluation instant to `DEMO_AS_OF = 2026-11-19T18:00:00-08:00`. This replaces the `2026-11-18T23:59:00-08:00` value recorded in the E1 entry above. The reason was not recorded.
+
+- **Deliberate deviation from the specs.** `06a` §7 and SDD §4 still say `2026-11-18T23:59:00-08:00`. Those files are read-only, so this entry is the correction.
+- **Changed:** `.env.example` and the `DEMO_AS_OF` constant in `tests/unit/incidents.test.ts`. No threshold, constant, rule, or `content/incidents/plan.json` value changed.
+- **Same unit week.** Nov 19 is in the week starting Mon Nov 16, so the week mapping and every weekly count in the E1 entry still hold. Measured at the new instant: 4-West 25 reports, deterioration current 4 (fires), fall safety current 3 (fires); 3 North 17 reports.
+- **Current-week incident times moved.** Report times in the current week are drawn between Mon Nov 16 and `DEMO_AS_OF`, so they now spread through Thu Nov 19, 18:00, and the feed heartbeat is the new instant. `06a` §7.2 labels that row "Nov 16, through Nov 18"; read it as "through Nov 19".
+- **Signal A window moved.** The 7-day window is now (Nov 12 18:00, Nov 19 18:00] Pacific. `06a` §7.1 dates the 12 attempts Nov 12-18, so an attempt before 18:00 on Nov 12 would fall outside it. A2 has to date every seeded attempt inside the window.

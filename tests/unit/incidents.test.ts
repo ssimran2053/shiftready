@@ -8,7 +8,7 @@ import { CATEGORY_FAMILY, CUE_FAMILIES, type CueFamily, type UnitWarningInputs, 
 import { generateIncidents, loadPlan, validatePlan, weeklyCounts, type IncidentPlan, type UnitIncidents } from '@/scripts/incidents';
 
 // 06a §7 and SDD §4: the fixed demo evaluation instant.
-const DEMO_AS_OF = new Date('2026-11-18T23:59:00-08:00');
+const DEMO_AS_OF = new Date('2026-11-19T18:00:00-08:00');
 const plan = loadPlan();
 const units = generateIncidents(plan, DEMO_AS_OF);
 const west = units.find((u) => u.unitName === '4-West Med-Surg')!;

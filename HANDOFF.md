@@ -23,11 +23,11 @@ E1 (incident generator; REQ-FUNC-070, 071, 073, 074) is **done**. Next ticket: *
 - `tests/unit/incidents.test.ts` (1-215): 24 pure tests through the rule and `toView`.
 - `docs/CHANGELOG.md` (25-64): L1.1, A1, and E1 entries. The E1 entry holds the full defaults table, week mapping, and rationale.
 - `.claude/settings.json` (11-24): the `docs/` deny rule lists each spec file by name, so only `CHANGELOG.md` is editable.
-- `.env.example`: `DEMO_AS_OF=2026-11-18T23:59:00-08:00`.
+- `.env.example` and `tests/unit/incidents.test.ts` (L11): `DEMO_AS_OF=2026-11-19T18:00:00-08:00`.
 
 ## 5. Active Decisions & Constraints
 - **E1 defaults are user-approved synthetic choices, not spec facts** (Sim, Nov 12). Full record: CHANGELOG 2026-11-12 E1 entry. In short: 4-West hand-off `1,0,1,0,0,1,0,1 | 1` and medication `0,1,0,0,1,0,1,0 | 0`; 3 North 0-1 per family per week from stream `seed + 1`; heartbeat = `DEMO_AS_OF`; current-week deterioration = 3 `delayed_escalation` + 1 `missed_lab_followup`; no `severe` rows in the demo seed.
-- **`DEMO_AS_OF` is `2026-11-18T23:59:00-08:00`** (Sim chose the `06a` value). The Signal A window is (Nov 11 23:59, Nov 18 23:59], so A2's attempts dated Nov 12-18 all count.
+- **`DEMO_AS_OF` is `2026-11-19T18:00:00-08:00`** (Sim changed it on Nov 12, away from the `06a` §7 / SDD §4 value; see the CHANGELOG entry). The Signal A window is (Nov 12 18:00, Nov 19 18:00] Pacific. `06a` §7.1 dates the attempts Nov 12-18, so A2 must keep every seeded attempt inside the window: nothing before 18:00 on Nov 12.
 - **Banner wording** is "delayed-escalation and missed-lab reports are above baseline" (existing `display.ts`), not the `06a` single-category example, because Signal B counts the whole family.
 - A2 should import `generateIncidents`, `loadPlan`, `writeIncidents`, and A1's `buildChart` / `writeChart`. Units must be seeded before `writeIncidents`, which needs a unit id.
 - **Tests owed as layers land.** A2 (`tests/db/seed.test.ts`): weekly totals in the DB, 12 and 6 learners, idempotent write. E4 (`tests/db/warning-load.test.ts`): 4-West deterioration Alert with the combined banner, fall safety Watch, hand-off and medication quiet, 3 North quiet and suppressed, evaluation at `DEMO_AS_OF` whatever the real clock says. If any fails: stop, report the mismatch and a proposed fix, wait for Sim.
@@ -36,7 +36,8 @@ E1 (incident generator; REQ-FUNC-070, 071, 073, 074) is **done**. Next ticket: *
 
 ## 6. Risks & Failing Checks
 - No failing checks.
-- Sim's `.env.local` may still hold the old `DEMO_AS_OF` (Nov 19 18:00). Claude can't read or edit it; Sim to check before A2.
+- Sim's `.env.local` must hold `DEMO_AS_OF=2026-11-19T18:00:00-08:00`. Claude can't read or edit it; Sim to check before A2.
+- The 4-West incident dry run in §3 was re-run at the new instant (uncommitted at the time of writing): same 25 and 17 reports, same weekly counts.
 - A new file added to `docs/` is not edit-protected until it is listed in `.claude/settings.json`.
 - Two rationales were not on record and the CHANGELOG says so: why the `audit_log` TRUNCATE gap was accepted, and why chart line #8 needed a decision.
 - `CLAUDE.md` §3 still calls `docs/` "read-only specs".
