@@ -4,7 +4,7 @@
 A2 (seed script; REQ-FUNC-005, 010, 117) is **done**. Next ticket: **L1.2**, guest auth: "Continue as Guest — Learner" and "— Educator", signed cookie, role and unit guard; API wrapper with audit row and rate limit. Reqs: REQ-FUNC-001, 008, 113, 115, REQ-NONFUNC-026. File boundary: `lib/auth.ts`, `lib/api.ts`, `lib/audit.ts`, `lib/rate-limit.ts`, `app/(auth)/`. Deps: L1.1 ✓.
 
 ## 2. Repository State
-- Branch `main`. Local commits not pushed: `2254f8f` (`DEMO_AS_OF`), `8ebfe22` (`writeChart`), `6739c0e` (A2), and the records commit after them.
+- Branch `main`. `origin/main` = `914d86d`, which holds `2254f8f` (`DEMO_AS_OF`), `8ebfe22` (`writeChart`), `6739c0e` (A2) and the A2 records. The handoff commit after `914d86d` changes only `PROJECT_STATE.md` and this file and is local, not pushed.
 - No uncommitted project changes. Untracked junk, not part of the project: `.DS_Store`, `db/.DS_Store`, `lib/.DS_Store`, `.idea/`, `.claude/settings.local.json`.
 
 ## 3. State of Play
@@ -39,6 +39,7 @@ A2 (seed script; REQ-FUNC-005, 010, 117) is **done**. Next ticket: **L1.2**, gue
 
 ## 6. Risks & Failing Checks
 - No failing checks.
+- Sim has not confirmed reading the L1.1, A1 and A2 CHANGELOG entries. The three seeded hand-off texts were approved on Nov 13.
 - Claude can't read `.env.local`. `pnpm seed` printed the Nov 19 18:00 value, so the local file was correct on Nov 13.
 - The H5 cue appears in the drill-down at the same 75% as H4. Expected, but E5 should not present it as a second independent finding.
 - The call key C1-C4 and `script_json` are not seeded (voice is cut). REQ-FUNC-126 stays unmet for Nov 20.
