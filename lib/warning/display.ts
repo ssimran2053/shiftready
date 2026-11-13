@@ -145,8 +145,19 @@ function bannerText(f: FamilyResult, unitName: string, synthetic: boolean): stri
   const top = shown.sort((a, b) => b.misses / b.active - a.misses / a.active)[0];
   const pct = top ? formatPercent(top.misses / top.active) : null;
   const where = synthetic ? `${unitName}, synthetic data` : unitName;
-  const first = pct
-    ? `about ${pct} of new nurses missed a critical ${FAMILY_LABEL[f.cueFamily].toLowerCase()} cue this week`
-    : `new nurses missed a critical ${FAMILY_LABEL[f.cueFamily].toLowerCase()} cue this week`;
-  return `Unit Alert (${where}): ${first}, and ${SIGNAL_B_LABEL[f.cueFamily]} are above baseline.`;
+  const cue = `a critical ${FAMILY_LABEL[f.cueFamily].toLowerCase()} cue`;
+  const recent = `in the past ${C.ALERT_PAIRING_DAYS} days`;
+  // An Alert can pair a signal firing now with one that fired earlier in the pairing window (REQ-FUNC-082).
+  // The earlier one is described in the past tense and without today's numbers.
+  const first =
+    f.signalA.state !== 'fires'
+      ? `the miss rate for ${cue} was above the threshold ${recent}`
+      : pct
+        ? `about ${pct} of new nurses missed ${cue} this week`
+        : `new nurses missed ${cue} this week`;
+  const second =
+    f.signalB.state === 'fires'
+      ? `${SIGNAL_B_LABEL[f.cueFamily]} are above baseline`
+      : `${SIGNAL_B_LABEL[f.cueFamily]} were above baseline ${recent}`;
+  return `Unit Alert (${where}): ${first}, and ${second}.`;
 }

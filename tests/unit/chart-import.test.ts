@@ -84,6 +84,21 @@ describe('fail closed', () => {
     expect(() => validateBundle(b)).toThrow(/AllergyIntolerance/);
   });
 
+  it('rejects an allergy linked to another patient (AllergyIntolerance.patient)', () => {
+    const b = clone(bundle);
+    b.entry!.find((e) => e.resource?.resourceType === 'AllergyIntolerance')!.resource!.patient = { reference: 'Patient/other' };
+    expect(() => validateBundle(b)).toThrow(/AllergyIntolerance\/allergy-bed12 patient reference Patient\/other/);
+  });
+
+  it('rejects a resource linked to another patient, or with no patient link', () => {
+    const other = clone(bundle);
+    other.entry!.find((e) => e.resource?.id === 'obs-k-31')!.resource!.subject = { reference: 'Patient/other' };
+    expect(() => validateBundle(other)).toThrow(/Observation\/obs-k-31 patient reference Patient\/other/);
+    const none = clone(bundle);
+    delete none.entry!.find((e) => e.resource?.id === 'obs-k-31')!.resource!.subject;
+    expect(() => validateBundle(none)).toThrow(/Observation\/obs-k-31 patient reference \(none\)/);
+  });
+
   it('rejects a ref that is not in the bundle', () => {
     const o = clone(overlay);
     o.lines[13].fhirRef = 'Observation/obs-missing';

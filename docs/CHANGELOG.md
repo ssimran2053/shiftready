@@ -86,3 +86,15 @@ Commits `8ebfe22` and `6739c0e`. `scripts/seed.ts`, `content/scenarios/bed12.sce
 - **H5 also reaches CVI 1.50 (measured).** Blocked counts as a miss (REQ-FUNC-078), so H5 follows H4 for the 9 learners. Both are in `deterioration_recognition`, so the levels still match `06a` §7.3. H2, H6, H7 and H10 are at 0.
 - **Boundary crossing: `writeChart` (A1's file).** It used to delete and re-insert chart lines, which fails on a reseed once `scoring_key_items.chart_line_id` points at them. It now upserts on `(patient_id, line_no)` and deletes only line numbers past the end, so line ids stay stable. Sim approved this with the A2 plan.
 - **Reseed rule.** Ids come from fixed names, rows are upserted, and only rows belonging to `is_synthetic_seed` attempts and `source = 'seed'` incidents are replaced. `audit_log`, `reviewer_signoffs`, and non-seed attempts are never touched.
+
+## 2026-11-13 — Three fixes from the independent retest (approved by Sim)
+
+Source: `ShiftReady_Retest.md` (Nov 12), findings R01-R03. No threshold or constant changed. Rule version stays `uew-1.0`.
+
+- **R01: a feed timestamp after `asOf` counts as missing.** `lib/warning/evaluate.ts`. A future `simulationLastAt` or `lastHeartbeatAt` gave a negative age and passed the 14-day check. It now caps the level at Watch and names the feed, like a stale feed (REQ-FUNC-083, REQ-FUNC-102). A timestamp exactly at `asOf` is fresh. The SDD §9.2 pseudocode doesn't cover this case; this is a decision, not a spec reading.
+- **Constraint on E4 from R01.** The demo runs after `DEMO_AS_OF`. `lib/warning/load.ts` must take feed timestamps only from data at or before `asOf`, or a tester attempt on Nov 20 would pause the demo Alert.
+- **R02: banner wording for a paired earlier signal.** `lib/warning/display.ts`. An Alert can pair a signal firing now with one that fired within `ALERT_PAIRING_DAYS`. The banner used to describe both as current. The earlier one now reads "…were above baseline in the past 7 days" or "the miss rate for a critical … cue was above the threshold in the past 7 days". When both fire now the text is unchanged. The past-tense wording is new and isn't in `06a` §7.3.
+- **R03: `AllergyIntolerance.patient` is checked.** `scripts/synthea-to-chart.ts`. The validator read only `subject.reference`, which allergies don't carry. Every non-Patient resource must now link to the bundle's Patient; a missing link is rejected too.
+- **Measured.** `pnpm vitest run`: 122 passed (117 before, 5 added). `pnpm tsc --noEmit`: exit 0. `pnpm backtest --multi`: 10-seed means unchanged (sensitivity 33%, PPV 25%, 0.07 false Alerts per 26 control unit-weeks).
+- **Not changed (R04-R07 and the two seed notes).** Judged edge cases or by design: no duplicate ids in the Bed 12 bundle; reported and raw episode counts match in all 40 runs; the DST week changes no back-test output.
+- **New file: `docs/KNOWN_ISSUES.md`.** Lists fixed bugs and open known issues, including R04-R07 and the seed notes. Keep it current when a bug is fixed or an issue is accepted.

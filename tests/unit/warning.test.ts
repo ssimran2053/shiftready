@@ -160,6 +160,21 @@ describe('levels, staleness, and banners', () => {
     expect(det(r).signalB.state).toBe('unavailable');
     expect(det(r).level).toBe('watch');
   });
+  it.each(['simulation', 'incident'] as const)('a %s feed timestamp at asOf is fresh; 1 ms after asOf is missing', (feed) => {
+    const withFeedAt = (at: Date) => {
+      const i = inputs();
+      if (feed === 'simulation') i.feeds.simulationLastAt = iso(at);
+      else i.feeds.incident.lastHeartbeatAt = iso(at);
+      return evaluateUnitWarning(i, AS_OF);
+    };
+    const atAsOf = withFeedAt(AS_OF);
+    expect(atAsOf.missingFeeds).toEqual([]);
+    expect(det(atAsOf).level).toBe('alert');
+    const future = withFeedAt(new Date(AS_OF.getTime() + 1));
+    expect(future.missingFeeds).toEqual([feed]);
+    expect(det(future).level).toBe('watch');
+    expect(det(future).banner).toBe(false);
+  });
   it('a stale simulation feed caps the level at Watch but A is still computed (SDD §9.2)', () => {
     const r = evaluateUnitWarning(inputs({ feeds: { simulationLastAt: null, incident: { coverageStart: '2026-01-01T00:00:00Z', lastHeartbeatAt: iso(daysBefore(1)) } } }), AS_OF);
     expect(r.stale).toBe(true);

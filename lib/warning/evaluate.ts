@@ -26,12 +26,13 @@ export function evaluateUnitWarning(i: UnitWarningInputs, asOf: Date): UnitWarni
   const tz = i.timezone;
 
   // Feed freshness. A feed is missing when it has never reported, or last reported over 14 days ago.
+  // A timestamp after asOf isn't data available at asOf (REQ-FUNC-102), so it also counts as missing.
   const missingFeeds: FeedName[] = [];
   const simLast = i.feeds.simulationLastAt ? parseInstant(i.feeds.simulationLastAt) : null;
-  const simMissing = simLast === null || now - simLast > DAYS(C.FEED_STALE_DAYS);
+  const simMissing = simLast === null || simLast > now || now - simLast > DAYS(C.FEED_STALE_DAYS);
   if (simMissing) missingFeeds.push('simulation');
   const hb = i.feeds.incident.lastHeartbeatAt ? parseInstant(i.feeds.incident.lastHeartbeatAt) : null;
-  const incidentMissing = hb === null || now - hb > DAYS(C.FEED_STALE_DAYS);
+  const incidentMissing = hb === null || hb > now || now - hb > DAYS(C.FEED_STALE_DAYS);
   if (incidentMissing) missingFeeds.push('incident');
   const stale = missingFeeds.length > 0;
 

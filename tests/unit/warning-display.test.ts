@@ -19,8 +19,9 @@ function fam(over: Partial<FamilyResult> & Pick<FamilyResult, 'cueFamily'>): Fam
     ...over,
   };
 }
+const B_QUIET = fam({ cueFamily: 'fall_safety' }).signalB;
 const alertFam = (f: FamilyResult['cueFamily']) =>
-  fam({ cueFamily: f, level: 'alert', banner: true, signalA: { state: 'fires', cues: [{ cueItemId: `${f}-1`, active: 12, misses: 9, partials: 1, excludedPendingReview: 0, cvi: 1.5, fires: true, belowMinGroup: false }] } });
+  fam({ cueFamily: f, level: 'alert', banner: true, aRecent: true, bRecent: true, signalB: { ...B_QUIET, state: 'fires', count: 4 }, signalA: { state: 'fires', cues: [{ cueItemId: `${f}-1`, active: 12, misses: 9, partials: 1, excludedPendingReview: 0, cvi: 1.5, fires: true, belowMinGroup: false }] } });
 
 function result(families: FamilyResult[], missing: UnitWarningResult['missingFeeds'] = []): UnitWarningResult {
   return { unitId: 'u1', asOf: '2026-11-20T02:00:00.000Z', ruleVersion: 'uew-1.0', stale: missing.length > 0, missingFeeds: missing, families };
@@ -34,6 +35,17 @@ describe('toView', () => {
     );
     expect(v.disclaimer).toBe(NOT_FOR_EMPLOYMENT);
     expect(v.families[0]!.recommendation?.role).toBe('Unit nurse educator');
+  });
+  it('a signal that fired earlier in the pairing window is worded in the past tense', () => {
+    const now = alertFam('deterioration_recognition');
+    const bEarlier = toView(result([{ ...now, signalB: B_QUIET }]), 'U', { synthetic: true }).banners[0]!.text;
+    expect(bEarlier).toBe(
+      'Unit Alert (U, synthetic data): about 75% of new nurses missed a critical recognizing deterioration cue this week, and delayed-escalation and missed-lab reports were above baseline in the past 7 days.',
+    );
+    const aEarlier = toView(result([{ ...now, signalA: { state: 'quiet', cues: now.signalA.cues.map((c) => ({ ...c, misses: 3, cvi: 0.5, fires: false })) } }]), 'U', { synthetic: true }).banners[0]!.text;
+    expect(aEarlier).toBe(
+      'Unit Alert (U, synthetic data): the miss rate for a critical recognizing deterioration cue was above the threshold in the past 7 days, and delayed-escalation and missed-lab reports are above baseline.',
+    );
   });
   it('caps banners at two and lists the rest', () => {
     const v = toView(result([alertFam('deterioration_recognition'), alertFam('fall_safety'), alertFam('medication_safety')]), 'U', { synthetic: true });

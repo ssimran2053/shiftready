@@ -27,6 +27,7 @@ export type FhirResource = {
   id: string;
   meta?: { tag?: Coding[] };
   subject?: { reference?: string };
+  patient?: { reference?: string };
   code?: { coding?: Coding[]; text?: string };
   valueQuantity?: { value?: number; unit?: string };
   [key: string]: unknown;
@@ -96,9 +97,11 @@ export function validateBundle(bundle: FhirBundle): FhirResource {
   if (!hasSyntheticTag(patient)) throw new ChartImportError(`Patient/${patient.id} is missing the synthetic tag; refusing to import`);
   const patientRef = `Patient/${patient.id}`;
   for (const r of all) {
-    const ref = r.subject?.reference;
-    if (ref !== undefined && ref !== patientRef) {
-      throw new ChartImportError(`${r.resourceType}/${r.id} subject ${ref} does not match ${patientRef}`);
+    if (r === patient) continue;
+    // FHIR R4 links AllergyIntolerance through `patient`; the other required types use `subject`.
+    const ref = r.resourceType === 'AllergyIntolerance' ? r.patient?.reference : r.subject?.reference;
+    if (ref !== patientRef) {
+      throw new ChartImportError(`${r.resourceType}/${r.id} patient reference ${ref ?? '(none)'} does not match ${patientRef}`);
     }
   }
   return patient;
