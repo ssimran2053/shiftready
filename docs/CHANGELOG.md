@@ -130,3 +130,31 @@ Commits `e1a148c` and `52a0ffc`. Sim's decisions from the L1.2 planning review o
 **Measured.** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 234 passed (122 before; 61 unit and 51 database tests added; 78 database tests in all on local Postgres 17). The concurrency tests block every call on one advisory lock across separate connections before releasing. `pnpm db:migrate` twice and `pnpm seed` on the local database: `0002` applied once; 26 profiles, 12 seeded attempts, 25 + 17 incident reports.
 
 **Not run.** `pnpm build` and any browser check: there is no `app/layout.tsx` until L1.3, so the login and notice pages are typechecked only.
+
+## 2026-11-13 — Guest limits approved; L1.3 built; browser results (Sim)
+
+**Approved by Sim (D1, D5, D6).** Guest session lifetime 7 days (`guest_session_hours = 168`), 10 new guests per address per hour, 100 new guests per hour overall. Applied to the **local** database on Nov 13 with one `update access_limits`. The hosted database does not exist yet and gets the same update at L2.1, only after Sim has seen the browser results below. The model kill switch stays on, both model budgets stay 0, and `model_prices` stays empty.
+
+**What the approval covers.** Seven days is when a session stops working. It is not a promise that data is deleted after seven days. Cleanup behavior (D2, D3) and the retention sentence in the notice (D10) must be final before public access. D4 and D7-D11 are still open.
+
+**L1.3 (commit `08909da`; F007, F009, F116, N041, N042).** `app/layout.tsx` with a training-only footer on every screen, `components/shared/` (`SyntheticBanner`, `NotReviewedBadge`, `TrainingFooter`), `/limitations`, `GET /api/health`.
+- **Health contract.** No spec gives the response shape. It returns `{ "status": "ok" }` after one `select 1`, or the SDD §5 error shape with `upstream` and 503. No detail, no secrets. Sim to confirm.
+- **Limitations and footer copy are drafts** written from the SRS §8 assumptions, the CHANGELOG and the back-test records; no spec gives the text. The back-test numbers on the page are the 10-seed means, labeled measured, next to the design targets.
+- **Outside the ticket's file list:** `app/page.tsx` (the root redirects to `/login`; without it the site root is a 404), `app/globals.css`, `tests/unit/app-copy.test.ts`, and `tsconfig.json` (rewritten by `next build`, which added `.next/dev/types/**/*.ts` to `include`).
+- L1.3 was built on Sim's instruction to continue, without a separate Plan Mode approval.
+
+**Measured.** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 239 passed (234 before, 5 added). `pnpm build`: passed for the first time; routes `/`, `/login`, `/notice`, `/limitations`, `/api/health`, `/api/notice/accept`.
+
+**Browser results (local dev server, built-in browser, Nov 13).**
+- Guest creation: "Continue as Guest — Learner" created one synthetic profile on 4-West, expiring exactly 7 days after creation, with a 64-character address hash. The session cookies are not readable from page script.
+- Session reuse: a second click on the same button created no new profile and went straight on.
+- Learner and educator together: the educator button created a second profile; both sessions then worked side by side, each resolving to its own profile.
+- Notice: the page shows the six `typed-1` lines. Accepting recorded version and server time on that profile only; the other profile stayed unaccepted until its own acceptance. A repeat returned the original timestamp. A missing selector, `as: "admin"`, and a body with a `profileId` were each refused with 400.
+- Origin: a POST with no Origin, a foreign Origin, or `Origin: null` got 403; same-origin with no cookie or a forged cookie got 401.
+- Expired session: after the learner guest's expiry was moved into the past, `/notice?as=learner` redirected to `/login` and the API answered 401 while the browser still held the cookie. The educator session was unaffected. The next learner sign-in created a new profile and showed the notice again.
+- Sign-in limit: with 10 guests in the address bucket, an 11th sign-in showed "Too many guest sign-ins right now. Try again later." as an alert. An existing session still signed in at the limit.
+- `/limitations`, the footer and `/api/health` (200, `no-store`) rendered as written. No server errors in the dev log.
+
+**Not testable in a browser yet.** Private attempt access and the hourly practice-limit message ("You've reached the practice limit for this hour. Try again later.") need attempt routes, which arrive with A5 and B4. Both are covered by the unit and database tests only. `/learn` and `/educator` are 404 until A3 and E5, so a guest lands on a 404 after accepting the notice. The "Guest access is not open yet." message was not seen in a browser, because the local limits are now open; it is covered by database tests. Nothing was tested on Vercel, so the platform address header is untested in practice.
+
+**Local test data.** The guests created for these tests were expired and removed with `pnpm guests:cleanup`; the local database is back to 26 profiles.

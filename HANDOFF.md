@@ -1,23 +1,24 @@
-# Handoff — Fri Nov 13, 2026 (after L1.2)
+# Handoff — Fri Nov 13, 2026 (after L1.2, L1.3 and the guest browser tests)
 
 ## 1. Current Objective
-L1.2 (guest auth; REQ-FUNC-001, 008, 113, 115, REQ-NONFUNC-026) is **built and tested, and ships closed**. Guest login and paid model calls stay off until Sim sets the limits (decisions D1-D11, `docs/CHANGELOG.md` 2026-11-13 L1.2 entry). Next ticket: **E4**, loader with `DEMO_AS_OF` and the warning API. Reqs: REQ-FUNC-125. File boundary: `lib/warning/load.ts`, `app/api/educator/unit-warnings/`. Deps: E3 ✓, A2 ✓, L1.2 ✓.
+L1.2 (guest auth) and **L1.3** (layout, banners, `/limitations`, health route; F007, F009, F116, N041) are done. Sim approved D1, D5, D6 on Nov 13: 7-day guest sessions, 10 new guests per address per hour, 100 per hour overall. They are applied to the **local** database only. Model calls stay closed. Next ticket: **E4**, loader with `DEMO_AS_OF` and the warning API. Reqs: REQ-FUNC-125. File boundary: `lib/warning/load.ts`, `app/api/educator/unit-warnings/`. Deps: E3 ✓, A2 ✓, L1.2 ✓.
 
 ## 2. Repository State
-- Branch `main`, **2 code commits ahead of `origin/main` plus the records commit, not pushed** (Sim said not to push). `e1a148c` = migration `0002` and the L1.1 schema test update; `52a0ffc` = L1.2 code, pages and tests. Run `git status -sb` and `git log --oneline -4`.
-- Local database: `0002` applied, reseeded, `access_limits` at the closed defaults.
-- Untracked junk, not part of the project: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`.
+- Branch `main`, ahead of `origin/main`, **not pushed** (Sim: do not push yet). `e1a148c` schema `0002`; `52a0ffc` L1.2 code and tests; `2dfcdd0` L1.2 records; `08909da` L1.3; then a records commit. Run `git status -sb` and `git log --oneline -6`.
+- Local database: `0002` applied; `access_limits` = kill switch on, budgets 0, 100 guests per hour, 10 per address, 168 session hours; no model prices; 26 profiles, no guests.
+- Untracked and not part of the project: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`. `.claude/launch.json` (dev server config for the built-in browser, `shiftready-dev` on port 3000) is new and untracked; Sim to decide whether to commit it.
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit` → exit 0 on `52a0ffc`.
-- [VERIFIED] `pnpm vitest run` → 234/234 (13 files) on `52a0ffc`. Was 122. Added: 61 unit (`auth` 21, `api` 33, `routes-guard` 7) and 51 database tests (`tests/db/guest-access.test.ts`).
-- [VERIFIED] `tests/db/guest-access.test.ts` passed 4 runs in a row. Concurrency tests use one connection per call, all blocked on the same advisory lock before release: 70 calls for one guest admit exactly 60; 20 reservations against a 5-slot budget admit exactly 5; 12 guest creations admit exactly the limit; conflicting settlements admit exactly one.
-- [VERIFIED] `pnpm db:migrate` twice on the local database: applied `0002_guest_access.sql`, then "No pending migrations." `pnpm seed`: 2 units, 26 profiles, 20 chart lines, 11 key items, 12 seeded attempts, 25 + 17 incident reports. `pnpm guests:cleanup`: removed 0.
-- [NOT RUN] `pnpm build` and every browser check. There is no `app/layout.tsx` until L1.3, so the login and notice pages are typechecked only and have never been rendered.
+- [VERIFIED] `pnpm tsc --noEmit` → exit 0 on `08909da`.
+- [VERIFIED] `pnpm vitest run` → 239/239 (14 files). 234 after L1.2, 122 before it.
+- [VERIFIED] `pnpm build` → passes; routes `/`, `/login`, `/notice`, `/limitations`, `/api/health`, `/api/notice/accept`.
+- [VERIFIED] Browser, local dev server (details in CHANGELOG 2026-11-13): guest creation with a 7-day expiry; session reuse; learner and educator sessions side by side; notice shown, accepted per profile, repeat keeps the timestamp; bad selector and client `profileId` → 400; missing or foreign Origin → 403; expired session → `/login` and 401 with the cookie still present; 11th sign-in in one address bucket shows the limit message; `/limitations`, footer, `/api/health` render.
+- [NOT TESTABLE YET] Private attempt access and the hourly practice-limit message in a browser: no attempt routes until A5 and B4. Covered by unit and database tests only.
+- [NOT TESTED] Anything on Vercel, including the `x-vercel-forwarded-for` address header. The "Guest access is not open yet." message in a browser.
 - [NOT RUN] `pnpm backtest`. No warning or back-test file changed.
-- [BLOCKED] Guest login, on Sim: D1, D5, D6. The Nov 14 and Nov 15 risk gates need it.
+- [BLOCKED] Opening guest login on the hosted database: Sim reviews the browser results first; cleanup (D2, D3) and the retention notice (D10) must be final before public access.
 - [BLOCKED] Paid model calls, on Sim and B4: D7, D8, D9.
-- [BLOCKED] Deploy accounts (Anthropic, Supabase, Vercel), on Sim. Risk gate was Fri Nov 13.
+- [BLOCKED] Deploy accounts (Anthropic, Supabase, Vercel), on Sim.
 - [BLOCKED] Rule-variant decision (ticket V1), on Sim.
 
 ## 4. Modified & Key Files
@@ -30,11 +31,14 @@ L1.2 (guest auth; REQ-FUNC-001, 008, 113, 115, REQ-NONFUNC-026) is **built and t
 - `app/(auth)/login/` (page, `actions.ts`), `app/(auth)/notice/` (page, `NoticeAccept.tsx`), `app/api/notice/accept/route.ts`.
 - `scripts/guests-cleanup.ts` (`pnpm guests:cleanup`).
 - Tests: `tests/unit/auth.test.ts`, `tests/unit/api.test.ts`, `tests/unit/routes-guard.test.ts`, `tests/db/guest-access.test.ts`; `tests/db/schema.test.ts` lists the new tables.
-- `docs/CHANGELOG.md` (L1.2 entry), `docs/KNOWN_ISSUES.md` (K03-K06, C02-C05).
+- L1.3: `app/layout.tsx`, `app/page.tsx` (redirect to `/login`), `app/globals.css`, `app/limitations/page.tsx`, `app/api/health/route.ts`, `components/shared/SyntheticBanner.tsx`, `NotReviewedBadge.tsx`, `TrainingFooter.tsx`, `tests/unit/app-copy.test.ts`.
+- `docs/CHANGELOG.md` (two Nov 13 entries: L1.2; approvals, L1.3 and browser results), `docs/KNOWN_ISSUES.md` (K03-K06, C02-C04, C06).
 
 ## 5. Active Decisions & Constraints
-- **Closed by default.** `access_limits`: kill switch on, budgets 0, creation limits 0, session hours null; `model_prices` empty. `.env.example` has `MODEL_KILL_SWITCH=true`. Don't write a proposed number into code or a migration. To open guest login after Sim approves: `update access_limits set guest_session_hours = …, guest_creates_per_hour = …, guest_creates_per_addr_per_hour = …;` and record it in the CHANGELOG. The hosted database needs the same at L2.1.
-- **Open decisions D1-D11** (CHANGELOG 2026-11-13). Proposals, none approved: session 7 days; deletion eligible at expiry; cleanup on sign-in plus manual command; 10 guests per address per hour; 100 per hour overall; US$5 per rolling 24 hours and US$30 total as budget estimates.
+- **A new database starts closed.** Migration `0002`: kill switch on, budgets 0, creation limits 0, session hours null, no prices. `.env.example` has `MODEL_KILL_SWITCH=true`. Approved values go in with an `update`, never into code or a migration. Approved (D1, D5, D6): `update access_limits set guest_session_hours = 168, guest_creates_per_addr_per_hour = 10, guest_creates_per_hour = 100;` Done locally. On the hosted database only after Sim has reviewed the browser results.
+- **Seven days is session expiry, not a deletion promise.** Cleanup behavior (D2, D3) and the retention sentence in the notice (D10) must be final before public access.
+- **Use the shared labels.** `SyntheticBanner` on every screen that shows patient data (F007); `NotReviewedBadge` on scenario and order content without sign-off (F009). The limitations, footer and health-response copy are drafts for Sim.
+- **Still open: D2, D3, D4, D7-D11** (CHANGELOG 2026-11-13). Proposals, not approved: deletion eligible at expiry; cleanup on sign-in plus manual command; US$5 per rolling 24 hours and US$30 total as budget estimates.
 - **Private guest per sign-in.** Seeded judge rows are fixtures only and have no sign-in path. Guest and judge attempts keep `is_synthetic_seed = false` (TS-33).
 - **Every route uses `withApi`.** Declare `role: 'learner' | 'educator' | 'selected' | 'public'`. With `'selected'` the request carries `as`. Use `z.strictObject` for input.
 - **Guest mutations are denied unless declared.** `guestMutation: 'session'` for the caller's own profile or rows it creates; `guestMutation: 'target'` needs an `owner` rule. An `owner` rule also protects reads. A5 and B4: use `owner: (i, sql) => attemptOwner(sql, i.id)`.
@@ -48,9 +52,8 @@ L1.2 (guest auth; REQ-FUNC-001, 008, 113, 115, REQ-NONFUNC-026) is **built and t
 
 ## 6. Risks & Failing Checks
 - No failing checks.
-- Nothing a judge can use works yet: guest login is closed and there is no root layout. Both are needed for the Nov 14 and Nov 15 risk gates.
+- A guest can sign in and accept the notice locally, then lands on a 404: `/learn` and `/educator` come with A3 and E5. The Nov 14 gate needs the seeded Alert on `/educator` (E4, E5).
 - L1.2 grew to about three times its planned size. Phase L1 is behind the Nov 12-14 window.
-- The login and notice pages are unrendered code. Expect small fixes in L1.3.
 - A provider outage drains the budget estimate, because failed attempts without usage keep their full reservation (KNOWN_ISSUES K05).
 - Retained audit rows will hold quotes of submitted text (K04, D4).
 - Sim has not confirmed reading the L1.1, A1 and A2 CHANGELOG entries.
@@ -70,4 +73,4 @@ L1.2 (guest auth; REQ-FUNC-001, 008, 113, 115, REQ-NONFUNC-026) is **built and t
 - `pnpm install` without the esbuild allow-list → `ERR_PNPM_IGNORED_BUILDS`.
 
 ## 8. Exact Next Step
-Sim: answer D1, D5 and D6, and say whether to push. Then in a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket E4 in Plan Mode and wait for my approval."
+Sim: review the browser results, then decide on pushing and on D2, D3, D10. In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket E4 in Plan Mode and wait for my approval."
