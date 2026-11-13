@@ -124,11 +124,11 @@ Voice escalation (2.D), policy Q&A (2.C), Beds 7 and 21, `DEMO_MODE`, tester acc
 
 | Ticket | Commit | Command | Result | Open failures |
 |---|---|---|---|---|
-| 1.2, E2, E3 | ed8e178 | `pnpm vitest run` | 41 passed | None |
-| G1-G3 | a58be76 | `pnpm vitest run`; `pnpm backtest --seed 2026`; `pnpm backtest --multi` | 51 passed. Seed 2026: sens 60%, PPV 33%, 0.14 false Alerts / 26 control wk, lead 1 wk, 0 Alerts in outage. 10-seed mean: sens 33%, PPV 25%, 0.07 false Alerts | Sensitivity and PPV below design targets (reported, not tuned) |
-| layout | a836f90 | `pnpm vitest run` | 51 passed after moving back-test to `scripts/backtest/` | None |
-| L1.1 | b8ca9e6 | `pnpm vitest run tests/db/schema.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; `pnpm db:migrate` ×2 | 11 passed (local Postgres 17.12, `.env.local`); 62 passed; tsc exit 0; migrate applied 0001, then "No pending migrations" | `action_reservations` kept for `reserve_action` (Sim, Nov 12; CHANGELOG entry pending from Sim). Audit TRUNCATE not guarded, as in SDD |
-| A1 | 9e7d30a | `pnpm vitest run tests/unit/chart-import.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; importer CLI ×2 on local DB | 15 passed; 77 passed; tsc exit 0; 1 patient + 20 chart_lines both runs, #14 = `Observation/obs-k-31`, LOINC 2823-3 | Source is the hand-built 06a bundle, not Synthea. Sim's calls (Nov 12): Bed 12 stays "male"/"man" (SRS §6.3 says "unknown"); `is_abnormal` all false; line #8 ref `med-bed12-1` |
+| 1.2, E2, E3 | b1956cc | `pnpm vitest run` | 41 passed | None |
+| G1-G3 | f538cfe | `pnpm vitest run`; `pnpm backtest --seed 2026`; `pnpm backtest --multi` | 51 passed. Seed 2026: sens 60%, PPV 33%, 0.14 false Alerts / 26 control wk, lead 1 wk, 0 Alerts in outage. 10-seed mean: sens 33%, PPV 25%, 0.07 false Alerts | Sensitivity and PPV below design targets (reported, not tuned) |
+| layout | 14ad8cd | `pnpm vitest run` | 51 passed after moving back-test to `scripts/backtest/` | None |
+| L1.1 | 7b257b2 | `pnpm vitest run tests/db/schema.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; `pnpm db:migrate` ×2 | 11 passed (local Postgres 17.12, `.env.local`); 62 passed; tsc exit 0; migrate applied 0001, then "No pending migrations" | `action_reservations` kept for `reserve_action` (Sim, Nov 12; CHANGELOG entry pending from Sim). Audit TRUNCATE not guarded, as in SDD |
+| A1 | e313fb3 | `pnpm vitest run tests/unit/chart-import.test.ts`; `pnpm vitest run`; `pnpm tsc --noEmit`; importer CLI ×2 on local DB | 15 passed; 77 passed; tsc exit 0; 1 patient + 20 chart_lines both runs, #14 = `Observation/obs-k-31`, LOINC 2823-3 | Source is the hand-built 06a bundle, not Synthea. Sim's calls (Nov 12): Bed 12 stays "male"/"man" (SRS §6.3 says "unknown"); `is_abnormal` all false; line #8 ref `med-bed12-1` |
 
 ## Latest Session Handoff Summary
 * **Last Completed Step**: L1.1 SQL schema, migrate script, and schema test (62 tests). Private repo at github.com/ssimran2053/shiftready. Local Postgres 17 with `shiftready_test` in `.env.local`.
