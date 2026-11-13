@@ -160,10 +160,14 @@ describe('levels, staleness, and banners', () => {
     expect(det(r).signalB.state).toBe('unavailable');
     expect(det(r).level).toBe('watch');
   });
-  it('a stale simulation feed caps the level even with prior A', () => {
-    const r = evaluateUnitWarning(inputs({ feeds: { simulationLastAt: null, incident: { coverageStart: '2026-01-01T00:00:00Z', lastHeartbeatAt: iso(daysBefore(1)) } }, priorSignals: [{ cueFamily: 'deterioration_recognition', signal: 'A', firedAt: iso(daysBefore(2)) }] }), AS_OF);
+  it('a stale simulation feed caps the level at Watch but A is still computed (SDD §9.2)', () => {
+    const r = evaluateUnitWarning(inputs({ feeds: { simulationLastAt: null, incident: { coverageStart: '2026-01-01T00:00:00Z', lastHeartbeatAt: iso(daysBefore(1)) } } }), AS_OF);
     expect(r.stale).toBe(true);
+    expect(r.missingFeeds).toEqual(['simulation']);
+    expect(det(r).signalA.state).toBe('fires');
+    expect(det(r).signalB.state).toBe('fires');
     expect(det(r).level).toBe('watch');
+    expect(det(r).banner).toBe(false);
   });
   it('no new banner within the 7-day cooldown', () => {
     const f = det(evaluateUnitWarning(inputs({ priorBanners: [{ cueFamily: 'deterioration_recognition', level: 'alert', shownAt: iso(daysBefore(3)) }] }), AS_OF));

@@ -50,9 +50,9 @@ export function evaluateUnitWarning(i: UnitWarningInputs, asOf: Date): UnitWarni
     const cueResults: CueResult[] = i.cues
       .filter((c) => c.cueFamily === family && c.critical)
       .map((c) => evaluateCue(c, windowStart, now));
+    // SDD §9.2: A is computed from the rows whatever the feed status; a stale feed only caps the level.
     let aState: SignalState;
-    if (simMissing) aState = 'unavailable';
-    else if (cueResults.some((r) => r.fires)) aState = 'fires';
+    if (cueResults.some((r) => r.fires)) aState = 'fires';
     else if (cueResults.some((r) => !r.belowMinGroup)) aState = 'quiet';
     else aState = 'insufficient_baseline';
 

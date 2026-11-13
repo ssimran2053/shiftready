@@ -2,7 +2,7 @@
 
 > The generator and alert rule share assumptions. This tests the logic, not real-world prediction.
 
-Run `2026-11-10T15-35-52-022Z-seed2026` · seed 2026 · rule uew-1.0 · generator bt-gen-1.0
+Run `2026-11-13T02-32-22-853Z-seed2026` · seed 2026 · rule uew-1.0 · generator bt-gen-1.0
 
 Setup: 20 synthetic units × 26 weeks × 12 learners. 10 units get an injected rising problem (onset week 10-18, 3-5-week ramp, severe event 2-4 weeks after onset); 10 are controls. Base miss rate 30%, about 1 incident per family per week.
 
