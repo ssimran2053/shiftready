@@ -39,7 +39,7 @@ None of these affects the seeded demo or a published back-test number. Each list
 | ID | Constraint | Applies to |
 |---|---|---|
 | C02 | A new database starts closed (`access_limits`, migration `0002`). D1, D5, D6 are approved and applied locally only; the hosted database needs the same `update` at L2.1, after Sim has seen the browser results. Paid calls need D7-D9. Cleanup (D2, D3) and the retention notice (D10) must be final before public access. | Sim; L2.1, B4 |
-| C06 | `/learn` and `/educator` do not exist yet, so a guest lands on a 404 after accepting the notice. Private attempt access and the hourly practice-limit message have not been seen in a browser. | Tickets A3, E5, A5, B4 |
+| C06 | `/learn` and `/educator` are placeholder pages ("not built yet") until A3 and E5 replace them. Private attempt access and the hourly practice-limit message have not been seen in a browser. | Tickets A3, E5, A5, B4 |
 | C03 | Every provider call must go through `runModelAction` (`lib/audit.ts`). B4 must measure billed input tokens for the exact request and prove its bounds cover everything billed before prices are set. | Ticket B4 |
 | C04 | Routes that change shared unit data (huddle edit, approve, publish; educator reviews) are closed to guests unless they isolate rows per guest (D11). | Tickets E6, B6 |
 | C01 | After R01, the loader must take `simulationLastAt` and `lastHeartbeatAt` only from data at or before `asOf`. The demo runs after `DEMO_AS_OF`, so a tester attempt on Nov 20 would otherwise count as a future timestamp and drop the demo Alert to Watch. | Ticket E4, `lib/warning/load.ts` |

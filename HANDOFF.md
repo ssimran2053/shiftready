@@ -52,7 +52,7 @@ L1.2 (guest auth) and **L1.3** (layout, banners, `/limitations`, health route; F
 
 ## 6. Risks & Failing Checks
 - No failing checks.
-- A guest can sign in and accept the notice locally, then lands on a 404: `/learn` and `/educator` come with A3 and E5. The Nov 14 gate needs the seeded Alert on `/educator` (E4, E5).
+- A guest can sign in and accept the notice locally, then sees a placeholder page: `/learn` and `/educator` say "not built yet" until A3 and E5 replace them (keep the `requirePageSession` guard from `lib/page-session.ts`). The Nov 14 gate needs the seeded Alert on `/educator` (E4, E5).
 - L1.2 grew to about three times its planned size. Phase L1 is behind the Nov 12-14 window.
 - A provider outage drains the budget estimate, because failed attempts without usage keep their full reservation (KNOWN_ISSUES K05).
 - Retained audit rows will hold quotes of submitted text (K04, D4).

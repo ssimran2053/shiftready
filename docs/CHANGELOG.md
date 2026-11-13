@@ -158,3 +158,7 @@ Commits `e1a148c` and `52a0ffc`. Sim's decisions from the L1.2 planning review o
 **Not testable in a browser yet.** Private attempt access and the hourly practice-limit message ("You've reached the practice limit for this hour. Try again later.") need attempt routes, which arrive with A5 and B4. Both are covered by the unit and database tests only. `/learn` and `/educator` are 404 until A3 and E5, so a guest lands on a 404 after accepting the notice. The "Guest access is not open yet." message was not seen in a browser, because the local limits are now open; it is covered by database tests. Nothing was tested on Vercel, so the platform address header is untested in practice.
 
 **Local test data.** The guests created for these tests were expired and removed with `pnpm guests:cleanup`; the local database is back to 26 profiles.
+
+## 2026-11-13 — Placeholder pages at `/learn` and `/educator` (Sim reported the 404)
+
+After sign-in and the notice, a guest landed on a 404 because `/learn` (A3) and `/educator` (E5) are not built. Both paths now have a placeholder page that says so plainly. Each is guarded by `requirePageSession` in the new `lib/page-session.ts`: no session redirects to `/login`, an unaccepted notice to `/notice`. A3 and E5 replace the page bodies and keep the guard. These files sit in the A3 and E5 boundaries and were added early at Sim's report. Checked in the browser: both render for a signed-in guest; without a cookie both answer 307 to `/login`. `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 239 passed.
