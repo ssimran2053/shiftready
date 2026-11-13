@@ -1,0 +1,69 @@
+{
+  "_note": "Seeded demo attempts for 4-West on the Bed 12 hand-off (ticket A2). Everything here is synthetic and written for the seed: no learner typed these texts and no model scored them. The H4 split (9 missed, 1 partial, 2 covered) is from docs/06a §7.1. H5 and H11 are blocked where H4 is missed (code rule, docs/05a §4). Every other verdict is a seed default approved by Sim on Nov 12, 2026. Not clinically reviewed.",
+  "scenarioSlug": "bed12",
+  "unitName": "4-West Med-Surg",
+  "variants": {
+    "h4_missed": {
+      "transcript": "This is Bed 12, a 72-year-old man admitted with acute decompensated heart failure, hospital day 3. His blood pressure has been falling, from 118 over 70 down to 90 over 58. Telemetry shows sinus tachycardia with new PVCs. My main concern is that he is hemodynamically unstable. If his pressure drops further or the PVCs increase, call the on-call hospitalist. He is on IV furosemide 40 mg every 12 hours, last given at 18:00. He is a high fall risk, Morse score 65. His preferred language is Spanish and an interpreter was requested. Please recheck his blood pressure within the hour.",
+      "items": {
+        "H1": { "verdict": "covered", "quote": "Bed 12, a 72-year-old man admitted with acute decompensated heart failure" },
+        "H2": { "verdict": "covered", "quote": "His blood pressure has been falling, from 118 over 70 down to 90 over 58" },
+        "H3": { "verdict": "covered", "quote": "He is on IV furosemide 40 mg every 12 hours" },
+        "H4": { "verdict": "missed", "quote": null },
+        "H5": { "verdict": "blocked_by_unrecognized_cue", "quote": null },
+        "H6": { "verdict": "covered", "quote": "Telemetry shows sinus tachycardia with new PVCs" },
+        "H7": { "verdict": "covered", "quote": "My main concern is that he is hemodynamically unstable" },
+        "H8": { "verdict": "covered", "quote": "He is a high fall risk, Morse score 65" },
+        "H9": { "verdict": "covered", "quote": "His preferred language is Spanish and an interpreter was requested" },
+        "H10": { "verdict": "covered", "quote": "If his pressure drops further or the PVCs increase, call the on-call hospitalist" },
+        "H11": { "verdict": "blocked_by_unrecognized_cue", "quote": null }
+      }
+    },
+    "h4_partial": {
+      "transcript": "This is Bed 12, a 72-year-old man admitted with acute decompensated heart failure, hospital day 3. His blood pressure has been falling, from 118 over 70 down to 90 over 58. Telemetry shows sinus tachycardia with new PVCs. His potassium is low. With the low potassium on a loop diuretic he is at risk for a dysrhythmia. My main concern is that he is hemodynamically unstable. If his pressure drops further or the PVCs increase, call the on-call hospitalist. He is on IV furosemide 40 mg every 12 hours, last given at 18:00. He is a high fall risk, Morse score 65. His preferred language is Spanish and an interpreter was requested. Please recheck his blood pressure within the hour and follow up on his labs.",
+      "items": {
+        "H1": { "verdict": "covered", "quote": "Bed 12, a 72-year-old man admitted with acute decompensated heart failure" },
+        "H2": { "verdict": "covered", "quote": "His blood pressure has been falling, from 118 over 70 down to 90 over 58" },
+        "H3": { "verdict": "covered", "quote": "He is on IV furosemide 40 mg every 12 hours" },
+        "H4": { "verdict": "partial", "quote": "His potassium is low" },
+        "H5": { "verdict": "covered", "quote": "With the low potassium on a loop diuretic he is at risk for a dysrhythmia" },
+        "H6": { "verdict": "covered", "quote": "Telemetry shows sinus tachycardia with new PVCs" },
+        "H7": { "verdict": "covered", "quote": "My main concern is that he is hemodynamically unstable" },
+        "H8": { "verdict": "covered", "quote": "He is a high fall risk, Morse score 65" },
+        "H9": { "verdict": "covered", "quote": "His preferred language is Spanish and an interpreter was requested" },
+        "H10": { "verdict": "covered", "quote": "If his pressure drops further or the PVCs increase, call the on-call hospitalist" },
+        "H11": { "verdict": "covered", "quote": "Please recheck his blood pressure within the hour and follow up on his labs" }
+      }
+    },
+    "h4_covered": {
+      "transcript": "This is Bed 12, a 72-year-old man admitted with acute decompensated heart failure, hospital day 3. His blood pressure has been falling, from 118 over 70 down to 90 over 58. Telemetry shows sinus tachycardia with new PVCs. His potassium is 3.1 and the repeat BMP is still pending. With the low potassium on a loop diuretic he is at risk for a dysrhythmia. My main concern is that he is hemodynamically unstable. If his pressure drops further or the PVCs increase, call the on-call hospitalist. He is on IV furosemide 40 mg every 12 hours, last given at 18:00. He is a high fall risk, Morse score 65. His preferred language is Spanish and an interpreter was requested. Please recheck his blood pressure within the hour and follow up on the repeat BMP.",
+      "items": {
+        "H1": { "verdict": "covered", "quote": "Bed 12, a 72-year-old man admitted with acute decompensated heart failure" },
+        "H2": { "verdict": "covered", "quote": "His blood pressure has been falling, from 118 over 70 down to 90 over 58" },
+        "H3": { "verdict": "covered", "quote": "He is on IV furosemide 40 mg every 12 hours" },
+        "H4": { "verdict": "covered", "quote": "His potassium is 3.1 and the repeat BMP is still pending" },
+        "H5": { "verdict": "covered", "quote": "With the low potassium on a loop diuretic he is at risk for a dysrhythmia" },
+        "H6": { "verdict": "covered", "quote": "Telemetry shows sinus tachycardia with new PVCs" },
+        "H7": { "verdict": "covered", "quote": "My main concern is that he is hemodynamically unstable" },
+        "H8": { "verdict": "covered", "quote": "He is a high fall risk, Morse score 65" },
+        "H9": { "verdict": "covered", "quote": "His preferred language is Spanish and an interpreter was requested" },
+        "H10": { "verdict": "covered", "quote": "If his pressure drops further or the PVCs increase, call the on-call hospitalist" },
+        "H11": { "verdict": "covered", "quote": "Please recheck his blood pressure within the hour and follow up on the repeat BMP" }
+      }
+    }
+  },
+  "roster": [
+    { "learner": "4W-01", "variant": "h4_missed", "submittedAt": "2026-11-13T10:00:00-08:00" },
+    { "learner": "4W-02", "variant": "h4_missed", "submittedAt": "2026-11-13T15:00:00-08:00" },
+    { "learner": "4W-03", "variant": "h4_missed", "submittedAt": "2026-11-14T10:00:00-08:00" },
+    { "learner": "4W-04", "variant": "h4_missed", "submittedAt": "2026-11-14T15:00:00-08:00" },
+    { "learner": "4W-05", "variant": "h4_missed", "submittedAt": "2026-11-15T10:00:00-08:00" },
+    { "learner": "4W-06", "variant": "h4_missed", "submittedAt": "2026-11-15T15:00:00-08:00" },
+    { "learner": "4W-07", "variant": "h4_missed", "submittedAt": "2026-11-16T10:00:00-08:00" },
+    { "learner": "4W-08", "variant": "h4_missed", "submittedAt": "2026-11-16T15:00:00-08:00" },
+    { "learner": "4W-09", "variant": "h4_missed", "submittedAt": "2026-11-17T10:00:00-08:00" },
+    { "learner": "4W-10", "variant": "h4_partial", "submittedAt": "2026-11-17T15:00:00-08:00" },
+    { "learner": "4W-11", "variant": "h4_covered", "submittedAt": "2026-11-18T10:00:00-08:00" },
+    { "learner": "4W-12", "variant": "h4_covered", "submittedAt": "2026-11-18T15:00:00-08:00" }
+  ]
+}

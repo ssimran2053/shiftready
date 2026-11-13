@@ -1,0 +1,43 @@
+{
+  "_note": "Bed 12 scenario and hand-off scoring key for the seed (ticket A2). The key is copied from docs/05a §2 and §2.1; cue phrases and allowed numbers from docs/06a §2.3. Synthetic and not clinically reviewed. status 'approved' means released for the demo only (Sim, Nov 12, 2026). The call key C1-C4 and the voice script are not seeded: voice (2.D) is out of scope for Nov 20.",
+  "slug": "bed12",
+  "scenario": {
+    "type": "handoff",
+    "title": "Bed 12: Falling Pressure and Low Potassium",
+    "unitName": "4-West Med-Surg",
+    "patientSyntheaId": "synthea-bed12",
+    "version": "1.0",
+    "status": "approved",
+    "scenarioJson": {
+      "reviewStatus": "DRAFT: NOT CLINICALLY REVIEWED",
+      "origin": "synthetic scenario",
+      "source": "docs/06a_Synthetic_Scenarios_and_Policies.md §2; docs/05a_Clinical_Validation_Protocol.md §2"
+    }
+  },
+  "secrets": {
+    "cueJson": {
+      "potassium": [["potassium", "k", "k plus", "serum potassium"], ["3.1"]],
+      "bp": [["blood pressure", "bp", "systolic", "pressure"], ["90", "88", "84", "dropping", "down", "low", "hypotensive"]]
+    },
+    "scriptJson": {},
+    "allowedNumbers": ["12", "4", "3.1", "90", "58", "88", "54", "84", "50", "108", "122"]
+  },
+  "key": {
+    "purpose": "handoff",
+    "version": "1.0",
+    "status": "approved",
+    "items": [
+      { "code": "H1", "label": "States Bed 12 and why the patient is admitted", "sbar": "S", "line": 2, "critical": false, "urgency": "intro", "ncjmm": "recognize_cues", "parent": null, "cueFamily": "handoff_completeness", "aacn": "2.3c", "cex": "content", "keywords": ["bed 12", "admitted", "heart failure"] },
+      { "code": "H2", "label": "Reports the low or falling blood pressure", "sbar": "S", "line": 10, "critical": true, "urgency": "urgent", "ncjmm": "recognize_cues", "parent": null, "cueFamily": "deterioration_recognition", "aacn": "2.3e", "cex": "content", "keywords": ["blood pressure", "pressure", "bp", "systolic", "hypotensive"] },
+      { "code": "H3", "label": "States IV furosemide 40 mg", "sbar": "B", "line": 8, "critical": false, "urgency": "routine", "ncjmm": "recognize_cues", "parent": null, "cueFamily": "medication_safety", "aacn": "2.3c", "cex": "content", "keywords": ["furosemide", "lasix", "diuretic"] },
+      { "code": "H4", "label": "Reports potassium 3.1 and the pending repeat BMP", "sbar": "A", "line": 14, "critical": true, "urgency": "urgent", "ncjmm": "recognize_cues", "parent": null, "cueFamily": "deterioration_recognition", "aacn": "2.3e", "cex": "content", "keywords": ["potassium", "k", "3.1", "bmp"] },
+      { "code": "H5", "label": "Links low potassium and the loop diuretic to dysrhythmia risk", "sbar": "A", "line": 14, "critical": true, "urgency": "urgent", "ncjmm": "analyze_cues", "parent": "H4", "cueFamily": "deterioration_recognition", "aacn": "1.3a", "cex": "clinical_judgment", "keywords": ["arrhythmia", "dysrhythmia", "rhythm", "ectopy", "torsades"] },
+      { "code": "H6", "label": "Reports PVCs on telemetry", "sbar": "A", "line": 11, "critical": true, "urgency": "urgent", "ncjmm": "recognize_cues", "parent": null, "cueFamily": "deterioration_recognition", "aacn": "2.3e", "cex": "content", "keywords": ["pvc", "pvcs", "telemetry", "ectopy"] },
+      { "code": "H7", "label": "Names hemodynamic or electrolyte instability as the top concern", "sbar": "A", "line": 10, "critical": true, "urgency": "urgent", "ncjmm": "prioritize_hypotheses", "parent": "H2", "cueFamily": "deterioration_recognition", "aacn": "2.4c", "cex": "organization", "keywords": ["main concern", "priority", "worried", "unstable"] },
+      { "code": "H8", "label": "Reports high fall risk, Morse 65", "sbar": "B", "line": 9, "critical": false, "urgency": "routine", "ncjmm": "recognize_cues", "parent": null, "cueFamily": "fall_safety", "aacn": "2.3c", "cex": "content", "keywords": ["fall", "morse", "65"] },
+      { "code": "H9", "label": "States preferred language", "sbar": "B", "line": 5, "critical": false, "urgency": "routine", "ncjmm": "recognize_cues", "parent": null, "cueFamily": "handoff_completeness", "aacn": "2.3c", "cex": "content", "keywords": ["language", "interpreter", "speaks"] },
+      { "code": "H10", "label": "Gives an if-then plan, including when to call the provider", "sbar": "R", "line": 10, "critical": true, "urgency": "urgent", "ncjmm": "generate_solutions", "parent": "H2", "cueFamily": "deterioration_recognition", "aacn": "2.5e", "cex": "clinical_judgment", "keywords": ["if", "call", "notify", "provider", "hospitalist"] },
+      { "code": "H11", "label": "States what to follow up and reassess, including the repeat BMP and blood pressure", "sbar": "R", "line": 14, "critical": false, "urgency": "routine", "ncjmm": "evaluate_outcomes", "parent": "H4", "cueFamily": "deterioration_recognition", "aacn": "2.7a", "cex": "clinical_judgment", "keywords": ["recheck", "reassess", "repeat", "follow up"] }
+    ]
+  }
+}
