@@ -1,40 +1,41 @@
 # ShiftReady Engineering Rules (`CLAUDE.md`)
 
-Training simulator and workforce early warning prototype for Future Health Challenge 06.
-Register by Tue Nov 10, 2026. Submit by Fri Nov 20, 2026. Stack: Next.js 16, TypeScript, Supabase + pgvector, Drizzle, XState 5, Claude, Voyage, Deepgram.
+Training simulator and workforce early warning prototype for Future Health Challenge 06 ("Population and Workforce Health Early Warning").
+Registered (team "ShiftReady", solo). **Submit by Fri Nov 20, 2026, 10:29 AM Pacific.** Lean scope, see `PROJECT_STATE.md` and `docs/CHANGELOG.md`.
+Stack (lean): Next.js 16, TypeScript 5.9, Postgres on Supabase via `postgres` (plain SQL migrations, no Drizzle), Claude via `@anthropic-ai/sdk`, Vercel. Voice (Deepgram), policy Q&A (Voyage), and XState are out of scope until after Nov 20.
 
 ## 1. Commands
 - Install: `pnpm install`
 - Typecheck after every edit: `pnpm tsc --noEmit`
 - Single test file: `pnpm vitest run <path/to/file.test.ts>`
-- Lint and format: `pnpm lint && pnpm prettier --write <file>`
-- Database tests: `pnpm vitest run tests/db`
-- Rebuild demo data: `pnpm seed`
-- Benchmark: `pnpm eval`
-- Back-test: `pnpm backtest --seed 2026`
-- End-to-end: `pnpm playwright test`
+- All tests: `pnpm test`
+- Database tests: `pnpm vitest run tests/db` (needs `DATABASE_URL`; a local Postgres is fine)
+- Migrate and seed: `pnpm db:migrate && pnpm seed`
+- Back-test: `pnpm backtest --seed 2026`; 10-seed summary: `pnpm backtest --multi`
+- Build: `pnpm build`
+- Lint, Prettier, Playwright, and `pnpm eval` are not set up yet. Don't add them unless a ticket says so.
 
 ## 2. Source of truth (read first)
-1. Read `@PROJECT_STATE.md` and `@HANDOFF.md` (if present). State the Build Phase and Active Ticket in one line.
+1. Read `@PROJECT_STATE.md`, `@docs/CHANGELOG.md`, and `@HANDOFF.md` (if present). State the Build Phase and Active Ticket in one line. On scope or stack, `PROJECT_STATE.md` and `docs/CHANGELOG.md` override older specs; specs still govern behavior.
 2. `@SPEC.md` indexes the specs in `docs/`. Open only the section the ticket names. `docs/WORKFLOW.md` holds phase rules and status terms.
 3. Requirement IDs come from `docs/03_SRS.md`. Every code change must trace to a ticket and a `REQ-` ID.
 4. If specs conflict, follow this order: `09_Readiness_Resolution`, `03_SRS`, `04_SDD`, `05b`, `05a`, `06a`. Stop and ask, and don't choose silently. `01_Master_Context_Manifest` is history, not a contract.
 5. Never invent columns, routes, environment variables, or thresholds. If a contract is missing, stop and ask.
 
 ## 3. Directory map
-`app/` routes. `components/` UI. `lib/` logic: `config/`, `ai/`, `escalation/`, `warning/`, `scoring.ts`, `confidence.ts`, `rules.ts`, `retrieval.ts`, `huddle.ts`, `audit.ts`. `prompts/` versioned prompts. `content/` policies and scenarios. `db/` schema, migrations, RLS. `scripts/` seed, import, eval, back-test. `eval/` golden sets. `tests/` unit, db, e2e. Each ticket owns its own test files. `docs/` read-only specs.
+`app/` routes. `components/` UI. `lib/` logic: `config/`, `ai/`, `warning/` (done), `scoring.ts`, `scoring/`, `confidence.ts`, `normalize.ts`, `huddle.ts`, `auth.ts`, `api.ts`, `audit.ts`. `prompts/` versioned prompts. `content/` scenarios. `db/migrations/` plain SQL. `scripts/` migrate, seed, incidents, `backtest/` (done). `submission/` back-test reports, deck, form answers. `tests/` unit, db. Each ticket owns its own test files. `docs/` read-only specs.
 
 ## 4. Execution loop
 1. **Explore and plan.** Use Plan Mode. Start with the ticket's files and direct imports, and widen when evidence points elsewhere. Delegate broad search to the `Explore` subagent. Give a 3-5 bullet plan and wait for approval.
 2. **Scope check.** State `[SEQUENTIAL]` or `[PARALLEL]`.
-3. **Implement.** One coherent unit at a time, usually 1-2 files. Stay inside the ticket's file boundary, and ask before crossing it. Use Context7 for Next.js, Drizzle, Supabase, XState, Anthropic, Voyage, and Deepgram syntax. State the target version.
+3. **Implement.** One coherent unit at a time, usually 1-2 files. Stay inside the ticket's file boundary, and ask before crossing it. Use Context7 (if installed) for Next.js 16, `postgres`, and Anthropic SDK syntax. State the target version.
 4. **Verify.** Write or update the test, then run `pnpm tsc --noEmit` and the ticket's verify command. Report the real output.
 5. **Commit.** Commit each clean unit, with the ticket ID in the message. Tick the ticket only after its command passes, with an Evidence Log row.
 
 ## 5. Sequential or parallel
 **Sequential (default):** schema, RLS, auth, `lib/config`, shared types, the API wrapper, and any tickets with overlapping files or type dependencies.
 
-**Parallel:** only for tickets marked `PAR` in `PROJECT_STATE.md`, and only with zero overlapping files. Apart from the isolated `spikes/` scripts in Build Phase 0, nothing runs in parallel before ticket 1.7 is done.
+**Parallel:** only for tickets marked `PAR` in `PROJECT_STATE.md`, and only with zero overlapping files. Nothing runs in parallel before L1.2 is done.
 - Worktrees: `claude --worktree <name>`, then `pnpm install` there. Each writes `.claude/handoffs/handoff-<branch>.md`.
 - Subagents: read-only exploration, log parsing, reviews.
 - `/batch`: mechanical changes across 5 or more independent files.
@@ -69,7 +70,7 @@ Never change these to make a test pass. Changes need Sim's approval, a `docs/CHA
 
 **Data and privacy**
 - No real patient data, hospital documents, or real names. All patients and incidents stay synthetic.
-- Keep RLS on all tables. Use `supabase-js` with the user's JWT for user reads. Server-only tables and retrieval use the service role, and routes must check unit and ownership in code. Drizzle is for migrations and scripts.
+- Lean build: no RLS or Supabase Auth (logged decision). Every route goes through `lib/api.ts`, which checks the signed guest session, role, unit, and ownership in code. The database URL is server-only. Revisit RLS after Nov 20.
 - Keep keys server-side. Never store raw audio.
 - Early warning views show no individual data. Suppress groups under 10.
 - `audit_log` is append-only, and every model or embedding call writes a row.

@@ -10,6 +10,10 @@
       "Read(./node_modules/**)",
       "Edit(./docs/**)",
       "Write(./docs/**)",
+      "Edit(./lib/config/constants.ts)",
+      "Write(./lib/config/constants.ts)",
+      "Edit(./tests/unit/constants.lock.test.ts)",
+      "Write(./tests/unit/constants.lock.test.ts)",
       "Read(./.env)",
       "Read(./.env.local)",
       "Read(./.env.*.local)",
@@ -40,6 +44,16 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-typecheck.sh"
           }
         ]
       }

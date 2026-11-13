@@ -1,11 +1,23 @@
 # ShiftReady Project State & Phase Tracker (`PROJECT_STATE.md`)
 
-**Current Active Phase**: Build Phase 0: Pre-Flight Spec Verification
-**Current Active Module**: Setup and day-1 spikes
-**Target Tech Stack**: Next.js 16, TypeScript, Supabase + pgvector, Drizzle, XState 5, Claude, Voyage, Deepgram, Vercel
-**Last Updated**: Tue Nov 3, 2026, after the Phase 8 audit
+**Current Active Phase**: Lean Build, Phase L1: Database, seed, and guest access
+**Current Active Ticket**: L1.1 Database schema
+**Target Tech Stack (lean)**: Next.js 16, TypeScript, Postgres (hosted on Supabase) via `postgres`, plain SQL migrations, Claude (Anthropic SDK), Vercel
+**Last Updated**: Thu Nov 12, 2026
 
-**Read `docs/09_Readiness_Resolution.md` first.** **Legend.** Each ticket also owns its own test files. `F025` = REQ-FUNC-025, `N011` = REQ-NONFUNC-011. Ranges include both ends. `SEQ` = sequential, `PAR` = may run in parallel with others in its group. Pri: M, S, or C. Tick a ticket only after its Verify command passes.
+**Deadline: Fri Nov 20, 10:29 AM Pacific** (Hack2skill portal). Plan to submit Thu Nov 19.
+
+**Read first:** `docs/CHANGELOG.md` (lean-scope decision and back-test findings), then `docs/09_Readiness_Resolution.md`. Where this file and an older spec disagree on *scope or stack*, this file and `docs/CHANGELOG.md` win. Specs still govern *behavior* (thresholds, rules, wording).
+
+**Legend.** `F025` = REQ-FUNC-025, `N011` = REQ-NONFUNC-011. Ranges include both ends. Tick a ticket only after its Verify command passes and an Evidence Log row is added. All tickets run SEQ unless marked PAR.
+
+---
+
+## Lean scope (approved by Sim, Nov 9)
+
+**In:** typed hand-off on Bed 12 and Claude scoring with quote check (2.A, 2.B), synthetic incidents and Unit Early Warning (2.E), educator huddle with approval (E6), back-test (2.F), guest access for judges.
+**Out for Nov 20 (roadmap only):** voice escalation call (2.D, Deepgram), policy Q&A (2.C, Voyage), Beds 7 and 21, `DEMO_MODE`, tester accounts, SMART on FHIR.
+**Stack simplifications:** no Drizzle (plain SQL in `db/migrations/`), no Supabase Auth or RLS (signed guest cookie + server-side role and unit checks; all data synthetic). See `docs/CHANGELOG.md`.
 
 ---
 
@@ -13,184 +25,110 @@
 
 | Done | By | Task |
 |---|---|---|
-| [ ] | Nov 5 | Create Anthropic, Voyage, Deepgram, Supabase, Vercel, and GitHub accounts; set spending caps |
-| [ ] | Nov 5 | Read the full Future Health terms, including the right of first refusal |
-| [ ] | Nov 8 | Ask the nursing student to join; sign the team agreement |
-| [ ] | **Nov 10** | **Register on Hack2skill, solo if needed; confirm formats and deadline time zone** |
-| [ ] | Weekly | Stay active on Hack2skill channels and checkpoints; watch Thursday sessions or recordings |
-| [ ] | Nov 12 | Watch the NH4H Pitch-A-Thon; review Future Health post-win terms only if selected |
-| [ ] | Before reuse | Clean the Google Doc: remove old deadlines, restore MERIT values, replace "FNP" wording. Don't link old Drive docs to judges |
-| [ ] | Nov 12-13 | Student reads Bed 12 for language and clarity |
-| [ ] | Nov 15-17 | Optional student usability check, per `05a` §7 |
-| [ ] | Nov 17-18 | Student records intro, or Sim records it |
+| [x] | Nov 10 | Register on Hack2skill — **done**: team "ShiftReady", solo, Challenge "Population and Workforce Health Early Warning" |
+| [ ] | Nov 13 | Accounts: Anthropic (API key + spending cap), Supabase (one project), Vercel, GitHub private repo |
+| [ ] | Nov 13 | Decide: test early-warning rule variants next to the locked rule `uew-1.0`? (see CHANGELOG findings) |
+| [ ] | Weekly | Stay active on Hack2skill channels and checkpoints (team-wide disqualification risk) |
+| [ ] | Nov 14 | Watch the recorded "Population Health: Challenge Explainer Session" (Interactions tab) |
+| [ ] | Nov 14 | Claim Azure credits (Resources tab) — optional |
+| [ ] | Nov 15 | Ask the nursing student for informal scenario-realism feedback; get OK to credit them as "student reviewer" (not a team member) |
+| [ ] | Nov 18 | Record the under-3-minute demo video (captions on, link viewable by anyone) |
+| [ ] | Nov 19 | Submit: deck PDF in Hack2skill template (≤ 5 MB), form answers, video link, live URL with guest access |
 
 ## Risk gates
 
 | Date | Check | If failed |
 |---|---|---|
-| Sat Nov 7 | Deployed shell live | Cut all S and C tickets |
-| Tue Nov 10 | Registered | Register solo. This can't slip |
-| Wed Nov 11 | Policy refusal works | Fix before voice work |
-| Fri Nov 13 | Alert reproduces | Stop other work until it does |
-| Sun Nov 15 | Voice call works | Use browser speech or typing; state it in limitations |
-| Tue Nov 17 | Feature freeze | Bug fixes only |
+| Fri Nov 13 | Accounts exist, repo pushed | Keep building locally; deploy blocks everything after Nov 15 |
+| Sat Nov 14 | Seeded 4-West Alert shows on `/educator` locally | Stop other work until it does |
+| Sun Nov 15 | Live URL works in an incognito window with "Continue as Guest" | Fix deploy before any new feature |
+| Mon Nov 16 | Typed hand-off scores end to end with real Claude call | Ship dashboard + back-test only; scoring shown as Partial |
+| Tue Nov 17 | Feature freeze | Bug fixes and submission work only |
+| Thu Nov 19 | Submitted | Submit whatever works; deadline is Fri 10:29 AM PT |
 
 ---
 
-## Phase Progression Checklist
+## Done (before this file was rewritten)
 
-### [ ] Build Phase 0: Pre-Flight Spec Verification (Nov 3-5) — *Model: `opus` in Plan Mode, one session*
+| ID | Ticket | Reqs | Files | Verify | Status |
+|---|---|---|---|---|---|
+| 0.1 | Repo with `docs/`, `SPEC.md`, `CLAUDE.md`, this file | N036 | repo root | `git log --oneline -1` | [x] |
+| 0.1b | Bootstrap: `package.json`, pnpm, `tsx`, TypeScript 5.9, Vitest, `.env.example` | N036 | root config | `pnpm tsc --noEmit` | [x] |
+| 1.2 | `constants.ts` and lock test from SRS §3 | N037 | `lib/config/`, `tests/unit/constants.lock.test.ts` | `pnpm vitest run tests/unit/constants.lock.test.ts` | [x] |
+| 1.3 | Locked settings: `settings.locked.json` copied over `settings.json` (constant lock + Stop hook on) | N036 | `.claude/` | Edit to `constants.ts` is denied | [x] |
+| E2 | `evaluateUnitWarning` (pure) | F075-F083, F091, N009 | `lib/warning/evaluate.ts`, `time.ts`, `types.ts` | `pnpm vitest run tests/unit/warning.test.ts` | [x] |
+| E3 | Display layer and suppression | F087-F089, N016-N018, N030 | `lib/warning/display.ts` | `pnpm vitest run tests/unit/warning-display.test.ts` | [x] |
+| G1 | Timeline generator with hidden truth | F100, F101, F103 | `scripts/backtest/generate.ts` | `pnpm vitest run tests/unit/backtest-generate.test.ts` | [x] |
+| G2 | Week replay and missing-data modes | F102, F104, N020 | `scripts/backtest/replay.ts`, `score.ts` | `pnpm vitest run tests/unit/backtest-replay.test.ts` | [x] |
+| G3 | Report and saved run (+ 10-seed summary) | F105-F107, N010, N019 | `scripts/backtest.ts`, `submission/backtest/` | `pnpm backtest --seed 2026` and `pnpm backtest --multi` | [x] |
 
-The spec interview is already done through Artifacts 1-6. Each spike writes results to `docs/CHANGELOG.md`. Sim may run that update, since `docs/` is locked for Claude.
+---
 
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | 0.1 | Create private repo, add `docs/`, `SPEC.md`, `CLAUDE.md`, and this file | N036 | repo root, `docs/` | None | SEQ | `git log --oneline -1` |
-| [ ] | 0.1b | Bootstrap: `package.json`, pnpm, `tsx`, TypeScript, `.env.example`, `.gitignore` | N036 | root config | 0.1 | SEQ | `pnpm tsc --version` |
-| [ ] | 0.2 | Spike: model IDs, SDK, banned settings, structured output, then pin versions | F025 | `spikes/claude.ts` | 0.1b | PAR-S | `pnpm tsx spikes/claude.ts` |
-| [ ] | 0.3 | Spike: citations and structured output, with offsets | F058, F059 | `spikes/citations.ts` | 0.2 | SEQ | `pnpm tsx spikes/citations.ts` |
-| [ ] | 0.4 | Spike: Deepgram short-lived token, 60 s stream, term boost, same-attempt tabs, repeated tokens, crash, stream past ceiling, audio timing on finalized results | F049, N043 | `spikes/deepgram/` | 0.1b | PAR-S | Manual Chrome run, logged |
-| [ ] | 0.5 | Spike: Voyage 1024-dimension query and document embeddings | F056 | `spikes/voyage.ts` | 0.1b | PAR-S | `pnpm tsx spikes/voyage.ts` |
-| [ ] | 0.6 | Spike: browser speech synthesis start time, plus Web Speech abort, late callbacks by generation, cancelled and interrupted speech | F122, F127, N003 | `spikes/tts.html` | 0.1b | PAR-S | Manual Chrome run, logged |
-| [ ] | 0.7 | Spike: Synthea base bundle, Vercel plan terms and SSE | N033 | `spikes/synthea/`, `spikes/sse/` | 0.1b | PAR-S | Results logged |
+## Phase L1: Database, seed, guest access (Nov 12-14)
 
-### [ ] Build Phase 1: Scaffolding & Setup (Nov 5-7) — *Model: `opusplan`, fresh chat per layer*
+| Done | ID | Ticket | Reqs | File boundary | Deps | Verify |
+|---|---|---|---|---|---|---|
+| [ ] | L1.1 | SQL schema (lean subset of SDD §12: units, users, scenarios, chart_lines, scoring_key_items, attempts, item_results, incidents, incident_feeds, warning_evaluations, warning_banners, huddles, backtest_runs, audit_log append-only) + migrate script | F017, F072, F114, N036 | `db/migrations/`, `scripts/migrate.ts`, `tests/db/schema.test.ts` | — | `pnpm vitest run tests/db/schema.test.ts` (needs local Postgres) |
+| [ ] | A1 | Import FHIR bundles, write Bed 12 chart lines | F013, F017, N022 | `scripts/synthea-to-chart.ts`, `content/` | L1.1 | `pnpm vitest run tests/unit/chart-import.test.ts` |
+| [ ] | E1 | Incident generator: 4-West (≥ 8 weeks coverage, Alert-producing week), 3 North (group too small) | F070, F071, F073, F074 | `scripts/incidents.ts`, `content/` | L1.1 | `pnpm vitest run tests/unit/incidents.test.ts` |
+| [ ] | A2 | Seed units, synthetic learners (≥ 12 on 4-West, < 10 on 3 North), Bed 12 scenario and key, demo attempts that reproduce `06a` §7 | F005, F010, F117 | `scripts/seed.ts`, `content/scenarios/` | A1, E1 | `pnpm seed && pnpm vitest run tests/db/seed.test.ts` |
+| [ ] | L1.2 | Guest auth: "Continue as Guest — Learner" and "— Educator", signed cookie, role and unit guard; API wrapper with audit row and rate limit | F001, F008, F113, F115, N026 | `lib/auth.ts`, `lib/api.ts`, `lib/audit.ts`, `lib/rate-limit.ts`, `app/(auth)/` | L1.1 | `pnpm vitest run tests/unit/auth.test.ts tests/unit/api.test.ts` |
+| [ ] | E4 | Loader with `DEMO_AS_OF`, warning API | F125 | `lib/warning/load.ts`, `app/api/educator/unit-warnings/` | E3, A2, L1.2 | `pnpm vitest run tests/db/warning-load.test.ts` |
+| [ ] | L1.3 | Layout, synthetic-data and limitations banners, `/limitations`, health route | F007, F009, F116, N041 | `app/layout.tsx`, `app/limitations/`, `app/api/health/`, `components/shared/` | L1.2 | `pnpm build` |
 
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | 1.1 | Scaffold app; lint, Prettier, Vitest, Playwright, CI with secret and bundle scan | N024, N036 | root config, `.github/` | 0.2 | SEQ | `pnpm lint && pnpm tsc --noEmit` |
-| [ ] | 1.2 | Add `constants.ts` and lock test from SRS §3 | N037 | `lib/config/`, `tests/unit/constants.lock.test.ts` | 1.1 | SEQ | `pnpm vitest run tests/unit/constants.lock.test.ts` |
-| [ ] | 1.3 | Copy `.claude/settings.locked.json` over `settings.json` to turn on the Stop hook and constant lock; add Context7, TypeScript LSP plugin, `.worktreeinclude`, and `.gitignore` entries for `.claude/worktrees/` and `CLAUDE.local.md`; confirm constant lock | N036 | `.claude/`, `.worktreeinclude`, `.gitignore` | 1.2 | SEQ | Try an edit to `constants.ts`; it's denied. `/context` shows Context7 and LSP |
-| [ ] | 1.4 | Database: 29 tables and functions from SDD §12 | F017, F072, N036 | `db/` | 1.3 | SEQ | `pnpm vitest run tests/db/schema.test.ts` |
-| [ ] | 1.5 | RLS, audit trigger, and role tests | F002, F003, F004, F114, N025 | `db/rls.sql`, `tests/db/` | 1.4 | SEQ | `pnpm vitest run tests/db/rls.test.ts` |
-| [ ] | 1.6 | Auth, role guard, notice acceptance | F001, F008 | `lib/auth.ts`, `app/(auth)/`, `app/api/notice/` | 1.5 | SEQ | `pnpm vitest run tests/unit/auth.test.ts` |
-| [ ] | 1.7 | API wrapper, errors, audit with run metadata, rate limit, AI clients, mock-content label | F113, F115, F132, N026, N028, N029 | `lib/audit.ts`, `lib/rate-limit.ts`, `lib/ai/`, `lib/api.ts` | 1.6 | SEQ | `pnpm vitest run tests/unit/api.test.ts` |
-| [ ] | 1.8 | Layout, banners, limitations, health, keep-alive | F007, F009, F116, N023, N033, N040, N041, N042 | `app/layout.tsx`, `app/limitations/`, `app/api/health/`, `components/shared/`, `.github/` | 1.7 | SEQ | `pnpm vitest run tests/unit/shell.test.tsx` |
-| [ ] | 1.9 | Deploy shell; set environment variables and caps | N039 | Vercel, Supabase | 1.8 | SEQ | Log in on the live URL |
+## Phase L2: Educator dashboard and deploy (Nov 14-15)
 
-### [ ] Build Phase 2: Core Feature Implementation (Nov 7-16) — *Model: `sonnet`, `opusplan` where noted, 1 chat per module*
+| Done | ID | Ticket | Reqs | File boundary | Deps | Verify |
+|---|---|---|---|---|---|---|
+| [ ] | E5 | Dashboard, banner, drill-down with "why" (signals, weeks, baseline, threshold), recommendation and responsible role | F084, F085, F086, F090 | `app/(educator)/educator/`, `components/educator/` | E4, L1.3 | Manual check against `06a` §7 demo values |
+| [ ] | L2.1 | Deploy: Supabase Postgres, `pnpm db:migrate && pnpm seed` against it, Vercel env vars, guest link works in incognito | N039 | Vercel, Supabase | E5 | Open live URL in incognito, Continue as Guest — Educator, see Alert |
 
-B1-B5 and C1-C4 share no files, so they may run in parallel in two worktrees, as group PAR-BC. Module E starts after Module B's verdict types are committed.
+## Phase L3: Hand-off and scoring (Nov 15-16)
 
-#### 2.A Chart and attempts (Nov 7-8) — SEQ
+| Done | ID | Ticket | Reqs | File boundary | Deps | Verify |
+|---|---|---|---|---|---|---|
+| [ ] | A3 | Scenario list and Bed 12 chart view | F011, F012, F014 | `app/(learner)/learn/`, `components/chart/` | A2 | Manual |
+| [ ] | A4 | Normalization | F022, F051 | `lib/normalize.ts` | — | `pnpm vitest run tests/unit/normalize.test.ts` |
+| [ ] | A5 | Typed hand-off attempt, submit, lock | F018-F021, F023, F024, F037 | `app/api/attempts/`, `components/handoff/` | A3, A4 | `pnpm vitest run tests/unit/attempts.test.ts` |
+| [ ] | B1 | Two-step quote check (0.86 / 0.90 with numbers) | F031, F032, F131 | `lib/scoring/quotes.ts` | A4 | `pnpm vitest run tests/unit/quotes.test.ts` |
+| [ ] | B2 | Confidence and tiers (0.92 / 0.70) | F033, F066 | `lib/confidence.ts` | B1 | `pnpm vitest run tests/unit/confidence.test.ts` |
+| [ ] | B3 | Causal rules and acuity inversion (code only) | F028-F030, F131 | `lib/scoring/causal.ts` | B1 | `pnpm vitest run tests/unit/causal.test.ts` |
+| [ ] | B4 | Score route, `prompts/handoff-score.v2.md`, storage, one retry, audit row | F025-F027, F129, N005 | `lib/scoring.ts`, `prompts/`, `app/api/attempts/[id]/submit/` | B2, B3, A5 | `pnpm vitest run tests/unit/score-route.test.ts` |
+| [ ] | B5 | Results page with counts (never pass/fail) | F034-F036, F067 | `app/(learner)/learn/attempts/`, `components/results/` | B4 | Manual |
 
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | A1 | Import FHIR bundles, write Bed 12 lines | F013, F017, N022 | `scripts/synthea-to-chart.ts`, `content/` | 1.9 | SEQ | `pnpm vitest run tests/unit/chart-import.test.ts` |
-| [ ] | A2 | Seed units, users, Bed 12 scenarios, keys H and C | F005, F010, F117 | `scripts/seed.ts`, `content/scenarios/` | A1 | SEQ | `pnpm seed && pnpm vitest run tests/db/seed.test.ts` |
-| [ ] | A3 | Scenario list and chart view | F011, F012, F014 | `app/(learner)/learn/`, `app/api/scenarios/`, `components/chart/` | A2 | SEQ | `pnpm playwright test tests/e2e/chart.spec.ts` |
-| [ ] | A4 | Normalization | F022, F051 | `lib/normalize.ts` | 1.7 | SEQ | `pnpm vitest run tests/unit/normalize.test.ts` |
-| [ ] | A5 | Attempt routes, transcript editor, typed input, lock | F018, F019, F020, F021, F023, F024, F037 | `app/api/attempts/`, `components/handoff/` | A3, A4 | SEQ | `pnpm vitest run tests/unit/attempts.test.ts` |
+## Phase L4: Huddle (Nov 16-17, cut first if late)
 
-#### 2.B Cognitive scoring (Nov 8-9) — *`opusplan`*
+| Done | ID | Ticket | Reqs | File boundary | Deps | Verify |
+|---|---|---|---|---|---|---|
+| [ ] | E6 | Huddle generate (≤ 110 words), educator edit and approve, learner sees only approved | F093-F099, F128 | `lib/huddle.ts`, `prompts/huddle-generator.v1.md`, `app/api/educator/huddle*/`, `components/educator/HuddleEditor.tsx` | E5 | `pnpm vitest run tests/unit/huddle.test.ts` |
+| [ ] | B6 | Minimal educator review queue (S) | F068, F069 | `app/(educator)/educator/review/` | B5 | Manual |
+| [ ] | V1 | Optional, only if Sim approves: rule-variant comparison in the back-test (locked `uew-1.0` stays the shipped rule) | F105 | `scripts/backtest/` | G3 | `pnpm backtest --multi` |
 
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | B1 | Two-step quote check | F031, F032, F131 | `lib/scoring/quotes.ts` | A4 | PAR-BC | `pnpm vitest run tests/unit/quotes.test.ts` |
-| [ ] | B2 | Confidence, absence check, tiers | F033, F066 | `lib/confidence.ts` | B1 | PAR-BC | `pnpm vitest run tests/unit/confidence.test.ts` |
-| [ ] | B3 | Causal rules and acuity inversion | F028, F029, F030, F131 | `lib/scoring/causal.ts` | B1 | PAR-BC | `pnpm vitest run tests/unit/causal.test.ts` |
-| [ ] | B4 | Score route, prompt, storage, retry | F025, F026, F027, F129, N005 | `lib/scoring.ts`, `prompts/handoff-score.v2.md`, `app/api/attempts/[id]/submit/`, `app/api/attempts/[id]/rescore/` | B2, B3 | PAR-BC | `pnpm vitest run tests/unit/score-route.test.ts` |
-| [ ] | B5 | Results page and hidden priority items | F034, F035, F036, F067 | `app/(learner)/learn/attempts/`, `app/api/attempts/[id]/results/`, `components/results/` | B4 | PAR-BC | `pnpm playwright test tests/e2e/results.spec.ts` |
-| [ ] | B6 | Minimal educator review queue and resolution | F068, F069 | `app/(educator)/educator/review/`, `app/api/educator/reviews/` | B5 | SEQ | `pnpm playwright test tests/e2e/review.spec.ts` |
+## Phase L5: Submission (Nov 17-19)
 
-#### 2.C Policy Q&A (Nov 9-11)
-
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | C1 | Policy files, import, chunking, approval route | F063, F064 | `content/policies/`, `scripts/import-policies.ts`, `app/api/educator/approve/` | 1.9 | PAR-BC | `pnpm vitest run tests/unit/import-policies.test.ts` |
-| [ ] | C2 | Retrieval, RRF, silence gate | F055, F056, F057, N006 | `lib/retrieval.ts` | C1 | PAR-BC | `pnpm vitest run tests/db/retrieval.test.ts` |
-| [ ] | C3 | Pass 1, Pass 2, fail closed | F058, F059, F065, N007, N015 | `lib/policy-answer.ts`, `prompts/policy-answer.v1.md`, `prompts/support-check.v1.md`, `app/api/policy/` | C2 | PAR-BC | `pnpm vitest run tests/unit/policy-answer.test.ts` |
-| [ ] | C4 | Ask page, Audit Chip, UI states | F054, F061, F062 | `app/(learner)/policy/`, `components/policy/`, link from `app/(learner)/learn/scenarios/` | C3 | PAR-BC | `pnpm playwright test tests/e2e/policy.spec.ts` |
-| [ ] | C5 | Golden sets and eval script | F108, F109, F110, F111, N011, N012, N013, N014 | `eval/`, `scripts/eval.ts` | C3, B4 | SEQ | `pnpm eval` |
-
-#### 2.E Early warning and huddle (Nov 11-13, before 2.D) — *`opusplan` for E2*
-
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | E1 | Incident generator and seed | F070, F071, F073, F074 | `scripts/incidents.ts`, `content/` | A2 | SEQ | `pnpm vitest run tests/unit/incidents.test.ts` |
-| [ ] | E2 | `evaluateUnitWarning` | F075, F076, F077, F078, F079, F080, F081, F082, F083, F091, N009 | `lib/warning/evaluate.ts` | B4 | SEQ | `pnpm vitest run tests/unit/warning.test.ts` |
-| [ ] | E3 | Display layer and suppression | F087, F088, F089, N016, N017, N018, N030 | `lib/warning/display.ts` | E2 | SEQ | `pnpm vitest run tests/unit/warning-display.test.ts` |
-| [ ] | E4 | Loader, `DEMO_AS_OF`, warning APIs | F125 | `lib/warning/load.ts`, `app/api/educator/unit-warnings/` | E3, E1 | SEQ | `pnpm vitest run tests/db/warning-load.test.ts` |
-| [ ] | E5 | Dashboard, banner, drill-down | F084, F085, F086, F090 | `app/(educator)/educator/`, `components/educator/` | E4 | SEQ | `pnpm playwright test tests/e2e/dashboard.spec.ts` |
-| [ ] | E6 | Huddle generate, edit, approve | F093, F094, F095, F096, F097, F098, F099, F128 | `lib/huddle.ts`, `prompts/huddle-generator.v1.md`, `app/api/educator/huddle*/`, `components/educator/HuddleEditor.tsx`, `components/learner/PublishedHuddle.tsx`, `app/(learner)/learn/page.tsx` | E5, C3 | SEQ | `pnpm playwright test tests/e2e/huddle.spec.ts` |
-| [ ] | E7 | Metrics strip (S) | F092 | `components/educator/MetricsStrip.tsx` | E5 | SEQ | `pnpm playwright test tests/e2e/dashboard.spec.ts` |
-
-#### 2.D Voice escalation (Nov 13-16, after 2.E) — *`opusplan` for D1-D4*
-
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | D1 | Vitals and NEWS2 | F045 | `lib/escalation/vitals.ts`, `lib/escalation/news2.ts` | E6 | SEQ | `pnpm vitest run tests/unit/news2.test.ts` |
-| [ ] | D2 | State machine, active clock, held vitals | F040, F042, F043, F044, F130, N021 | `lib/escalation/machine.ts` | D1 | SEQ | `pnpm vitest run tests/unit/machine.test.ts` |
-| [ ] | D3 | Hashed cue matcher | F041, F124, F127 | `lib/escalation/cues.ts`, `app/api/attempts/route.ts` | A4, D2 | SEQ | `pnpm vitest run tests/unit/cues.test.ts` |
-| [ ] | D4 | Server replay with echo filter, and call end | F053, F123, F127, F130 | `lib/escalation/replay.ts`, `app/api/attempts/[id]/call/start/`, `app/api/attempts/[id]/call/end/` | D3 | SEQ | `pnpm vitest run tests/unit/replay.test.ts` |
-| [ ] | D5 | Route picker and rule check | F038, F039 | `lib/rules.ts`, `app/api/attempts/[id]/decision/`, `components/call/RoutePicker.tsx` | C1, A2 | SEQ | `pnpm vitest run tests/unit/rules.test.ts` |
-| [ ] | D6 | Token and lease routes, recording lease, Deepgram stream, fallbacks, voice input on the hand-off screen | F049, F050, N001, N035, N043 | `lib/ai/deepgram.ts`, `app/api/voice/`, `components/handoff/VoiceRecorder.tsx` | 0.4 | SEQ | `pnpm vitest run tests/unit/voice-fallback.test.ts` |
-| [ ] | D7 | Call screen, ticker, alarm, live regions | F047, F048, N004, N032 | `components/call/`, `app/(learner)/learn/attempts/[id]/call/` | D3, D5, D6 | SEQ | `pnpm playwright test tests/e2e/call.spec.ts` |
-| [ ] | D8 | Dr. Patel lines, SSE, speech, number check | F046, F122, N003 | `app/api/attempts/[id]/call/`, `prompts/oncall-persona.v1.md` | D7 | SEQ | `pnpm vitest run tests/unit/patel.test.ts` |
-| [ ] | D9 | Call key scoring C1-C3 and call results | F126 | `lib/scoring.ts`, `app/api/attempts/[id]/call/end/` | B4, D4 | SEQ | `pnpm vitest run tests/unit/call-score.test.ts` |
-| [ ] | D10 | Read-back scoring C4 (S) | F052 | `lib/scoring.ts` | D8, D9 | SEQ | `pnpm vitest run tests/unit/readback.test.ts` |
-
-#### 2.F Back-test (Nov 16-17)
-
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | G1 | Timeline generator with hidden truth | F100, F101, F103 | `scripts/backtest/generate.ts` | E2 | SEQ | `pnpm vitest run tests/unit/backtest-generate.test.ts` |
-| [ ] | G2 | Week replay and missing-data modes | F102, F104, N020 | `scripts/backtest/replay.ts` | G1 | SEQ | `pnpm vitest run tests/unit/backtest-replay.test.ts` |
-| [ ] | G3 | Report and saved run | F105, F106, F107, N010, N019 | `scripts/backtest.ts` | G2 | SEQ | `pnpm backtest --seed 2026` |
-
-### [ ] Build Phase 3: MVP Integration & First Working Build (Nov 16-17) — *Model: `sonnet`*
-
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | 3.1 | Full demo seed with judge logins, including §7 of `06a` | F005, F117 | `scripts/seed.ts` | E6, D8, D9, C4, B6 | SEQ | `pnpm seed`, then TS-21 and TS-22 |
-| [ ] | 3.2 | End-to-end loop: TS-01 to TS-51, except S and C items not built | N034 | `tests/e2e/` | 3.1 | SEQ | `pnpm playwright test` twice |
-| [ ] | 3.3 | Tester accounts and sign-off table screen (S) | F006, F119 | `scripts/`, `app/(educator)/` | 3.1 | PAR-3 | `pnpm vitest run tests/db/testers.test.ts` |
-| [ ] | 3.4 | `DEMO_MODE` replay with label (S) | F118 | `lib/ai/` | 3.2 | PAR-3 | `pnpm playwright test tests/e2e/demo-mode.spec.ts` |
-| [ ] | 3.5 | Bed 7 scenario, restricted demonstration (S) | F015 | `content/scenarios/`, `lib/escalation/` | 3.2 | SEQ | TS-28 |
-| [ ] | 3.6 | Bed 21 scenario, restricted demonstration (C) | F016 | `content/scenarios/` | 3.5 | SEQ | TS-29 |
-
-### [ ] Build Phase 4: Critical & High Bug Fixing (Nov 17-18) — *Model: `sonnet` + `/advisor opus`*
-
-Feature freeze applies. Every fix starts with a failing test.
-
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | 4.1 | Permission boundaries: TS-25, TS-26, TS-40, TS-41 | N025 | Failing file only | 3.2 | SEQ | `pnpm vitest run tests/db/rls.test.ts` |
-| [ ] | 4.2 | Provider failures: TS-13, TS-20 | N015, N035 | Failing file only | 3.2 | SEQ | `pnpm vitest run tests/unit/failures.test.ts` |
-| [ ] | 4.3 | Adversarial prompts and injected text: TS-19 | N029 | Failing file only | 3.2 | SEQ | `pnpm eval` |
-| [ ] | 4.4 | Latency and word-error run; report real numbers | N001, N002, N003, N005, N006, N007, N038 | `scripts/eval.ts` | 3.2 | SEQ | `pnpm eval --latency` |
-
-### [ ] Build Phase 5: Final Stability Polish (Nov 18-20) — *Model: `sonnet` / `haiku`*
-
-| Done | ID | Ticket | Reqs | File boundary | Deps | Run | Verify |
-|---|---|---|---|---|---|---|---|
-| [ ] | 5.1 | Empty, loading, error states; keyboard and contrast pass | N031 | Failing UI only | 4.1 | PAR-5 | `pnpm playwright test` |
-| [ ] | 5.2 | `/code-review high` against spec, then `/security-review` | N024, N028 | Findings only | 4.2 | SEQ | Findings fixed or logged |
-| [ ] | 5.3 | Tag features Built, Partial, or Planned; run `05b` §11 and §10 | N022, N027, N041 | `docs/` by Sim | 5.2 | SEQ | Attestation checks pass |
-| [ ] | 5.4 | Build technical document, deck, and back-test appendix | N042 | `submission/` | 5.3 | SEQ | `06b` §6 list complete |
-| [ ] | 5.5 | Record 3-minute video with captions, using real numbers | N041 | `submission/` | 5.4 | SEQ | No `[RESULT` left |
-| [ ] | 5.6 | Re-test live URL, submit early, save confirmation | None | Portal | 5.5 | SEQ | Confirmation saved |
+| Done | ID | Ticket | Reqs | File boundary | Verify |
+|---|---|---|---|---|---|
+| [ ] | S1 | Tag every feature Built, Partial, or Planned; honest-claims pass (`05b` §10-11) | N022, N027, N041 | `submission/` | No banned wording; every number labeled design target, modeled, or measured |
+| [ ] | S2 | Fill the 16-slide Hack2skill template from `06b`, `02a`, `02b`, `05b`; architecture diagram; back-test slide uses the **10-seed mean** as headline | N042 | `submission/` | PDF ≤ 5 MB; slide 11 has guest instructions |
+| [ ] | S3 | Draft every portal form field (summary ≤ 2,000 chars; "built during the challenge" ≤ 1,500 chars; stage = Prototype; tech = AI agent + Software application + Analytics; conflict = None; Software) | — | `submission/form-answers.md` | Character counts checked |
+| [ ] | S4 | Video script under 3 minutes with real numbers | N041 | `submission/` | No `[RESULT` placeholders |
+| [ ] | S5 | Re-test live URL in incognito, submit, save confirmation | — | Portal | Confirmation saved |
 
 ### Deferred past Nov 20
 
-| ID | Item | Reqs |
-|---|---|---|
-| D-1 | Licensed reviewer kappa | F112 |
-| D-2 | SMART on FHIR | F120 |
-| D-3 | Weekly digest | F121 |
-| D-4 | Fast track, off until an extractive check exists | F060, N008 |
-| D-5 | Clinical reviewer screens. The role and sign-off table exist; content access doesn't | F119 notes |
+Voice escalation (2.D), policy Q&A (2.C), Beds 7 and 21, `DEMO_MODE`, tester accounts, SMART on FHIR (F120), weekly digest (F121), licensed reviewer kappa (F112), RLS + Supabase Auth.
 
 ---
 
 ## Evidence Log
 
-Add a row before ticking a ticket. See `docs/WORKFLOW.md`.
-
 | Ticket | Commit | Command | Result | Open failures |
 |---|---|---|---|---|
+| 1.2, E2, E3 | ed8e178 | `pnpm vitest run` | 41 passed | None |
+| G1-G3 | a58be76 | `pnpm vitest run`; `pnpm backtest --seed 2026`; `pnpm backtest --multi` | 51 passed. Seed 2026: sens 60%, PPV 33%, 0.14 false Alerts / 26 control wk, lead 1 wk, 0 Alerts in outage. 10-seed mean: sens 33%, PPV 25%, 0.07 false Alerts | Sensitivity and PPV below design targets (reported, not tuned) |
+| layout | a836f90 | `pnpm vitest run` | 51 passed after moving back-test to `scripts/backtest/` | None |
 
 ## Latest Session Handoff Summary
-* **Last Completed Step**: Specs, scenarios, and control files finished (Artifacts 1-7).
-* **Exact Next Step**: Do ticket 0.1, then 0.1b, then run spikes 0.2-0.7 in Plan Mode. Opening prompt: "Read @PROJECT_STATE.md and @SPEC.md, verify git status, and execute the Exact Next Step."
-* **Known Blockers / Dead Ends**: No licensed reviewer. Student not yet confirmed. Not registered on Hack2skill yet.
+* **Last Completed Step**: Early-warning engine, display layer, and back-test built and tested (51 tests). Docs updated to the lean plan.
+* **Exact Next Step**: L1.1 SQL schema. Opening prompt for Claude Code: "Read @PROJECT_STATE.md, @CLAUDE.md and @docs/CHANGELOG.md. Verify git status and run `pnpm vitest run`. Then plan ticket L1.1 in Plan Mode and wait for my approval."
+* **Known Blockers / Dead Ends**: No GitHub repo or deploy accounts confirmed yet. No licensed reviewer (never claim clinical validation). Rule-variant decision pending from Sim.
