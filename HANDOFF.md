@@ -49,7 +49,7 @@ E1 covers these at the generator + pure rule + display level. Repeat them agains
 If any check fails: stop, report the mismatch and a proposed correction, and wait for Sim before changing any value.
 
 ## 7. Risks & Open Questions
-- **`DEMO_AS_OF` mismatch.** `.env.example` has `2026-11-19T18:00:00-08:00`; `06a` §7 and SDD §4 say `2026-11-18T23:59:00-08:00`. The generator still accepts the later value (same week, heartbeat follows it), and Signal B counts don't change. But `06a` dates the attempts Nov 12-18, and with the later instant the 7-day window opens Nov 12 18:00, so an attempt earlier on Nov 12 would drop out of Signal A. Sim to pick one value before A2 and E4. `.env.example` was outside E1's file boundary and is unchanged.
+- **`DEMO_AS_OF` settled (Sim, Nov 12): `2026-11-18T23:59:00-08:00`**, the `06a` §7 and SDD §4 value. `.env.example` used to say `2026-11-19T18:00:00-08:00` and now matches. Sim's own `.env.local` may still hold the old value; Claude can't read or edit it, so Sim should check it before A2. With this instant the 7-day Signal A window is (Nov 11 23:59, Nov 18 23:59], so A2's attempts dated Nov 12-18 all count.
 - The schema tests skip without `DATABASE_URL`.
 - Claude must not read `.env.local`. Scripts may call `loadLocalEnv()`.
 
