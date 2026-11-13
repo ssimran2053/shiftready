@@ -21,3 +21,28 @@ Seed 2026, full data: sensitivity 60%, PPV 33%, false Alerts 0.14 per 26 control
 Across 10 seeds: mean sensitivity 33% (range 20-60%), mean PPV 25%, mean false Alerts 0.07 per 26 control unit-weeks. Seed 2026 is the best of the ten; report the 10-seed mean as the headline.
 
 Finding: the rule is very quiet in controls but usually alerts late. The two-signal Alert waits for incident counts (Signal B), which rise slowly, and the severe event often lands during the ramp. Most "false" Alerts are the right problem alerting in or after the event week. Any rule change is Sim's decision and needs a re-run.
+
+## 2026-11-12 — E1 demo incident seed: user-approved synthetic defaults (Sim)
+
+These are synthetic-data choices approved by Sim, not facts from the specs. They fill gaps that `06a` §7 leaves open. No threshold, constant, or warning rule changed. All values live in `content/incidents/plan.json`; the generator is `scripts/incidents.ts` (`inc-gen-1.0`).
+
+**Seed and dates.** Seed 2026 (the `generator_seed` example in SRS §6.5). Coverage starts Mon Sep 21, 2026, local midnight, `America/Los_Angeles`. Evaluation instant `DEMO_AS_OF = 2026-11-18T23:59:00-08:00` (`06a` §7, SDD §4). `.env.example` previously said `2026-11-19T18:00:00-08:00`; Sim chose the `06a` value on Nov 12 and `.env.example` now matches.
+
+**Week mapping.** Each baseline array has 8 values, oldest first. Value 1 is the week starting Mon Sep 21, then Sep 28, Oct 5, Oct 12, Oct 19, Oct 26, Nov 2, and value 8 is Nov 9. "Current" is the week starting Mon Nov 16, counted through `DEMO_AS_OF`. Weeks are counted by `reported_at`.
+
+| 4-West family | Baseline (Sep 21 → Nov 9) | Current (Nov 16) | Source |
+|---|---|---:|---|
+| `deterioration_recognition` | 1,0,1,2,1,1,0,1 | 4 | `06a` §7.2 |
+| `fall_safety` | 0,1,0,0,1,0,0,1 | 3 | `06a` §7.2 |
+| `handoff_completeness` | 1,0,1,0,0,1,0,1 | 1 | Approved default |
+| `medication_safety` | 0,1,0,0,1,0,1,0 | 0 | Approved default |
+
+1. **4-West hand-off and medication counts.** `06a` §7.3 says only that Signal B is "None" for these families. Rationale: low, uneven counts look like a live feed and stay far below the rule's threshold, so both families stay quiet.
+2. **3 North incidents.** Same coverage start; 0 or 1 report per family per week, drawn from the fixed seed (stream `seed + 1`). Rationale: the specs cover only its 6 learners. A cap of 1 is below `INCIDENT_MIN_COUNT` (2), so no incident signal can fire, and the generator rejects a higher cap.
+3. **Feed heartbeat.** `last_heartbeat_at = DEMO_AS_OF` for both units. Rationale: `06a` gives only the coverage start; a heartbeat at the evaluation instant keeps the feed fresh without implying data after it.
+4. **Current-week deterioration categories.** 3 `delayed_escalation` + 1 `missed_lab_followup`. Baseline weekly totals are as specified; baseline category assignments are seeded. Rationale: matches the banner's emphasis on delayed escalation while showing that both categories feed one family (SRS §6.4).
+5. **Severity and shift.** Severity is seeded (`no_harm` 55%, `minor` 35%, `moderate` 10%) with no `severe` rows in the demo seed. Shift follows the seeded event time (07:00-18:59 local is `day`). Rationale: nothing displays these fields, and a seeded severe event would imply a harm story the demo does not tell. The back-test generator (`scripts/backtest/generate.ts`) keeps its own severe events.
+
+**Banner wording.** The banner reads "…and delayed-escalation and missed-lab reports are above baseline." The `06a` §7.3 example says "delayed-escalation reports are above baseline." The difference is deliberate: Signal B counts the whole `deterioration_recognition` family, which holds both categories, so naming only one would misdescribe the count.
+
+**Threshold check (measured).** The existing rule `uew-1.0` computes, from the eight baseline weeks, deterioration mean 0.875, SD 0.599, threshold 2.875, current 4 (fires); fall safety mean 0.375, SD 0.484, threshold 2.375, current 3 (fires). Nothing is hard-coded. These match `06a` §7.2.
