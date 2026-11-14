@@ -1,7 +1,7 @@
 // Ticket E5 (REQ-FUNC-084, 086, 087, 089, 090, 125). The educator's own unit, from the stored snapshot.
 // Read-only: nothing is evaluated or written here. The unit comes from the session, never from the request.
 import Link from 'next/link';
-import { EducatorDashboard, WarningNotice } from '@/components/educator/EducatorDashboard';
+import { EducatorDashboard, SuppressedUnit, WarningNotice } from '@/components/educator/EducatorDashboard';
 import { NO_APPLICABLE_KEY } from '@/components/educator/labels';
 import { db } from '@/lib/db';
 import { requirePageSession } from '@/lib/page-session';
@@ -27,8 +27,10 @@ export default async function EducatorPage() {
         <WarningNotice title="Unit Early Warning" message={WARNINGS_UNAVAILABLE} />
       ) : warnings.suppression !== null ? (
         // The educator's own unit is withheld: no level, count or percentage is rendered.
-        <WarningNotice
-          title={warnings.view.unitName}
+        <SuppressedUnit
+          view={warnings.view}
+          timezone={warnings.timezone}
+          isDemoDate={warnings.res.isDemoDate}
           message={warnings.suppression === 'group_below_minimum' ? GROUP_TOO_SMALL : NO_APPLICABLE_KEY}
         />
       ) : (

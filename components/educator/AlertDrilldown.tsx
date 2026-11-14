@@ -3,11 +3,11 @@
 // The huddle draft is ticket E6: no text box, Edit or Approve here.
 import Link from 'next/link';
 import { StateIcon } from '@/components/ui/StateIcon';
+import { WarningLabels } from './EducatorDashboard';
 import { FAMILY_LABEL, GROUP_TOO_SMALL } from '@/lib/warning/display';
 import type { WarningDetail } from '@/lib/warning/load';
 import {
   aboutPercent,
-  asOfLabel,
   formatDay,
   formatInstant,
   HUDDLE_NOT_AVAILABLE,
@@ -44,18 +44,7 @@ export function AlertDrilldown({ detail }: { detail: WarningDetail }) {
         </div>
       </header>
 
-      <div className="surface detail-section" role="note">
-        {detail.syntheticLabel ? (
-          <p className="status-with-icon">
-            <StateIcon name="info" />
-            {detail.syntheticLabel}
-          </p>
-        ) : null}
-        <p>{asOfLabel(detail.asOf, detail.timezone, detail.isDemoDate)}</p>
-        <p>
-          <strong>{detail.disclaimer}</strong>
-        </p>
-      </div>
+      <WarningLabels syntheticLabel={detail.syntheticLabel} asOf={detail.asOf} timezone={detail.timezone} isDemoDate={detail.isDemoDate} disclaimer={detail.disclaimer} />
 
       {detail.missingFeedsNotice ? (
         <p className="surface detail-section status-with-icon" role="status">
@@ -106,9 +95,9 @@ export function AlertDrilldown({ detail }: { detail: WarningDetail }) {
                         <Metric label="Missed" value={aboutPercent(c.missedPercent)} />
                         <Metric label="Partly covered" value={aboutPercent(c.partialPercent)} />
                         <Metric label="Weighted miss index (CVI)" value={`${num(c.cvi)} (threshold: above ${num(t.CVI_THRESHOLD!)})`} />
+                        <Metric label="Left out, waiting for review" value={String(c.excludedPendingReview)} />
                       </>
                     ) : null}
-                    <Metric label="Left out, waiting for review" value={String(c.excludedPendingReview)} />
                   </dl>
                 ))}
               </article>

@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AlertDrilldown } from '@/components/educator/AlertDrilldown';
-import { EducatorDashboard, WarningNotice } from '@/components/educator/EducatorDashboard';
+import { EducatorDashboard, SuppressedUnit, WarningNotice } from '@/components/educator/EducatorDashboard';
 import { asOfLabel, HUDDLE_NOT_AVAILABLE, REVIEW_EVIDENCE } from '@/components/educator/labels';
 import { GROUP_TOO_SMALL, NOT_FOR_EMPLOYMENT, toView } from '@/lib/warning/display';
 import { WARNINGS_UNAVAILABLE, type WarningDetail } from '@/lib/warning/load';
@@ -161,7 +161,7 @@ describe('EducatorDashboard (F084, F086-F090, F125)', () => {
     const order = ['Recognizing deterioration', 'Fall safety', 'Hand-off completeness', 'Medication safety'].map((l) => t.lastIndexOf(l));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(t).toContain('about 75% of 12 active learners missed a critical cue');
-    expect(t).toContain('Unit nurse educator: Review the evidence, then run a 2-minute pre-shift huddle on this cue.');
+    expect(t).toContain('Unit nurse educator: Review the evidence, then run a pre-shift huddle on this cue.');
     expect(t).toContain('Unit nurse educator: Keep watching. No action needed unless a second signal appears.');
     expect((dashboard().match(/level-chip level-chip--/g) ?? []).length).toBe(4);
     expect(t).toMatch(/Alert .*Watch .*None .*None/);
@@ -236,7 +236,7 @@ describe('AlertDrilldown (F085, F086)', () => {
   it('names the responsible role and the action, then says huddle drafting is not available', () => {
     const html = drilldown(detail(ALERT));
     const t = text(html);
-    expect(t).toContain('Recommendation Review the evidence, then run a 2-minute pre-shift huddle on this cue.');
+    expect(t).toContain('Recommendation Review the evidence, then run a pre-shift huddle on this cue.');
     expect(t).toContain('Responsible role Unit nurse educator');
     expect(t).toContain(HUDDLE_NOT_AVAILABLE);
     expect(HUDDLE_NOT_AVAILABLE).toBe('Huddle drafting is not available yet.');
@@ -279,6 +279,67 @@ describe('AlertDrilldown (F085, F086)', () => {
   });
 });
 
+describe('suppressed own unit (F087, F090, F125)', () => {
+  const html = () =>
+    renderToStaticMarkup(createElement(SuppressedUnit, { view: view(), timezone: TZ, isDemoDate: true, message: GROUP_TOO_SMALL }));
+
+  it('still shows the F090 sentence, the synthetic label and the fixed-date label', () => {
+    const t = text(html());
+    expect(t).toContain('Not for employment, evaluation, or disciplinary use.');
+    expect(t).toContain('Synthetic data. Not real patients, staff, or incidents.');
+    expect(t).toContain(asOfLabel(AS_OF, TZ, true));
+    expect(t).toContain(GROUP_TOO_SMALL);
+  });
+
+  it('shows no level, count, percentage, family or link', () => {
+    const h = html();
+    const rest = text(noIcons(h)).replace(asOfLabel(AS_OF, TZ, true), '').replace(UNIT, '');
+    expect(rest).not.toMatch(/\d/);
+    expect(h).not.toMatch(/<a |Alert|Watch|Recognizing deterioration|Fall safety|Incident reports|Practice results|%/);
+  });
+});
+
+describe('review follow-ups (spec review, Nov 13)', () => {
+  it('a hidden cue shows the fixed note and no pending-review count in the drill-down (F087)', () => {
+    const small = family('deterioration_recognition', {
+      level: 'watch',
+      bRecent: true,
+      signalA: { state: 'quiet', cues: [cue({ active: 9, misses: 9, excludedPendingReview: 3, cvi: 2, fires: false, belowMinGroup: true })] },
+      signalB: ALERT.signalB,
+    });
+    const d = detail(small);
+    d.evidence = { family: toView(result([small]), UNIT, { synthetic: true }).families.find((x) => x.cueFamily === small.cueFamily)!, signalB: small.signalB, bannerText: null };
+    const t = text(drilldown(d));
+    expect(t).toContain(`Critical cue 1 ${GROUP_TOO_SMALL}`);
+    expect(t).not.toMatch(/Left out, waiting for review|Active learners|Missed|Weighted miss index \(CVI\) \d/);
+    // A shown cue keeps the count (REQ-FUNC-078).
+    expect(text(drilldown(detail(ALERT)))).toContain('Left out, waiting for review 0');
+  });
+
+  it('the recommendation carries no duration that no spec gives', () => {
+    const all = dashboard() + drilldown(detail(ALERT));
+    expect(all).not.toMatch(/2-minute|two-minute|\d+[- ](minute|second)/i);
+    expect(text(all)).toContain('Review the evidence, then run a pre-shift huddle on this cue.');
+  });
+
+  it('the bands render on a page without "about" (F088)', () => {
+    const low = family('deterioration_recognition', { signalA: { state: 'quiet', cues: [cue({ misses: 0, partials: 12, cvi: 0, fires: false })] } });
+    expect(text(dashboard(view([low])))).toContain('Practice results: under 5% of 12 active learners');
+    const d = detail(low);
+    d.evidence = { family: toView(result([low]), UNIT, { synthetic: true }).families.find((x) => x.cueFamily === low.cueFamily)!, signalB: low.signalB, bannerText: null };
+    const t = text(drilldown(d));
+    expect(t).toContain('Missed under 5%');
+    expect(t).toContain('Partly covered over 95%');
+    expect(t).not.toMatch(/about (under|over)/);
+  });
+
+  it('the drill-down HTML holds no name, ranking or id of a learner or cue (F089)', () => {
+    const html = drilldown(detail(ALERT));
+    expect(html).not.toMatch(/Synthetic Learner|Judge Learner|pseudonym|rank/i);
+    expect(html).not.toContain('cue-h4');
+  });
+});
+
 describe('unavailable state', () => {
   it('shows the fixed message as a status, with no data and no controls', () => {
     const html = renderToStaticMarkup(createElement(WarningNotice, { title: 'Unit Early Warning', message: WARNINGS_UNAVAILABLE }));
@@ -312,7 +373,8 @@ describe('educator pages (static)', () => {
     for (const s of [dash, drill]) expect(s).not.toMatch(/computeAndStoreUnitWarnings|evaluateUnitWarning|buildWarningInputs|insert |update |fetch\(/);
   });
 
-  it('a withheld own unit renders a notice, never the dashboard', () => {
+  it('a withheld own unit renders the suppressed view, never the dashboard', () => {
+    expect(dash).toContain('<SuppressedUnit');
     expect(dash.indexOf('warnings.suppression !== null')).toBeLessThan(dash.indexOf('<EducatorDashboard'));
     expect(dash.indexOf("warnings.status !== 'ok'")).toBeLessThan(dash.indexOf('warnings.suppression !== null'));
   });

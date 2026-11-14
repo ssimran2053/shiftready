@@ -57,11 +57,12 @@ describe('toView', () => {
     expect(v.banners).toHaveLength(0);
   });
   it('suppresses cues under the minimum group size', () => {
-    const v = toView(result([fam({ cueFamily: 'fall_safety', signalA: { state: 'insufficient_baseline', cues: [{ cueItemId: 'c', active: 6, misses: 6, partials: 0, excludedPendingReview: 0, cvi: 2, fires: false, belowMinGroup: true }] } })]), '3 North', { synthetic: true });
+    const v = toView(result([fam({ cueFamily: 'fall_safety', signalA: { state: 'insufficient_baseline', cues: [{ cueItemId: 'c', active: 6, misses: 6, partials: 0, excludedPendingReview: 3, cvi: 2, fires: false, belowMinGroup: true }] } })]), '3 North', { synthetic: true });
     const cue = v.families[0]!.signalA.cues[0]!;
     expect(cue.shown).toBe(false);
     expect(cue).toMatchObject({ note: GROUP_TOO_SMALL });
     expect(JSON.stringify(cue)).not.toMatch(/"misses"|"active"/);
+    expect(cue).toEqual({ cueItemId: 'c', shown: false, note: GROUP_TOO_SMALL }); // no count at all, pending-review included
   });
   it('names the missing feed', () => {
     const v = toView(result([], ['incident']), 'U', { synthetic: true });

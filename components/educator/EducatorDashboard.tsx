@@ -40,18 +40,7 @@ export function EducatorDashboard({
   const family = (cf: CueFamily) => view.families.find((f) => f.cueFamily === cf)!;
   return (
     <section className="dashboard-preview" aria-labelledby="unit-warning-title">
-      <div className="surface detail-section" role="note">
-        {view.syntheticLabel ? (
-          <p className="status-with-icon">
-            <StateIcon name="info" />
-            {view.syntheticLabel}
-          </p>
-        ) : null}
-        <p>{asOfLabel(view.asOf, timezone, isDemoDate)}</p>
-        <p>
-          <strong>{view.disclaimer}</strong>
-        </p>
-      </div>
+      <WarningLabels syntheticLabel={view.syntheticLabel} asOf={view.asOf} timezone={timezone} isDemoDate={isDemoDate} disclaimer={view.disclaimer} />
 
       {view.missingFeedsNotice ? (
         <p className="surface detail-section status-with-icon" role="status">
@@ -157,6 +146,59 @@ export function EducatorDashboard({
           </p>
         </>
       ) : null}
+    </section>
+  );
+}
+
+/** The labels every early warning view carries: synthetic data, the fixed date (REQ-FUNC-125), and the REQ-FUNC-090 sentence. */
+export function WarningLabels({
+  syntheticLabel,
+  asOf,
+  timezone,
+  isDemoDate,
+  disclaimer,
+}: {
+  syntheticLabel: string;
+  asOf: string;
+  timezone: string;
+  isDemoDate: boolean;
+  disclaimer: string;
+}) {
+  return (
+    <div className="surface detail-section" role="note">
+      {syntheticLabel ? (
+        <p className="status-with-icon">
+          <StateIcon name="info" />
+          {syntheticLabel}
+        </p>
+      ) : null}
+      <p>{asOfLabel(asOf, timezone, isDemoDate)}</p>
+      <p>
+        <strong>{disclaimer}</strong>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The educator's own unit is withheld (REQ-FUNC-087): the labels and the fixed note, and nothing else.
+ * No level, count, percentage, family or link is rendered.
+ */
+export function SuppressedUnit({
+  view,
+  timezone,
+  isDemoDate,
+  message,
+}: {
+  view: Pick<UnitWarningView, 'unitName' | 'asOf' | 'syntheticLabel' | 'disclaimer'>;
+  timezone: string;
+  isDemoDate: boolean;
+  message: string;
+}) {
+  return (
+    <section className="dashboard-preview" aria-label={`Unit Early Warning: ${view.unitName}`}>
+      <WarningLabels syntheticLabel={view.syntheticLabel} asOf={view.asOf} timezone={timezone} isDemoDate={isDemoDate} disclaimer={view.disclaimer} />
+      <WarningNotice title={view.unitName} message={message} />
     </section>
   );
 }

@@ -31,7 +31,8 @@ export function formatPercent(p: number): string {
 }
 
 export type CueView =
-  | { cueItemId: string; shown: false; note: typeof GROUP_TOO_SMALL; excludedPendingReview: number }
+  // A hidden cue carries no count at all, not even the pending-review count (REQ-FUNC-087).
+  | { cueItemId: string; shown: false; note: typeof GROUP_TOO_SMALL }
   | {
       cueItemId: string;
       shown: true;
@@ -86,7 +87,7 @@ export function toView(r: UnitWarningResult, unitName: string, opts: { synthetic
       state: f.signalA.state,
       cues: f.signalA.cues.map((c): CueView =>
         c.belowMinGroup || c.cvi === null
-          ? { cueItemId: c.cueItemId, shown: false, note: GROUP_TOO_SMALL, excludedPendingReview: c.excludedPendingReview }
+          ? { cueItemId: c.cueItemId, shown: false, note: GROUP_TOO_SMALL }
           : {
               cueItemId: c.cueItemId,
               shown: true,
@@ -110,7 +111,7 @@ export function toView(r: UnitWarningResult, unitName: string, opts: { synthetic
     // REQ-FUNC-086: name the responsible role and a proportionate action.
     recommendation:
       f.level === 'alert'
-        ? { role: 'Unit nurse educator', action: 'Review the evidence, then run a 2-minute pre-shift huddle on this cue.' }
+        ? { role: 'Unit nurse educator', action: 'Review the evidence, then run a pre-shift huddle on this cue.' }
         : f.level === 'watch'
           ? { role: 'Unit nurse educator', action: 'Keep watching. No action needed unless a second signal appears.' }
           : null,

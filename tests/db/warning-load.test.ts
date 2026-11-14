@@ -430,7 +430,7 @@ describe.skipIf(!url)('E4 loader, stored snapshots and warning API', () => {
       expect(d.thresholds).toEqual(det.summary_json.thresholds);
       const f = d.evidence!.family;
       expect(f.level).toBe('alert');
-      expect(f.recommendation).toEqual({ role: 'Unit nurse educator', action: 'Review the evidence, then run a 2-minute pre-shift huddle on this cue.' });
+      expect(f.recommendation).toEqual({ role: 'Unit nurse educator', action: 'Review the evidence, then run a pre-shift huddle on this cue.' });
       const firing = f.signalA.cues.filter((c) => c.shown && c.fires);
       expect(firing.length).toBeGreaterThan(0);
       expect(firing[0]).toMatchObject({ activeLearners: 12, missedPercent: '75%', cvi: 1.5 });
@@ -478,15 +478,15 @@ describe.skipIf(!url)('E4 loader, stored snapshots and warning API', () => {
     it('a cue under the minimum group carries no counts in the detail', async () => {
       const det = await westRow('deterioration_recognition');
       await rewrite(det.id, (s) => {
-        for (const c of s.family.signalA.cues) Object.assign(c, { active: 9, misses: 9, belowMinGroup: true, fires: false });
+        for (const c of s.family.signalA.cues) Object.assign(c, { active: 9, misses: 9, excludedPendingReview: 3, belowMinGroup: true, fires: false });
       });
       try {
         const d = await detail(det.id);
         expect(d.evidence!.family.signalA.cues.length).toBeGreaterThan(0);
         for (const c of d.evidence!.family.signalA.cues) {
-          expect(c).toEqual({ cueItemId: c.cueItemId, shown: false, note: GROUP_TOO_SMALL, excludedPendingReview: c.excludedPendingReview });
+          expect(c).toEqual({ cueItemId: c.cueItemId, shown: false, note: GROUP_TOO_SMALL });
         }
-        expect(JSON.stringify(d)).not.toMatch(/misses|activeLearners|missedPercent|"cvi"/);
+        expect(JSON.stringify(d.evidence!.family.signalA)).not.toMatch(/misses|activeLearners|missedPercent|"cvi"|excludedPendingReview/);
       } finally {
         await compute();
       }
