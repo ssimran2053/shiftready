@@ -370,6 +370,8 @@ export type UnitWarningsRead =
       view: UnitWarningView;
       suppression: Suppression;
       warningIds: Record<CueFamily, string>;
+      /** The unit's IANA zone from the stored snapshot, for labeling `asOf` (REQ-FUNC-125). */
+      timezone: string;
     };
 
 export class WarningAccessError extends Error {}
@@ -475,7 +477,7 @@ export async function readUnitWarnings(
     others: view.families.filter((f) => !bannerFamilies.has(f.cueFamily)).map((f) => byFamily.get(f.cueFamily)!),
   };
   const warningIds = Object.fromEntries(rows.map((r) => [r.cue_family, r.id])) as Record<CueFamily, string>;
-  return { status: 'ok', res, view, suppression: meta.suppression, warningIds };
+  return { status: 'ok', res, view, suppression: meta.suppression, warningIds, timezone: meta.timezone };
 }
 
 // ---------------------------------------------------------------------------------------------------------

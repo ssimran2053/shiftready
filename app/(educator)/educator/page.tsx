@@ -1,20 +1,45 @@
-// No warning data is shown here until E4 and E5 load real values: a mock Alert on a live page would read as a result.
-// Placeholder until tickets E4 and E5 build the early warning dashboard (F084-F086, F090). Guarded like the real page will be.
+// Ticket E5 (REQ-FUNC-084, 086, 087, 089, 090, 125). The educator's own unit, from the stored snapshot.
+// Read-only: nothing is evaluated or written here. The unit comes from the session, never from the request.
 import Link from 'next/link';
+import { EducatorDashboard, WarningNotice } from '@/components/educator/EducatorDashboard';
+import { NO_APPLICABLE_KEY } from '@/components/educator/labels';
+import { db } from '@/lib/db';
 import { requirePageSession } from '@/lib/page-session';
+import { GROUP_TOO_SMALL } from '@/lib/warning/display';
+import { readSuppressedDemoCard, readUnitWarnings, WARNINGS_UNAVAILABLE } from '@/lib/warning/load';
 
 export const metadata = { title: 'Educator — ShiftReady' };
+export const dynamic = 'force-dynamic';
 
 export default async function EducatorPage() {
-  await requirePageSession('educator');
+  const session = await requirePageSession('educator');
+  const sql = db();
+  const warnings = await readUnitWarnings(sql, session);
+  const card = await readSuppressedDemoCard(sql, session);
   return (
     <main className="page-shell app-shell">
       <header className="page-heading page-heading--wide">
-        <p className="eyebrow">4-West Med-Surg</p>
+        <p className="eyebrow">Unit Early Warning</p>
         <h1>Educator dashboard</h1>
-        <p>You are signed in as a guest educator on 4-West Med-Surg (synthetic unit).</p>
-        <p>The Unit Early Warning dashboard is not built yet. It is the next part of this prototype.</p>
+        <p>{session.isGuest ? 'You are signed in as a guest educator. This view is read-only.' : 'This view is read-only.'}</p>
       </header>
+      {warnings.status !== 'ok' ? (
+        <WarningNotice title="Unit Early Warning" message={WARNINGS_UNAVAILABLE} />
+      ) : warnings.suppression !== null ? (
+        // The educator's own unit is withheld: no level, count or percentage is rendered.
+        <WarningNotice
+          title={warnings.view.unitName}
+          message={warnings.suppression === 'group_below_minimum' ? GROUP_TOO_SMALL : NO_APPLICABLE_KEY}
+        />
+      ) : (
+        <EducatorDashboard
+          view={warnings.view}
+          warningIds={warnings.warningIds}
+          timezone={warnings.timezone}
+          isDemoDate={warnings.res.isDemoDate}
+          suppressedCard={card}
+        />
+      )}
       <p className="page-actions">
         <Link href="/limitations">Limits and assumptions</Link> · <Link href="/login">Back to sign-in</Link>
       </p>
