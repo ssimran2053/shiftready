@@ -1,4 +1,4 @@
-// Ticket E4 (F125; reads F077, F078, F083, F087, F089). Needs a reachable Postgres at DATABASE_URL (.env.local).
+// Tickets E4 (F125; reads F077, F078, F083, F087, F089) and E5 (readWarningDetail: F085, F086, F087, F089). Needs a reachable Postgres at DATABASE_URL (.env.local).
 // Everything runs in a throwaway schema: migrate, seed, then the loader, the stored snapshots and the route.
 // Tests that change data restore it before they end (the seed is idempotent).
 
@@ -20,6 +20,7 @@ import {
   evidenceHash,
   readSuppressedDemoCard,
   readUnitWarnings,
+  readWarningDetail,
   snapshotsFor,
   WarningAccessError,
   WarningSnapshotConflict,
@@ -385,6 +386,188 @@ describe.skipIf(!url)('E4 loader, stored snapshots and warning API', () => {
       } finally {
         await sql`update units set is_demo = true where id = ${westId}`;
       }
+    });
+  });
+
+  describe('drill-down read by id (E5, stored snapshot only)', () => {
+    /** Rewrites one stored snapshot with a valid hash of its new body, as an older or damaged computation would leave it. */
+    const rewrite = async (id: string, change: (s: WarningSnapshot) => void) => {
+      const [r] = await sql<{ summary_json: WarningSnapshot }[]>`select summary_json from unit_warnings where id = ${id}`;
+      const snap = structuredClone(r!.summary_json);
+      change(snap);
+      snap.evidenceHash = evidenceHash(snap);
+      await sql`update unit_warnings set summary_json = ${sql.json(snap as unknown as Parameters<Sql['json']>[0])} where id = ${id}`;
+    };
+    const detail = async (id: string, s: Session = educator) => {
+      const r = await readWarningDetail(sql, s, id, ENV);
+      if (r.status !== 'ok') throw new Error(`expected ok, got ${JSON.stringify(r)}`);
+      return r.detail;
+    };
+
+    it('returns the stored figures of the Alert: eight weekly counts, mean, SD, threshold, constants, date, rule', async () => {
+      const det = await westRow('deterioration_recognition');
+      const d = await detail(det.id);
+      expect(d).toMatchObject({
+        id: det.id,
+        cueFamily: 'deterioration_recognition',
+        unitName: UNIT_WEST,
+        asOf: AS_OF.toISOString(),
+        isDemoDate: true,
+        ruleVersion: 'uew-1.0',
+        timezone: 'America/Los_Angeles',
+        suppression: null,
+        missingFeedsNotice: null,
+        disclaimer: 'Not for employment, evaluation, or disciplinary use.',
+      });
+      const b = d.evidence!.signalB;
+      expect(b.state).toBe('fires');
+      expect(b.count).toBe(4);
+      expect(b.baselineWeeklyCounts).toEqual([1, 0, 1, 2, 1, 1, 0, 1]);
+      expect(b.baselineMean).toBe(0.875);
+      expect(b.baselineSd).toBeCloseTo(0.599, 3);
+      expect(b.threshold).toBe(2.875);
+      expect(b).toEqual(det.summary_json.family.signalB); // exactly what is stored
+      expect(d.thresholds).toEqual(det.summary_json.thresholds);
+      const f = d.evidence!.family;
+      expect(f.level).toBe('alert');
+      expect(f.recommendation).toEqual({ role: 'Unit nurse educator', action: 'Review the evidence, then run a 2-minute pre-shift huddle on this cue.' });
+      const firing = f.signalA.cues.filter((c) => c.shown && c.fires);
+      expect(firing.length).toBeGreaterThan(0);
+      expect(firing[0]).toMatchObject({ activeLearners: 12, missedPercent: '75%', cvi: 1.5 });
+      expect(d.evidence!.bannerText).toMatch(/^Unit Alert \(4-West Med-Surg, synthetic data\): about 75% /);
+    });
+
+    it('a Watch family has its evidence and no banner text', async () => {
+      const d = await detail((await westRow('fall_safety')).id);
+      expect(d.evidence!.family.level).toBe('watch');
+      expect(d.evidence!.bannerText).toBeNull();
+      expect(d.evidence!.signalB).toMatchObject({ count: 3, baselineMean: 0.375, threshold: 2.375 });
+    });
+
+    it('unknown, malformed and other-unit ids all answer the same not_found', async () => {
+      const north = (await rows()).find((r) => r.unit_id === northId)!;
+      const answers = [];
+      for (const id of [north.id, randomUUID(), 'not-a-uuid', '']) answers.push(await readWarningDetail(sql, educator, id, ENV));
+      for (const a of answers) expect(a).toEqual({ status: 'not_found' });
+      // Still not_found when nothing is configured: the answer never tells an existing foreign id from a missing one.
+      expect(await readWarningDetail(sql, educator, north.id, {})).toEqual(await readWarningDetail(sql, educator, randomUUID(), {}));
+    });
+
+    it('refuses anything but an educator who accepted the notice', async () => {
+      const det = await westRow('deterioration_recognition');
+      const learner: Session = { ...educator, role: 'learner' };
+      const noNotice: Session = { ...educator, noticeAccepted: false };
+      const noUnit: Session = { ...educator, unitId: null };
+      for (const s of [learner, noNotice, noUnit]) {
+        await expect(readWarningDetail(sql, s, det.id, ENV)).rejects.toBeInstanceOf(WarningAccessError);
+      }
+    });
+
+    it('a suppressed unit gets no evidence anywhere in the response (F087)', async () => {
+      const north = (await rows()).find((r) => r.unit_id === northId && r.cue_family === 'fall_safety')!;
+      const d = await detail(north.id, { ...educator, unitId: northId });
+      expect(d.suppression).toBe('group_below_minimum');
+      expect(d.evidence).toBeNull();
+      expect(d.missingFeedsNotice).toBeNull();
+      const allowed = ['asOf', 'cueFamily', 'disclaimer', 'evidence', 'id', 'isDemoDate', 'missingFeedsNotice', 'ruleVersion', 'suppression', 'syntheticLabel', 'thresholds', 'timezone', 'unitName'];
+      expect(Object.keys(d).sort()).toEqual(allowed);
+      const text = JSON.stringify(d);
+      for (const word of ['level', 'count', 'baseline', 'signalA', 'signalB', 'cvi', 'Percent', 'rosterLearners']) expect(text).not.toContain(word);
+    });
+
+    it('a cue under the minimum group carries no counts in the detail', async () => {
+      const det = await westRow('deterioration_recognition');
+      await rewrite(det.id, (s) => {
+        for (const c of s.family.signalA.cues) Object.assign(c, { active: 9, misses: 9, belowMinGroup: true, fires: false });
+      });
+      try {
+        const d = await detail(det.id);
+        expect(d.evidence!.family.signalA.cues.length).toBeGreaterThan(0);
+        for (const c of d.evidence!.family.signalA.cues) {
+          expect(c).toEqual({ cueItemId: c.cueItemId, shown: false, note: GROUP_TOO_SMALL, excludedPendingReview: c.excludedPendingReview });
+        }
+        expect(JSON.stringify(d)).not.toMatch(/misses|activeLearners|missedPercent|"cvi"/);
+      } finally {
+        await compute();
+      }
+    });
+
+    it('returns the constants stored with the snapshot, not the current ones', async () => {
+      const det = await westRow('deterioration_recognition');
+      await rewrite(det.id, (s) => {
+        s.thresholds.CVI_THRESHOLD = 1.1;
+        s.thresholds.FEED_STALE_DAYS = 21;
+      });
+      try {
+        const d = await detail(det.id);
+        expect(d.thresholds.CVI_THRESHOLD).toBe(1.1);
+        expect(d.thresholds.FEED_STALE_DAYS).toBe(21);
+        expect(C.CVI_THRESHOLD).toBe(1.2); // the current constant is untouched and not substituted
+        expect(d.evidence!.signalB.threshold).toBe(2.875); // stored, not recomputed
+      } finally {
+        await compute();
+      }
+    });
+
+    it('answers unavailable when a field the stored state requires is missing', async () => {
+      const det = await westRow('deterioration_recognition');
+      const incomplete = { status: 'unavailable', reason: 'incomplete_snapshot' };
+      const cases: Array<(s: WarningSnapshot) => void> = [
+        (s) => void (s.family.signalB.baselineWeeklyCounts = s.family.signalB.baselineWeeklyCounts.slice(1)), // 7 weeks while "fires"
+        (s) => void (s.family.signalB.baselineSd = null),
+        (s) => void (s.family.signalB.threshold = null),
+        (s) => void delete (s.family.signalB as Partial<typeof s.family.signalB>).baselineMean,
+        (s) => void delete s.thresholds.INCIDENT_SD_MULTIPLIER,
+        // No baseline computed, yet a figure is present: half a state is not accepted either.
+        (s) => void Object.assign(s.family.signalB, { state: 'insufficient_baseline', baselineWeeklyCounts: [], baselineSd: null, threshold: null }),
+      ];
+      try {
+        for (const change of cases) {
+          await rewrite(det.id, change);
+          expect(await readWarningDetail(sql, educator, det.id, ENV)).toEqual(incomplete);
+          await compute();
+        }
+        // Unit facts that no longer match the unit's other three snapshots fail the E4 consistency check first.
+        await rewrite(det.id, (s) => void delete (s.unit as Partial<typeof s.unit>).timezone);
+        expect(await readWarningDetail(sql, educator, det.id, ENV)).toEqual({ status: 'unavailable', reason: 'not_computed' });
+        await compute();
+        // A complete "insufficient baseline" snapshot is valid and shows no baseline figures.
+        await rewrite(det.id, (s) =>
+          void Object.assign(s.family.signalB, { state: 'insufficient_baseline', baselineWeeklyCounts: [], baselineMean: null, baselineSd: null, threshold: null }),
+        );
+        const d = await detail(det.id);
+        expect(d.evidence!.signalB).toMatchObject({ state: 'insufficient_baseline', baselineWeeklyCounts: [], baselineMean: null });
+      } finally {
+        await compute();
+      }
+      // Altered without a matching hash, not configured, or another instant: unavailable, as for the dashboard.
+      await sql`update unit_warnings set summary_json = jsonb_set(summary_json, '{family,signalB,count}', '9') where id = ${det.id}`;
+      try {
+        expect(await readWarningDetail(sql, educator, det.id, ENV)).toEqual({ status: 'unavailable', reason: 'not_computed' });
+      } finally {
+        await compute();
+      }
+      expect(await readWarningDetail(sql, educator, det.id, {})).toEqual({ status: 'unavailable', reason: 'not_configured' });
+      expect((await readWarningDetail(sql, educator, det.id, ENV)).status).toBe('ok');
+    });
+
+    it('carries no learner id or name, and writes nothing (F089)', async () => {
+      const before = frozen(await rows());
+      const ids = before.map((r) => r.id);
+      const people = await sql<{ id: string; display_name: string }[]>`select id, display_name from profiles`;
+      await sql.begin('read only', async (tx) => {
+        const q = tx as unknown as Sql;
+        for (const id of [...ids, randomUUID(), 'x']) {
+          const text = JSON.stringify(await readWarningDetail(q, educator, id, ENV));
+          for (const p of people) {
+            expect(text).not.toContain(p.id);
+            expect(text).not.toContain(p.display_name);
+          }
+          expect(text).not.toContain('pseudonym');
+        }
+      });
+      expect(frozen(await rows())).toEqual(before);
+      expect(Number((await sql<{ n: string }[]>`select count(*) as n from preceptor_weekly_digests`)[0]!.n)).toBe(0);
     });
   });
 

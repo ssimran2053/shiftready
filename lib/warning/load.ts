@@ -10,14 +10,15 @@
 import { createHash } from 'node:crypto';
 import type postgres from 'postgres';
 import { C } from '@/lib/config/constants';
-import type { Session } from '@/lib/auth';
-import { formatPercent, GROUP_TOO_SMALL, toView, type UnitWarningView } from './display';
+import { isUuid, type Session } from '@/lib/auth';
+import { formatPercent, GROUP_TOO_SMALL, NOT_FOR_EMPLOYMENT, toView, type FamilyView, type UnitWarningView } from './display';
 import { evaluateUnitWarning, RULE_VERSION } from './evaluate';
 import {
   CUE_FAMILIES,
   type CueFamily,
   type FamilyResult,
   type FeedName,
+  type SignalState,
   type UnitWarningInputs,
   type UnitWarningResult,
   type Verdict,
@@ -358,7 +359,7 @@ export type UnitWarningsRes = {
   others: WarningSummary[];
 };
 
-export type UnavailableReason = 'not_configured' | 'not_demo_unit' | 'not_computed';
+export type UnavailableReason = 'not_configured' | 'not_demo_unit' | 'not_computed' | 'incomplete_snapshot';
 export type UnitWarningsRead =
   | { status: 'unavailable'; reason: UnavailableReason }
   | {
@@ -424,13 +425,12 @@ function summarize(row: SnapRow): WarningSummary {
   };
 }
 
-/** The educator's own unit, from the stored snapshot at DEMO_AS_OF. */
-export async function readUnitWarnings(
-  sql: Sql,
-  session: Session,
-  env: Record<string, string | undefined> = process.env,
-): Promise<UnitWarningsRead> {
-  const unitId = educatorUnit(session);
+type Current =
+  | { status: 'unavailable'; reason: UnavailableReason }
+  | { status: 'ok'; unitName: string; isDemo: boolean; rows: SnapRow[]; meta: UnitMeta; view: UnitWarningView };
+
+/** The unit's four valid stored snapshots at DEMO_AS_OF and the E3 view built from them. Read-only. */
+async function currentSnapshots(sql: Sql, unitId: string, env: Record<string, string | undefined>): Promise<Current> {
   const [unit] = await sql<{ name: string; is_demo: boolean }[]>`select name, is_demo from units where id = ${unitId}`;
   // Only demo units have a computation in this build (the seed). Anything else has no stored result.
   if (!unit || !unit.is_demo) return { status: 'unavailable', reason: 'not_demo_unit' };
@@ -452,18 +452,161 @@ export async function readUnitWarnings(
     missingFeeds: meta.missingFeeds,
     families: rows.map((r) => r.summary_json.family),
   };
-  const view = toView(result, unit.name, { synthetic: true });
+  return { status: 'ok', unitName: unit.name, isDemo: unit.is_demo, rows, meta, view: toView(result, unit.name, { synthetic: true }) };
+}
+
+/** The educator's own unit, from the stored snapshot at DEMO_AS_OF. */
+export async function readUnitWarnings(
+  sql: Sql,
+  session: Session,
+  env: Record<string, string | undefined> = process.env,
+): Promise<UnitWarningsRead> {
+  const unitId = educatorUnit(session);
+  const cur = await currentSnapshots(sql, unitId, env);
+  if (cur.status !== 'ok') return cur;
+  const { rows, meta, view } = cur;
   const byFamily = new Map(rows.map((r) => [r.cue_family, summarize(r)]));
   const bannerFamilies = new Set(view.banners.map((b) => b.cueFamily));
   const res: UnitWarningsRes = {
     asOf: meta.asOf,
-    isDemoDate: unit.is_demo,
+    isDemoDate: cur.isDemo,
     suppressed: meta.suppression !== null,
     banners: view.banners.map((b) => byFamily.get(b.cueFamily)!),
     others: view.families.filter((f) => !bannerFamilies.has(f.cueFamily)).map((f) => byFamily.get(f.cueFamily)!),
   };
   const warningIds = Object.fromEntries(rows.map((r) => [r.cue_family, r.id])) as Record<CueFamily, string>;
   return { status: 'ok', res, view, suppression: meta.suppression, warningIds };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Drill-down (ticket E5, REQ-FUNC-085, 086). One stored snapshot by id. No evaluation, no write.
+// ---------------------------------------------------------------------------------------------------------
+
+/** Signal B exactly as stored. Incident counts only: no learner data. */
+export type SignalBEvidence = {
+  state: SignalState;
+  weekStart: string;
+  count: number;
+  /** Oldest first. Empty unless the stored state is `fires` or `quiet`. */
+  baselineWeeklyCounts: number[];
+  baselineMean: number | null;
+  baselineSd: number | null;
+  threshold: number | null;
+};
+
+export type WarningDetail = {
+  id: string;
+  cueFamily: CueFamily;
+  unitName: string;
+  asOf: string;
+  isDemoDate: boolean;
+  /** From the row's `rule_version` column. */
+  ruleVersion: string;
+  timezone: string;
+  /** The constants stored with the snapshot when it was computed, never the current ones. */
+  thresholds: Record<string, number>;
+  disclaimer: typeof NOT_FOR_EMPLOYMENT;
+  syntheticLabel: string;
+  missingFeedsNotice: string | null;
+  suppression: Suppression;
+  /**
+   * Null whenever the unit view is suppressed: then no level, count, percentage or incident figure leaves this
+   * function. Otherwise `family` is the E3 view (rounded, per-cue suppression applied; a cue under the minimum
+   * group carries no counts), and `signalB` holds the stored incident figures.
+   */
+  evidence: { family: FamilyView; signalB: SignalBEvidence; bannerText: string | null } | null;
+};
+
+export type WarningDetailRead =
+  | { status: 'ok'; detail: WarningDetail }
+  | { status: 'not_found' }
+  | { status: 'unavailable'; reason: UnavailableReason };
+
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const count = (v: unknown): v is number => finite(v) && Number.isInteger(v) && v >= 0;
+const SIGNAL_STATES: readonly SignalState[] = ['fires', 'quiet', 'insufficient_baseline', 'unavailable'];
+
+/** The stored Signal B, or null when a field its stored state requires is missing or malformed. */
+function storedSignalB(snap: WarningSnapshot): SignalBEvidence | null {
+  const b = snap.family.signalB as Partial<FamilyResult['signalB']> | undefined;
+  if (!b || !SIGNAL_STATES.includes(b.state as SignalState)) return null;
+  if (typeof b.weekStart !== 'string' || Number.isNaN(Date.parse(b.weekStart)) || !count(b.count)) return null;
+  if (!Array.isArray(b.baselineWeeklyCounts) || !b.baselineWeeklyCounts.every(count)) return null;
+  if (b.state === 'fires' || b.state === 'quiet') {
+    // A computed baseline: every figure must be there, with as many weeks as the stored rule constant says.
+    if (b.baselineWeeklyCounts.length !== snap.thresholds.INCIDENT_BASELINE_WEEKS) return null;
+    if (!finite(b.baselineMean) || !finite(b.baselineSd) || !finite(b.threshold)) return null;
+  } else {
+    // No baseline was computed: figures must be absent, not half-present.
+    if (b.baselineWeeklyCounts.length !== 0) return null;
+    if (b.baselineMean !== null || b.baselineSd !== null || b.threshold !== null) return null;
+  }
+  return {
+    state: b.state as SignalState,
+    weekStart: b.weekStart,
+    count: b.count,
+    baselineWeeklyCounts: [...b.baselineWeeklyCounts],
+    baselineMean: b.baselineMean ?? null,
+    baselineSd: b.baselineSd ?? null,
+    threshold: b.threshold ?? null,
+  };
+}
+
+/**
+ * One warning of the educator's own unit, by id, from the stored snapshot.
+ * An unknown id, a malformed id and another unit's id all answer the same `not_found`.
+ */
+export async function readWarningDetail(
+  sql: Sql,
+  session: Session,
+  id: string,
+  env: Record<string, string | undefined> = process.env,
+): Promise<WarningDetailRead> {
+  const unitId = educatorUnit(session);
+  if (!isUuid(id)) return { status: 'not_found' };
+  const [own] = await sql<{ rule_version: string }[]>`
+    select rule_version from unit_warnings where id = ${id} and unit_id = ${unitId}`;
+  if (!own) return { status: 'not_found' };
+
+  const cur = await currentSnapshots(sql, unitId, env);
+  if (cur.status !== 'ok') return cur;
+  const row = cur.rows.find((r) => r.id === id);
+  if (!row) return { status: 'not_found' }; // the unit's row, but not a snapshot at the configured instant
+  const snap = row.summary_json;
+  const { meta, view } = cur;
+
+  const incomplete: WarningDetailRead = { status: 'unavailable', reason: 'incomplete_snapshot' };
+  if (typeof meta.asOf !== 'string' || Number.isNaN(Date.parse(meta.asOf)) || typeof meta.timezone !== 'string' || !meta.timezone) return incomplete;
+  if (!Array.isArray(meta.missingFeeds) || ![null, 'group_below_minimum', 'no_applicable_key'].includes(meta.suppression)) return incomplete;
+  const thresholds: Record<string, number> = {};
+  for (const key of Object.keys(THRESHOLDS)) {
+    const v = snap.thresholds[key];
+    if (!finite(v)) return incomplete;
+    thresholds[key] = v;
+  }
+  const signalB = storedSignalB(snap);
+  const family = view.families.find((f) => f.cueFamily === row.cue_family);
+  if (!signalB || !family || !Array.isArray(snap.family.signalA?.cues)) return incomplete;
+
+  const detail: WarningDetail = {
+    id: row.id,
+    cueFamily: row.cue_family,
+    unitName: cur.unitName,
+    asOf: meta.asOf,
+    isDemoDate: cur.isDemo,
+    ruleVersion: own.rule_version,
+    timezone: meta.timezone,
+    thresholds,
+    disclaimer: view.disclaimer,
+    syntheticLabel: view.syntheticLabel,
+    missingFeedsNotice: meta.suppression === null ? view.missingFeedsNotice : null,
+    suppression: meta.suppression,
+    evidence:
+      meta.suppression === null
+        ? { family, signalB, bannerText: view.banners.find((b) => b.cueFamily === row.cue_family)?.text ?? null }
+        : null,
+  };
+  return { status: 'ok', detail };
 }
 
 export type SuppressedDemoCard = { unitName: string; note: typeof GROUP_TOO_SMALL };
