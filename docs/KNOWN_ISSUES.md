@@ -32,6 +32,10 @@ None of these affects the seeded demo or a published back-test number. Each list
 | K04 | Retained `audit_log` rows hold the model output, which for scoring includes short quotes of submitted text, and the deleted guest's profile id. | `lib/audit.ts` | REQ-FUNC-113 requires the output; decision D4 is open. | Before B4 goes public. |
 | K05 | The model budget is an estimate from configured prices and caller-supplied token bounds, not a hard dollar cap. A provider failure without usage keeps its full reservation until someone settles it by hand. | `reserve_model_action`, `runModelAction` | By design (conservative). | Budget drains during a provider outage; settle unsettled rows manually. |
 | K06 | A valid signed cookie for a non-guest profile is accepted, but nothing mints one: seeded profiles have no sign-in path. | `lib/auth.ts`, `loadSession` | Kept for controlled demos later. | A sign-in path for seeded profiles is added. |
+| K07 | If a reseed would change warning evidence that a huddle points at, the seed stops at step 7 and changes no snapshot. Steps 1-6 are already committed, so the stored snapshots are then older than the seed data. | `computeAndStoreUnitWarnings`, `scripts/seed.ts` | By decision: evidence behind a huddle is never replaced silently. | A reseed after E6 huddles exist. Sim decides what happens to the huddles, then reseeds. |
+| K08 | Only demo units have warnings, and only `pnpm seed` computes them. A non-demo unit always reads as unavailable. | `lib/warning/load.ts` | No scheduler in the Nov 20 build. | A unit with `is_demo = false` is added. |
+| K09 | Nothing records that a banner was shown (`banner_shown_at` stays null), so the 7-day banner cooldown (REQ-FUNC-091) never acts in the app. It is covered by the pure-function tests only. | `lib/warning/load.ts` | Reads are read-only and the demo instant is fixed. | Warnings are computed at more than one instant. |
+| K10 | The Alert banner would read "about over 95%" when the top cue's miss rate is above 95%. | `lib/warning/display.ts`, `bannerText` | E3 file; the seeded demo shows 75%. The API's `displayPercent` already drops "about" for the two bands. | Seeded or live data pushes a firing cue above 95%. |
 | K02 | `audit_log` is not guarded against `TRUNCATE`; the trigger blocks `UPDATE` and `DELETE` only. | `db/migrations/0001_lean_schema.sql` | Schema follows SDD §12 verbatim (CHANGELOG, Nov 12 L1.1 entry). | Before any deployment with a database role that can truncate. |
 
 ## Open: constraints on work not built yet
@@ -42,7 +46,10 @@ None of these affects the seeded demo or a published back-test number. Each list
 | C06 | `/learn` and `/educator` are placeholder pages ("not built yet") until A3 and E5 replace them. Private attempt access and the hourly practice-limit message have not been seen in a browser. | Tickets A3, E5, A5, B4 |
 | C03 | Every provider call must go through `runModelAction` (`lib/audit.ts`). B4 must measure billed input tokens for the exact request and prove its bounds cover everything billed before prices are set. | Ticket B4 |
 | C04 | Routes that change shared unit data (huddle edit, approve, publish; educator reviews) are closed to guests unless they isolate rows per guest (D11). | Tickets E6, B6 |
-| C01 | After R01, the loader must take `simulationLastAt` and `lastHeartbeatAt` only from data at or before `asOf`. The demo runs after `DEMO_AS_OF`, so a tester attempt on Nov 20 would otherwise count as a future timestamp and drop the demo Alert to Watch. | Ticket E4, `lib/warning/load.ts` |
+| C01 | Closed by E4 (`232145c`). The loader reads only attempts at or before `asOf`, and only seeded attempts on demo units. The feed heartbeat is not clamped: a heartbeat after `asOf` counts as a missing feed, and the seed writes it as `DEMO_AS_OF`. | Done |
+| C07 | The `DEMO_AS_OF` set on Vercel must equal the value `pnpm seed` ran with. If they differ, the warning API answers 503 "Early warning data is not available yet." | L2.1 |
+| C08 | A huddle insert must re-read its warning under lock in its own transaction and store the `evidenceHash` it was generated from. | Ticket E6 |
+| C09 | `GET /api/educator/unit-warnings/:id` is deferred, not built. The drill-down must read the stored snapshot by id with educator, notice and unit checks, and must not recompute. E5 also owes the test that the 3 North card's HTML and page data hold no hidden details. | Ticket E5 |
 
 ## Reviewed and not an issue
 

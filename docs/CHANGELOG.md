@@ -172,3 +172,40 @@ Sim had Figma Make restyle the existing screens and returned a zip. It was revie
 - **Not taken:** the `next.config.ts` edit (allows Figma's preview origin) and the `.figma/` folder (Figma Make's own install and dev scripts and its handoff). Add them only if the repo is to be re-imported into Figma Make through Git.
 - **Still to do when wiring:** the Alert banner text must come from `lib/warning/display.ts`, not from a prop written by hand; the huddle box shows "110 words maximum" but enforces nothing yet; Edit and Approve are unwired and must stay closed to guests (D11); "Inter" is named in the font stack but not loaded, so system fonts are used.
 - **Measured.** `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 239 passed; `pnpm build` passed. Browser: login (with the limit alert), notice, limitations, learner and educator pages render; sign-in still reaches `/learn`; no horizontal scroll at 375 px; no console errors.
+
+## 2026-11-13 — E4 warning loader, stored snapshots, warning API (Sim)
+
+Commits `232145c` and `0a85743`. REQ-FUNC-125. Sim's decisions from the E4 planning review, plus four points from a reviewer check that were confirmed against the code. No threshold, constant or warning rule changed; rule version stays `uew-1.0`.
+
+**Decisions**
+- **Warnings are computed by `pnpm seed`, never during a request.** Seed step 7 builds the inputs at `DEMO_AS_OF`, runs `evaluateUnitWarning`, and stores one snapshot per unit and cue family in `unit_warnings` (8 rows). The API and the educator pages only read those rows. This narrows SDD §9.3, which has the loader compute on read.
+- **Missing snapshot means "unavailable".** `GET /api/educator/unit-warnings?unitId=` answers 503 `upstream` with "Early warning data is not available yet." when the rows are missing, incomplete, altered (the stored body no longer matches its hash), or `DEMO_AS_OF` is unset. Nothing is created during the request. The message has no spec text.
+- **3 North is a page-loaded card: an intentional exception to the unit guard.** The API stays limited to the educator's own unit. `readSuppressedDemoCard` takes no unit from the caller: the unit is the constant `DEMO_SUPPRESSED_UNIT` ("3 North Telemetry"), it must have `is_demo = true`, and only `{ unitName, note: "Not shown: group too small" }` is returned. E5 renders it.
+- **`GET /api/educator/unit-warnings/:id` is deferred to E5, not done.** E5 may use a server page that reads the stored snapshot by id, with the same educator, notice and unit checks. If it does not need the route, the SDD deviation is recorded then.
+- **Read functions take the session, not a unit id.** They refuse anything but an educator with the notice accepted and a unit, so calling the loader directly can't skip the checks.
+
+**Definitions (no spec gives these)**
+- **Cues:** critical items of `approved` hand-off keys whose scenario is `approved` and has `scenarios.unit_id` equal to the unit. Bed 12 belongs to 4-West, so 3 North has no applicable key and no cues. It does not borrow the Bed 12 key.
+- **Counted attempts:** hand-off attempts with `status = 'submitted'`, `scoring_status = 'succeeded'`, `submitted_at <= asOf`, by learner profiles of the unit, on those scenarios. Demo units read only `is_synthetic_seed` attempts (SDD §9.3).
+- **`pendingReview`:** `feedback_items.needs_review and reviewed_at is null` (REQ-FUNC-078). B4 must set `needs_review` on descendants that hold on a pending parent.
+- **`simulationLastAt`:** latest `submitted_at` among the counted attempts, or null.
+- **Training roster:** profiles with role `learner` assigned to the unit, not counting temporary guest profiles. Seeded fixtures count whether or not they have attempts: 17 on 4-West (12 synthetic, 5 judge), 6 on 3 North.
+- **`suppression`:** `group_below_minimum` when the roster is under `MIN_GROUP_SIZE`; `no_applicable_key` when the roster is large enough but no key belongs to the unit (never shown as "group too small"); otherwise null. The API's `suppressed` is true for either. Per-cue suppression under 10 active learners stays in `display.ts`.
+- **`displayPercent`:** "about N%" for a rounded value, "under 5%" or "over 95%" for the bands, null when no critical cue of the family is displayable.
+- **Evidence hash:** SHA-256 of the key-sorted JSON of rule version, family result, unit facts and the constants used. Stored in `summary_json.evidenceHash`. A row counts as unchanged only when its stored body hashes to the new evidence.
+
+**From the reviewer check**
+- **No heartbeat clamping.** The stored `last_heartbeat_at` is passed to the rule as is. A heartbeat after `asOf`, or no feed row, counts as a missing feed (level capped at Watch, feed named). The seed writes the heartbeat as `DEMO_AS_OF`. Rebuilding feed health at an earlier instant is not supported with one timestamp column.
+- **One transaction for all snapshots.** An advisory lock serializes every computation, first-time creation included. Existing rows are locked `for update` before the inputs are read; a huddle insert waits on that lock through its foreign key. If any row whose evidence would change has a huddle (draft or approved), the seed throws and no snapshot changes, for any family or unit. Seed steps 1-6 commit separately as before (KNOWN_ISSUES S1), so after a refusal the stored snapshots are older than the seed data until Sim resolves the huddles.
+- **Inputs are read in one SQL statement per unit,** so every part comes from the same database snapshot.
+- **`banner_shown_at` is never written by the seed.** Computing a snapshot is not showing a banner. Whether a family qualifies is the `banner` flag in the snapshot. Reads are read-only, so nothing records a display event in this build and the 7-day banner cooldown (REQ-FUNC-091) has no history to act on in the fixed-date demo. The pure-function tests still cover it.
+
+**Constraint on E6.** The huddle insert must re-read its warning under lock in its own transaction and store the `evidenceHash` it was generated from. E4's lock orders the two transactions; it can't know what a generator read earlier.
+
+**Files.** `lib/warning/load.ts`, `app/api/educator/unit-warnings/route.ts`, `tests/db/warning-load.test.ts`. Outside the ticket's file list: `lib/warning/api.ts` (route options and handler, kept out of `load.ts` so the seed does not load `lib/api.ts`; not in the approved plan), and, approved by Sim, `scripts/seed.ts` and `tests/db/seed.test.ts`.
+
+**Measured (local Postgres, Nov 13).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/db/warning-load.test.ts`: 27 passed, four runs in a row. `pnpm vitest run`: 267 passed (239 before; 27 in the new file, 1 added to the seed test). `pnpm build`: passed, new route `/api/educator/unit-warnings`. `pnpm db:migrate && pnpm seed` twice on the local database: 8 snapshots, 4-West deterioration Alert, fall safety Watch, hand-off and medication None, 3 North all None; all 8 rows carry the first run's transaction id after the second run and after the browser GETs. The three concurrency tests confirm in `pg_locks` that the calls were blocked together before release.
+
+**Browser (local dev server, guest educator).** Before the notice: 403 "Accept the training notice to continue." After it: 200 with the Alert ("about 75%", trend 4 against a baseline mean of 0.875), `no-store`. A 3 North unit id: 403. No unit id, or an extra parameter: 400. No server errors in the dev log.
+
+**Not run.** Nothing on Vercel or a hosted database. The 503 "unavailable" answer was not seen in a browser (tests only). The 3 North card has no page yet (E5), so the check that rendered HTML and page data hold no hidden 3 North details is owed by E5. The end-of-module subagent spec review (`CLAUDE.md` §7) was not run.
