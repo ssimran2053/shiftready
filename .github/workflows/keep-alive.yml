@@ -1,0 +1,70 @@
+# Ticket L2.1 (REQ-NONFUNC-040, SDD §2.1). Calls the live /api/health so the free database tier
+# does not pause. The route runs one `select 1` and answers {"status":"ok"} with no-store.
+# This workflow creates no guest and calls no model.
+#
+# Cadence: cron cannot say "every 48 hours". Every second day of the month gives gaps of 48 hours,
+# or 24 hours across a month boundary, never longer. GitHub may start scheduled runs late.
+# Scheduled and manual runs only exist once this file is on the default branch.
+# Setup: repository variable LIVE_URL = the production origin, for example https://example.vercel.app
+# A failed run shows in the Actions tab. Whether it also sends an email depends on the account's
+# GitHub notification settings for Actions.
+
+name: keep-alive
+
+on:
+  schedule:
+    - cron: '17 9 */2 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LIVE_URL: ${{ vars.LIVE_URL }}
+      LAST_DAY: '2026-12-15'
+    steps:
+      - name: Stop after the last day
+        id: window
+        run: |
+          today="$(date -u +%F)"
+          if [[ "$today" > "$LAST_DAY" ]]; then
+            echo "expired=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Keep-alive ended on $LAST_DAY. No request sent. Disable or delete this workflow."
+            echo "Keep-alive ended on $LAST_DAY. No request sent." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "expired=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Call /api/health
+        if: steps.window.outputs.expired == 'false'
+        run: |
+          if [[ -z "$LIVE_URL" ]]; then
+            echo "::error::Repository variable LIVE_URL is not set."
+            exit 1
+          fi
+          if [[ "$LIVE_URL" != https://* ]]; then
+            echo "::error::LIVE_URL must start with https://"
+            exit 1
+          fi
+          url="${LIVE_URL%/}/api/health"
+          code="none"
+          for attempt in 1 2 3; do
+            code="$(curl --silent --show-error --output body.json --write-out '%{http_code}' \
+              --connect-timeout 10 --max-time 20 --header 'cache-control: no-cache' "$url" || true)"
+            if [[ "$code" == "200" ]] && [[ "$(tr -d '[:space:]' < body.json)" == '{"status":"ok"}' ]]; then
+              echo "Health check passed on attempt $attempt (HTTP 200)." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Attempt $attempt failed (HTTP ${code:-none})."
+            if [[ "$attempt" != "3" ]]; then sleep 20; fi
+          done
+          echo "::error::Health check failed after 3 attempts (last HTTP ${code:-none})."
+          echo "Health check failed after 3 attempts (last HTTP ${code:-none})." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

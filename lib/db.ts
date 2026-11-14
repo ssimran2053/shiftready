@@ -13,7 +13,10 @@ export function db(): Sql {
   if (!client) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set. Add it to .env.local (see .env.example).');
-    client = postgres(url, { max: 5, onnotice: () => {} });
+    // prepare: false (ticket L2.1): the hosted app connects through Supabase's transaction pooler,
+    // which hands each transaction to a different backend, so named prepared statements can't be
+    // reused. Every lock in this codebase is transaction-level, so pooling per transaction is safe.
+    client = postgres(url, { max: 5, prepare: false, onnotice: () => {} });
   }
   return client;
 }
