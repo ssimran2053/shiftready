@@ -209,3 +209,38 @@ Commits `232145c` and `0a85743`. REQ-FUNC-125. Sim's decisions from the E4 plann
 **Browser (local dev server, guest educator).** Before the notice: 403 "Accept the training notice to continue." After it: 200 with the Alert ("about 75%", trend 4 against a baseline mean of 0.875), `no-store`. A 3 North unit id: 403. No unit id, or an extra parameter: 400. No server errors in the dev log.
 
 **Not run.** Nothing on Vercel or a hosted database. The 503 "unavailable" answer was not seen in a browser (tests only). The 3 North card has no page yet (E5), so the check that rendered HTML and page data hold no hidden 3 North details is owed by E5. The end-of-module subagent spec review (`CLAUDE.md` §7) was not run.
+
+## 2026-11-13 — E5 educator dashboard, Alert banner, drill-down (Sim)
+
+Commits `531f4ca` and `d08a845`. REQ-FUNC-084, 085, 086, 090; the pages also carry F087, F088, F089 and F125. Sim's decisions from the E5 planning review on Nov 13. No threshold, constant, warning rule, schema or clinical content changed; rule version stays `uew-1.0`.
+
+**Decisions**
+- **File boundary extended** to `lib/warning/load.ts` and `tests/db/warning-load.test.ts` for `readWarningDetail(sql, session, id)`.
+- **Temporary deviation from `06a` §7.3: the banner button reads "Review evidence",** not "Review evidence and draft huddle". It links to the drill-down, which shows the recommendation and responsible role and then "Huddle drafting is not available yet." There is no text box, Edit or Approve. E6 restores the spec label once drafting works for the current user's permissions. Guest educators stay read-only unless an explicitly approved sandbox permits drafting (D11).
+- **`GET /api/educator/unit-warnings/:id` is deferred, not done** (SDD §5.1 lists it). The drill-down is a server page that calls `readWarningDetail`. Revisit when a client or integration needs the route.
+- **Suppression covers the whole detail.** When the unit view is withheld, `evidence` is null: no level, count, percentage or incident figure leaves the reader. A cue under the minimum group carries only the fixed note.
+- **Signal B is validated by its stored state.** `fires` or `quiet` needs as many weekly counts as the stored `INCIDENT_BASELINE_WEEKS`, plus mean, SD and threshold. `insufficient_baseline` or `unavailable` must have none of them. Anything else answers unavailable (`incomplete_snapshot`).
+
+**What was built**
+- `readWarningDetail`: educator, accepted notice and own unit only. A malformed id, an unknown id and another unit's id all answer the same `not_found`, whatever the configuration. It reads the stored snapshot (hash-checked as in E4), returns the stored constants, the eight baseline counts, mean, SD, threshold, `asOf`, time zone and the row's rule version. It never evaluates and never writes.
+- `/educator`: synthetic-data label, fixed-date label, the F090 sentence, up to two Alert banners with the text from `display.ts`, the incident trend, four family cards with level, role and action, and the 3 North card (unit name and "Not shown: group too small" only).
+- `/educator/alerts/:id`: both signals with state, time windows, per-cue rounded percentages and index, the baseline figures, assumptions from the stored constants, recommendation, responsible role. Works for all four families of the unit, whatever their level.
+- Both pages show "Early warning data is not available yet." when nothing valid is stored.
+
+**Outside the plan, small.** `readUnitWarnings` now also returns the unit's stored time zone, needed for the date label. `components/educator/labels.ts` is new. The two Figma preview components were renamed (`EducatorDashboard.tsx`, `AlertDrilldown.tsx`) and rewritten to take the real view types.
+
+**Draft copy with no spec text (Sim to confirm).** The date label ("Demo date: fixed at Thu, Nov 19, 2026, 6:00 PM PST. This view does not change with today's date."), "No Alert" and its sentence, the card lines ("Practice results: …", "Incident reports this week: …"), the signal state labels, "Weighted miss index (CVI)", the assumptions list, "Not shown: no approved scoring key applies to this unit.", "View details", "Other demo unit", and "Huddle drafting is not available yet." (Sim's wording).
+
+**Observed.** Two critical cues of the deterioration family show "about 75%" and index 1.5 in the drill-down: H4 and H5 (blocked follows H4, CHANGELOG 2026-11-12 A2). Cues are listed as "Critical cue 1…6" because the snapshot holds item ids, not labels.
+
+**Measured (local Postgres, Nov 13).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/db/warning-load.test.ts`: 36 passed (27 before), twice in a row. `pnpm vitest run`: 295 passed, 16 files (267 before; 9 database tests and 19 unit tests added). `pnpm build`: passed; routes now include `/educator/alerts/[id]`.
+
+**Browser (local dev server, guest educator, Nov 13).**
+- `/educator`: Alert banner for recognizing deterioration with "about 75%", incident trend 4 against a baseline mean of 0.875 and threshold 2.875; fall safety Watch (3 against 0.375, threshold 2.375); hand-off and medication None; 3 North card; date label; F090 sentence. These match `06a` §7 apart from the logged banner wording and date deviations.
+- Drill-down from "Review evidence": 12 active learners, about 75%, index 1.5 against 1.2; this week 4; baseline weeks 1, 0, 1, 2, 1, 1, 0, 1; mean 0.875; SD 0.599; threshold above 2.875; role and action; no text box, button or form on the page.
+- A 3 North warning id, a random id and a malformed id each answered 404, and the 404 body held nothing about 3 North. Without a cookie or with a forged cookie both pages answered 307 to `/login`.
+- The served page holds "3 North" twice (HTML and page data), each time with the name and the note only.
+- No horizontal scroll at 375 px on either page. No server errors in the dev log; the only console errors were the deliberate 404 requests.
+- Unavailable state: with the dev server started once with `DEMO_AS_OF=2026-11-18T23:59:00-08:00`, both pages showed "Early warning data is not available yet." and a 3 North id still answered 404. The normal server was restored afterwards.
+
+**Not run.** Nothing on Vercel or a hosted database. A learner-only cookie and an unaccepted notice were not tried on these two pages in a browser (the page guard is unchanged from L1.3, and the reader refuses both in the database tests). The suppressed-own-unit page state is covered by tests only: no guest is assigned to 3 North. The end-of-module subagent spec review (`CLAUDE.md` §7) was not run.

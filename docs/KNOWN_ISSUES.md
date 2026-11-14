@@ -36,6 +36,8 @@ None of these affects the seeded demo or a published back-test number. Each list
 | K08 | Only demo units have warnings, and only `pnpm seed` computes them. A non-demo unit always reads as unavailable. | `lib/warning/load.ts` | No scheduler in the Nov 20 build. | A unit with `is_demo = false` is added. |
 | K09 | Nothing records that a banner was shown (`banner_shown_at` stays null), so the 7-day banner cooldown (REQ-FUNC-091) never acts in the app. It is covered by the pure-function tests only. | `lib/warning/load.ts` | Reads are read-only and the demo instant is fixed. | Warnings are computed at more than one instant. |
 | K10 | The Alert banner would read "about over 95%" when the top cue's miss rate is above 95%. | `lib/warning/display.ts`, `bannerText` | E3 file; the seeded demo shows 75%. The API's `displayPercent` already drops "about" for the two bands. | Seeded or live data pushes a firing cue above 95%. |
+| K11 | The banner button reads "Review evidence", not the `06a` §7.3 text "Review evidence and draft huddle", and the drill-down says "Huddle drafting is not available yet." | `components/educator/labels.ts` | Temporary deviation approved by Sim (Nov 13): the huddle is ticket E6. | E6: restore the spec label when drafting works for the current user's permissions. |
+| K12 | The drill-down lists cues as "Critical cue 1…6" without their names, and two cues (H4, H5) both show about 75%. | `components/educator/AlertDrilldown.tsx` | The stored snapshot holds key item ids only; H5 is blocked wherever H4 is missed. | Sim wants cue labels on the page (needs a label in the snapshot or a read of the key). |
 | K02 | `audit_log` is not guarded against `TRUNCATE`; the trigger blocks `UPDATE` and `DELETE` only. | `db/migrations/0001_lean_schema.sql` | Schema follows SDD §12 verbatim (CHANGELOG, Nov 12 L1.1 entry). | Before any deployment with a database role that can truncate. |
 
 ## Open: constraints on work not built yet
@@ -43,13 +45,13 @@ None of these affects the seeded demo or a published back-test number. Each list
 | ID | Constraint | Applies to |
 |---|---|---|
 | C02 | A new database starts closed (`access_limits`, migration `0002`). D1, D5, D6 are approved and applied locally only; the hosted database needs the same `update` at L2.1, after Sim has seen the browser results. Paid calls need D7-D9. Cleanup (D2, D3) and the retention notice (D10) must be final before public access. | Sim; L2.1, B4 |
-| C06 | `/learn` and `/educator` are placeholder pages ("not built yet") until A3 and E5 replace them. Private attempt access and the hourly practice-limit message have not been seen in a browser. | Tickets A3, E5, A5, B4 |
+| C06 | `/learn` is a placeholder page ("not built yet") until A3 replaces it; `/educator` was replaced by E5. Private attempt access and the hourly practice-limit message have not been seen in a browser. | Tickets A3, A5, B4 |
 | C03 | Every provider call must go through `runModelAction` (`lib/audit.ts`). B4 must measure billed input tokens for the exact request and prove its bounds cover everything billed before prices are set. | Ticket B4 |
 | C04 | Routes that change shared unit data (huddle edit, approve, publish; educator reviews) are closed to guests unless they isolate rows per guest (D11). | Tickets E6, B6 |
 | C01 | Closed by E4 (`232145c`). The loader reads only attempts at or before `asOf`, and only seeded attempts on demo units. The feed heartbeat is not clamped: a heartbeat after `asOf` counts as a missing feed, and the seed writes it as `DEMO_AS_OF`. | Done |
 | C07 | The `DEMO_AS_OF` set on Vercel must equal the value `pnpm seed` ran with. If they differ, the warning API answers 503 "Early warning data is not available yet." | L2.1 |
 | C08 | A huddle insert must re-read its warning under lock in its own transaction and store the `evidenceHash` it was generated from. | Ticket E6 |
-| C09 | `GET /api/educator/unit-warnings/:id` is deferred, not built. The drill-down must read the stored snapshot by id with educator, notice and unit checks, and must not recompute. E5 also owes the test that the 3 North card's HTML and page data hold no hidden details. | Ticket E5 |
+| C09 | `GET /api/educator/unit-warnings/:id` (SDD §5.1) is still deferred, not built: the drill-down is a server page that calls `readWarningDetail` (E5, `531f4ca`, `d08a845`). Build the route only when a client or integration needs it, with the same educator, notice and unit checks. The 3 North HTML test E5 owed is done. | A later ticket, if needed |
 
 ## Reviewed and not an issue
 
