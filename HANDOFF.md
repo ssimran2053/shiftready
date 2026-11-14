@@ -14,10 +14,8 @@ Next ticket: **E5**, educator dashboard, banner, drill-down with "why", recommen
 - [VERIFIED] `pnpm build` → passes; routes now include `/api/educator/unit-warnings`.
 - [VERIFIED] `pnpm db:migrate && pnpm seed` twice on the local database → 4-West deterioration Alert, fall safety Watch, hand-off and medication None; 3 North all None; the 8 rows were written once and not rewritten.
 - [VERIFIED] Browser, local dev server, guest educator: 403 before the notice, 200 with the Alert after it ("about 75%", 4 against a baseline mean of 0.875), 403 for a 3 North unit id, 400 for missing or extra input, no server errors.
-- [NOT RUN] The 503 "unavailable" answer in a browser (tests only). The end-of-module subagent spec review. Anything on Vercel.
 - [BLOCKED] The 3 North card and the Alert on `/educator`: no page until E5.
-- [BLOCKED] Private attempt access and the hourly practice-limit message in a browser: A5, B4.
-- [BLOCKED] Opening guest login on the hosted database: D2, D3, D10. Paid model calls: D7, D8, D9. Deploy accounts and V1: Sim.
+- [BLOCKED] Attempt access and the practice-limit message in a browser: A5, B4. Hosted guest login: D2, D3, D10. Paid model calls: D7-D9. Deploy accounts and V1: Sim.
 
 ## 4. Modified & Key Files
 - `lib/warning/load.ts`: `buildWarningInputs`, `snapshotsFor`, `computeAndStoreUnitWarnings` (seed only); `readUnitWarnings`, `readSuppressedDemoCard` (read-only, take the `Session`); `demoAsOf`, `evidenceHash`.
@@ -37,16 +35,16 @@ Next ticket: **E5**, educator dashboard, banner, drill-down with "why", recommen
 - **E6:** the huddle insert must re-read its warning under lock and store the `evidenceHash` it was generated from (C08). A reseed refuses to change evidence a huddle points at (K07). Edit and Approve stay closed to guests (D11).
 - **Approved (D1, D5, D6):** 7-day sessions, 10 new guests per address per hour, 100 per hour, local database only. **Open: D2, D3, D4, D7-D11.** A new database starts closed.
 - **Every route uses `withApi`;** every server page uses `requirePageSession`. Model calls only through `runModelAction`.
-- Draft copy awaiting Sim: notice `typed-1`, limitations page, footer line, health response, R02 past-tense banner, "Early warning data is not available yet."
+- Draft copy awaiting Sim: notice `typed-1`, limitations page, footer, health response, R02 banner, the "not available yet" message.
 - Commit format: `CLAUDE.md` §9. Never `git add -A`. New schema changes go in `0003_*.sql`.
 
 ## 6. Risks & Failing Checks
-- No failing checks.
+- No failing checks. Not run: the 503 "unavailable" answer in a browser (tests only), the end-of-module subagent spec review, anything on Vercel.
 - The Nov 14 gate needs the seeded Alert on `/educator`: E5 is the remaining work. Freeze is Tue Nov 17.
 - `DEMO_AS_OF` on Vercel must equal the value the seed ran with, or the API answers unavailable (C07).
 - The banner cooldown never acts in the app (K09). "about over 95%" banner wording is possible above 95% (K10).
-- The huddle box in `AlertDrilldownPreview` enforces nothing; Edit and Approve are unwired. "Inter" is named in the CSS but not loaded.
-- Nothing has run on Vercel. Figma Make may hold `DATABASE_URL` and `SESSION_SECRET`; use a different `SESSION_SECRET` on Vercel.
+- The huddle box in `AlertDrilldownPreview` enforces nothing; Edit and Approve are unwired.
+- Use a different `SESSION_SECRET` on Vercel than the one Figma Make may hold.
 - `CLAUDE.md` §3 does not list `lib/db.ts`, `lib/rate-limit.ts`, `lib/page-session.ts`, `lib/warning/api.ts`.
 
 ## 7. Dead Ends (Do Not Retry)
@@ -55,10 +53,9 @@ Next ticket: **E5**, educator dashboard, banner, drill-down with "why", recommen
 - An `update` of non-key columns does not block a foreign-key insert. Only `select … for update` on the referenced row does.
 - `load.ts` must not import `lib/api.ts`: the seed script loads it.
 - A Next route file may export only HTTP methods, and `tests/unit/routes-guard.test.ts` requires each to be `withApi(...)`.
-- `diff -r` over the repo root is denied because it would read `.env.local`. Reading `.env.local` is blocked; `pnpm vitest run` loads it itself.
+- Reading `.env.local` is blocked (so is `diff -r` over the repo root); `pnpm vitest run` loads it itself.
 - `tsx` scripts outside the repo can't resolve `postgres` or `@/`. Put throwaway scripts in `scripts/` and delete them.
 - `git push --force*` is blocked by a hook. `corepack enable pnpm` fails; use `/opt/homebrew/bin/pnpm`.
-- Figma Make cannot deploy this app (it needs a server). Don't add a static export.
 
 ## 8. Exact Next Step
 In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket E5 in Plan Mode and wait for my approval."
