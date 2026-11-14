@@ -87,6 +87,23 @@ describe.skipIf(!url)('A2 seed (scripts/seed.ts)', () => {
     expect(await count('feedback_items')).toBe(12 * 11);
   });
 
+  it('stores the Unit Early Warning snapshots with the real rule and keeps their ids on a reseed (E4)', async () => {
+    expect(await count('unit_warnings')).toBe(8);
+    for (const unit of [UNIT_WEST, UNIT_NORTH]) {
+      expect(first.warnings[unit]).toHaveLength(4);
+      expect(second.warnings[unit]!.map((w) => w.id)).toEqual(first.warnings[unit]!.map((w) => w.id));
+    }
+    const stored = await sql<{ id: string; level: string; banner_shown_at: Date | null }[]>`select id, level, banner_shown_at from unit_warnings`;
+    expect(new Set(stored.map((r) => r.id))).toEqual(new Set(Object.values(second.warnings).flat().map((w) => w.id)));
+    expect(stored.every((r) => r.banner_shown_at === null)).toBe(true); // computing is not showing
+    const level = (family: string) => first.warnings[UNIT_WEST]!.find((w) => w.cueFamily === family)!.level;
+    expect(level('deterioration_recognition')).toBe('alert'); // 06a §7.3
+    expect(level('fall_safety')).toBe('watch');
+    expect(level('handoff_completeness')).toBe('none');
+    expect(level('medication_safety')).toBe('none');
+    expect(first.warnings[UNIT_NORTH]!.every((w) => w.level === 'none')).toBe(true);
+  });
+
   it('seeds both demo units', async () => {
     const units = await sql<{ name: string; is_demo: boolean; timezone: string }[]>`select name, is_demo, timezone from units order by name`;
     expect(units.map((u) => u.name)).toEqual([UNIT_NORTH, UNIT_WEST]);

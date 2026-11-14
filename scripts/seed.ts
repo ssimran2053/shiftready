@@ -1,5 +1,6 @@
 // pnpm seed — ticket A2 (REQ-FUNC-005, 010, 117). Rebuilds the demo data with one command.
-// Order: units, profiles, Bed 12 chart (A1), scenario + secrets + hand-off key, incidents (E1), seeded attempts.
+// Order: units, profiles, Bed 12 chart (A1), scenario + secrets + hand-off key, incidents (E1), seeded attempts,
+// then the Unit Early Warning snapshots (E4), computed with the real rule from the rows just written.
 // Safe to re-run: ids are derived from fixed names, rows are upserted, and only rows the seed owns are replaced.
 // It never touches audit_log, reviewer_signoffs, non-seed attempts, or back-test incidents, and it calls no model.
 // All data is synthetic. Seeded feedback is labeled SEED_MODEL so it can't be mistaken for model output.
@@ -10,6 +11,7 @@ import path from 'node:path';
 import postgres from 'postgres';
 import { z } from 'zod';
 import { C } from '@/lib/config/constants';
+import { computeAndStoreUnitWarnings } from '@/lib/warning/load';
 import { CUE_FAMILIES } from '@/lib/warning/types';
 import { generateIncidents, loadPlan, writeIncidents } from './incidents';
 import { loadLocalEnv, requireDatabaseUrl } from './migrate';
@@ -180,6 +182,8 @@ export type SeedSummary = {
   keyItems: number;
   incidents: Record<string, number>;
   attempts: number;
+  /** E4: stored warning snapshot per unit name and cue family. Ids stay the same across reseeds. */
+  warnings: Record<string, Array<{ cueFamily: string; id: string; level: string }>>;
 };
 
 export async function seed(sql: Sql, opts: { asOf: Date }): Promise<SeedSummary> {
@@ -331,6 +335,14 @@ export async function seed(sql: Sql, opts: { asOf: Date }): Promise<SeedSummary>
     }
   });
 
+  // 7. Unit Early Warning snapshots (E4). One transaction for both units. Steps 1-6 are already committed:
+  // if this step refuses (a huddle points at evidence that would change), only the snapshots stay as they were.
+  const stored = await computeAndStoreUnitWarnings(sql, Object.values(units), asOf);
+  const warnings: SeedSummary['warnings'] = {};
+  for (const [name, id] of Object.entries(units)) {
+    warnings[name] = stored.filter((w) => w.unitId === id).map((w) => ({ cueFamily: w.cueFamily, id: w.id, level: w.level }));
+  }
+
   return {
     units,
     profiles: profiles.length,
@@ -340,6 +352,7 @@ export async function seed(sql: Sql, opts: { asOf: Date }): Promise<SeedSummary>
     keyItems: scenario.key.items.length,
     incidents,
     attempts: attempts.roster.length,
+    warnings,
   };
 }
 
@@ -354,6 +367,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
     console.log(`Seeded synthetic demo data as of ${raw}:`);
     console.log(`  units ${Object.keys(s.units).length}, profiles ${s.profiles}, chart lines ${s.chartLines}, key items ${s.keyItems}, seeded attempts ${s.attempts}`);
     for (const [unit, n] of Object.entries(s.incidents)) console.log(`  ${unit}: ${n} synthetic incident reports`);
+    for (const [unit, rows] of Object.entries(s.warnings)) console.log(`  ${unit}: warning snapshots ${rows.map((w) => `${w.cueFamily}=${w.level}`).join(', ')}`);
   } catch (err) {
     console.error('Seed failed:', err instanceof Error ? err.message : err);
     process.exitCode = 1;
