@@ -244,3 +244,17 @@ Commits `531f4ca` and `d08a845`. REQ-FUNC-084, 085, 086, 090; the pages also car
 - Unavailable state: with the dev server started once with `DEMO_AS_OF=2026-11-18T23:59:00-08:00`, both pages showed "Early warning data is not available yet." and a 3 North id still answered 404. The normal server was restored afterwards.
 
 **Not run.** Nothing on Vercel or a hosted database. A learner-only cookie and an unaccepted notice were not tried on these two pages in a browser (the page guard is unchanged from L1.3, and the reader refuses both in the database tests). The suppressed-own-unit page state is covered by tests only: no guest is assigned to 3 North. The end-of-module subagent spec review (`CLAUDE.md` §7) was not run.
+
+## 2026-11-13 — E5 spec review and three fixes (approved by Sim)
+
+Commit `39e4d7f`. The end-of-module subagent review (`CLAUDE.md` §7) ran against SRS REQ-FUNC-084 to 091 and 125, SDD §5.6 and §9.3, `06a` §7 and the guardrails. It found no data leak, access gap, write or recomputation in the reader or the pages. Each finding was checked against the code before acting. No threshold, constant or rule changed.
+
+- **Fixed: a suppressed own unit dropped three labels (REQ-FUNC-090, 125).** `/educator` showed only "Not shown: group too small" for a suppressed unit. It now also shows "Not for employment, evaluation, or disciplinary use.", the synthetic-data label and the fixed-date label, and still no level, count, percentage, family or link. The seeded demo never reaches this state: no guest is assigned to 3 North.
+- **Fixed: a hidden cue carried a pending-review count (REQ-FUNC-087).** A cue under 10 active learners kept `excludedPendingReview` in the view and showed it in the drill-down. The hidden-cue shape is now the item id and the fixed note only. Shown cues keep the count (REQ-FUNC-078). `lib/warning/display.ts` is an E3 file; Sim approved the change.
+- **Fixed: "2-minute" removed from the Alert recommendation (REQ-FUNC-086).** The text was "run a 2-minute pre-shift huddle". The duration appears only in `01_Master_Context_Manifest` (history, not a contract); SDD §10 sizes the huddle at 110 words, about 45 seconds. It now reads "Review the evidence, then run a pre-shift huddle on this cue." Also an E3 file, approved by Sim.
+- **Logged, not fixed (KNOWN_ISSUES K13).** Percent rounding and the banner's "past 7 days" read the current `PERCENT_ROUNDING` and `ALERT_PAIRING_DAYS` on every read, not values stored with the snapshot. The constants are locked, so nothing differs today.
+- **Left as is.** The role reads "Unit nurse educator" where REQ-FUNC-086 says "unit educator". An educator profile with no unit would get an error page, not a notice; no such profile can sign in.
+
+**Measured (local Postgres, Nov 13).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 301 passed, 16 files (295 before; 6 added in `tests/unit/educator-dashboard.test.ts`). `tests/db/warning-load.test.ts`: 36 passed. `pnpm build`: passed. Browser, local dev server: the dashboard still shows the Alert and both labels; the dashboard and drill-down show the new recommendation text and "2-minute" appears nowhere; no console errors.
+
+**Not run.** The suppressed-own-unit page in a browser (render test only). Nothing on Vercel.

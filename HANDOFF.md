@@ -4,13 +4,13 @@
 Next ticket: **L2.1**, deploy (REQ-NONFUNC-039): Supabase Postgres, `pnpm db:migrate && pnpm seed` against it, Vercel env vars, guest link in incognito. It needs Sim's accounts. If they are not ready, start Phase L3 with **A4** (normalization, `lib/normalize.ts`, no dependencies). Phase L1 and E5 are done.
 
 ## 2. Repository State
-- Branch `main`. Code HEAD `d08a845` (E5), then the records commit holding this file. `origin/main` is at `21765cb`. **Nothing after `21765cb` is pushed** (E4, E5 and their records). Run `git status -sb`.
+- Branch `main`. Code HEAD `39e4d7f` (E5 spec-review fixes), then the records commit holding this file. `origin/main` is at `21765cb`. **Nothing after `21765cb` is pushed** (E4, E5 and their records). Run `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`, `.claude/launch.json` (dev server `shiftready-dev`, port 3000; Sim to decide whether to commit).
 - Local database: `0002` applied; seeded; 8 `unit_warnings` rows; guest profiles from browser tests remain until `pnpm guests:cleanup` after expiry; `access_limits` = kill switch on, budgets 0, 100 guests per hour, 10 per address, 168 session hours; no model prices.
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit` → exit 0 on `d08a845`.
-- [VERIFIED] `pnpm vitest run` → 295/295, 16 files. `tests/db/warning-load.test.ts` → 36/36, twice in a row.
+- [VERIFIED] `pnpm tsc --noEmit` → exit 0 on `39e4d7f`.
+- [VERIFIED] `pnpm vitest run` → 301/301, 16 files. `tests/db/warning-load.test.ts` → 36/36, twice in a row.
 - [VERIFIED] `pnpm build` → passes; routes include `/educator` and `/educator/alerts/[id]`.
 - [VERIFIED] Browser, local dev server, guest educator: `/educator` shows the 4-West deterioration Alert ("about 75%", 4 against mean 0.875, threshold 2.875), fall safety Watch, two None, the 3 North card, the fixed-date label and the F090 sentence. Drill-down shows the eight baseline weeks, SD 0.599, index 1.5 against 1.2, role and action. 3 North, random and malformed ids → 404. No cookie or forged cookie → 307 `/login`. With another `DEMO_AS_OF` both pages show "Early warning data is not available yet."
 - [BLOCKED] Hosted guest login and the live Alert: L2.1, Sim's accounts, D2, D3, D10. Attempt access and the practice-limit message in a browser: A5, B4. Paid model calls: D7-D9. V1: Sim.
@@ -18,9 +18,9 @@ Next ticket: **L2.1**, deploy (REQ-NONFUNC-039): Supabase Postgres, `pnpm db:mig
 ## 4. Modified & Key Files
 - `lib/warning/load.ts`: new `readWarningDetail(sql, session, id)`, types `WarningDetail`, `SignalBEvidence`; `readUnitWarnings` also returns `timezone`; both readers share `currentSnapshots`.
 - `app/(educator)/educator/page.tsx`, `app/(educator)/educator/alerts/[id]/page.tsx`: server pages, `requirePageSession('educator')`, read-only.
-- `components/educator/EducatorDashboard.tsx` (also `WarningNotice`), `AlertDrilldown.tsx`, `labels.ts`.
+- `components/educator/EducatorDashboard.tsx` (also `WarningLabels`, `SuppressedUnit`, `WarningNotice`), `AlertDrilldown.tsx`, `labels.ts`.
 - `tests/db/warning-load.test.ts` (drill-down block), `tests/unit/educator-dashboard.test.ts`.
-- `docs/CHANGELOG.md` (E5 entry), `docs/KNOWN_ISSUES.md` (C06, C09 updated; K11, K12 added).
+- `docs/CHANGELOG.md` (E5 entry), `docs/KNOWN_ISSUES.md` (C06, C09 updated; K11-K13 added).
 
 ## 5. Active Decisions & Constraints
 - **Pages and API only read stored snapshots.** `pnpm seed` is the only place a warning is computed. A missing, altered or incomplete snapshot reads as unavailable.
@@ -34,9 +34,10 @@ Next ticket: **L2.1**, deploy (REQ-NONFUNC-039): Supabase Postgres, `pnpm db:mig
 - Commit format: `CLAUDE.md` §9. Never `git add -A`. New schema changes go in `0003_*.sql`.
 
 ## 6. Risks & Failing Checks
-- No failing checks. Not run: a learner-only cookie and an unaccepted notice on the two E5 pages in a browser (tests and the L1.3 guard only), the suppressed-own-unit page state in a browser, the end-of-module subagent spec review, anything on Vercel.
+- No failing checks. Not run: a learner-only cookie and an unaccepted notice on the two E5 pages in a browser (tests and the L1.3 guard only), the suppressed-own-unit page state in a browser (render test only), anything on Vercel. The end-of-module spec review ran; three findings fixed, one logged (K13).
 - The Nov 14 gate (seeded Alert on `/educator` locally) is met. Next gate: Sun Nov 15, live URL with guest access. Deploy accounts are not confirmed. Freeze is Tue Nov 17.
 - The drill-down lists cues as "Critical cue 1…6" with no names; H4 and H5 both show about 75% (K12).
+- `lib/warning/display.ts` changed in the review: hidden cues carry no pending-review count, and the Alert action reads "run a pre-shift huddle" (no duration).
 - The banner cooldown never acts in the app (K09). "about over 95%" banner wording is possible above 95% (K10).
 - `CLAUDE.md` §3 does not list `lib/db.ts`, `lib/rate-limit.ts`, `lib/page-session.ts`, `lib/warning/api.ts`.
 
