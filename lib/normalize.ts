@@ -10,7 +10,7 @@
  * A caller that needs a position in the original (B3 quote positions, B5
  * highlighting) must map the match back to the original text itself.
  * Choices the SDD does not settle are recorded in docs/CHANGELOG.md
- * (2026-11-14, A4).
+ * (the A4 entries of 2026-11-14 and 2026-11-15; the latest one is current).
  *
  * Number phrases. A cardinal is 0-19, a tens word with an optional 1-9
  * ("eighty four"), or 1-9 "hundred" with an optional "and" and 1-99. Reading
@@ -31,10 +31,17 @@
  * so a second pass can join what the first pass kept apart ("3, point 1" is
  * "3 point 1"; normalizing that again gives "3.1"; likewise "k plus" then
  * "k"). This happens only where removed punctuation sat inside what would
- * otherwise be a decimal or a variant; a second pass changes nothing else,
- * and a third pass never changes anything. Callers must pass the text as the
- * learner or the model wrote it, never a result of this function. The
- * NormalizedText return type makes a second call a type error.
+ * otherwise be a decimal or a variant. The tests find no other case and no
+ * change on a third pass, on every listed case and on generated phrases;
+ * that is evidence, not proof. Callers must pass the text as the learner or
+ * the model wrote it, never a result of this function.
+ *
+ * The NormalizedText return type makes normalize(normalize(x)) a type error.
+ * It is a guard against the direct mistake only. The brand is lost, and the
+ * compiler stays silent, when a result goes through a parameter or variable
+ * typed string, a template literal, or a string method (slice, split and
+ * join, replace, trim), or when the caller writes normalize<string>(x).
+ * Keep results typed NormalizedText, and keep the original text beside them.
  */
 
 declare const normalizedBrand: unique symbol;
@@ -44,14 +51,16 @@ export type NormalizedText = string & { readonly [normalizedBrand]: true };
 /** Negatives that the general "n't" rule would damage, and "cannot" (SDD §7.1). */
 const IRREGULAR_NEGATIVES: Readonly<Record<string, string>> = {
   "can't": 'can not',
+  "ca'nt": 'can not',
   cannot: 'can not',
   "won't": 'will not',
+  "wo'nt": 'will not',
   "shan't": 'shall not',
   shant: 'shall not',
   "ain't": 'is not',
   aint: 'is not',
 };
-const IRREGULAR_NEGATIVE = /\b(?:can't|cannot|won't|shan't|shant|ain't|aint)\b/gi;
+const IRREGULAR_NEGATIVE = /\b(?:can't|ca'nt|cannot|won't|wo'nt|shan't|shant|ain't|aint)\b/gi;
 /** Internal token for removed punctuation. Never in the output; a control character in the input is itself replaced. */
 const BREAK = '\u0001';
 /** Characters by code point, so no invisible character sits in this file. */
@@ -68,9 +77,9 @@ const RAISED_OR_FRACTION = new RegExp(
   `[${chars(0xb2, 0xb3, 0xb9)}${range(0xbc, 0xbe)}${range(0x2070, 0x209f)}${range(0x2150, 0x215f)}]`,
   'g',
 );
-/** Curly and reversed quotes, prime, modifier prime and apostrophes, acute accent, backtick. */
+/** Curly and reversed quotes, prime and reversed prime, modifier prime and apostrophes, acute accent, backtick. */
 const APOSTROPHE_LIKE = new RegExp(
-  `[${chars(0x2018, 0x2019, 0x201b, 0x2032, 0x2b9, 0x2bb, 0x2bc, 0xb4, 0x60)}]`,
+  `[${chars(0x2018, 0x2019, 0x201b, 0x2032, 0x2035, 0x2b9, 0x2bb, 0x2bc, 0x2bd, 0xb4, 0x60)}]`,
   'g',
 );
 
@@ -78,9 +87,9 @@ const APOSTROPHE_LIKE = new RegExp(
  * Allowlist of negatives typed without the apostrophe. Whole words only, and
  * only these 18: the 16 below (dont, doesnt, didnt, isnt, arent, wasnt,
  * werent, hasnt, havent, hadnt, wouldnt, couldnt, shouldnt, mightnt, mustnt,
- * neednt) and shant, aint from the table above. None of the 18 is an English
- * word in its own right. Any other word ending in "nt" is left alone
- * (patient, student, want, went, urgent).
+ * neednt) and shant, aint from the table above. None of the 18 has a second
+ * meaning. Any other word ending in "nt" is left alone (patient, student,
+ * want, went, urgent).
  *
  * "cant" and "wont" are NOT on the list (Sim, Nov 15). Both are ordinary
  * words (jargon or a slope; a habit), so the plain forms are kept as typed
@@ -196,6 +205,13 @@ function mapVariants(tokens: readonly string[]): string[] {
   return out;
 }
 
+/** The named negatives and the apostrophe-free allowlist. The general "n't" rule is separate. */
+function expandPlainNegatives(s: string): string {
+  return s
+    .replace(IRREGULAR_NEGATIVE, (m) => IRREGULAR_NEGATIVES[m.toLowerCase()]!)
+    .replace(NEGATIVE_WITHOUT_APOSTROPHE, '$1 not');
+}
+
 /**
  * Normalize text as it was written. Passing a NormalizedText is a type error:
  * see "NORMALIZE ORIGINAL TEXT, ONCE" at the top of this file.
@@ -214,10 +230,7 @@ export function normalize<T extends string>(text: T & (T extends NormalizedText 
     .normalize('NFKC');
 
   // 1. Contractions first, so every negative keeps its "not" (Readiness U03).
-  s = s
-    .replace(IRREGULAR_NEGATIVE, (m) => IRREGULAR_NEGATIVES[m.toLowerCase()]!)
-    .replace(/n't\b/gi, ' not')
-    .replace(NEGATIVE_WITHOUT_APOSTROPHE, '$1 not');
+  s = expandPlainNegatives(s).replace(/n't\b/gi, ' not');
 
   // 2. Lowercase.
   s = s.toLowerCase();
@@ -229,8 +242,10 @@ export function normalize<T extends string>(text: T & (T extends NormalizedText 
   //    Every other mark becomes a space too, but first leaves a BREAK token so
   //    that steps 5 and 6 never join words across it: "three point one, five
   //    minutes ago" is "3.1 5 minutes ago", not "3.15".
-  s = s
-    .replace(/(\p{L})'(?=\p{L})/gu, '$1')
+  //    Deleting a misplaced apostrophe can leave a negative from the lists
+  //    ("do'nt" is now "dont"), so those are expanded again here; otherwise
+  //    only a second pass would give "do not".
+  s = expandPlainNegatives(s.replace(/(\p{L})'(?=\p{L})/gu, '$1'))
     .replace(/(^|[^\p{L}\p{N}.])\.(?=[0-9])/gu, (_match, before: string) => `${before}0.`)
     .replace(/[^\p{L}\p{N}\p{M}\s]/gu, (ch, offset: number, whole: string) => {
       if (ch === '.' && isAsciiDigit(whole[offset - 1]) && isAsciiDigit(whole[offset + 1])) return '.';

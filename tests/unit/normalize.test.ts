@@ -47,6 +47,15 @@ const CONTRACTIONS: [string, string][] = [
   ["he won't take his meds", 'he will not take his meds'],
   ['he WON´T, he CAN′T', 'he will not he can not'],
   ["he cant and he can't; he wont and he won't", 'he cant and he can not he wont and he will not'],
+  // A misplaced apostrophe expands on the first pass, not only on a second one (second A4 review).
+  ["he do'nt know", 'he do not know'],
+  ["it is'nt back", 'it is not back'],
+  ["I can'not stay", 'i can not stay'],
+  ["he a'int stable", 'he is not stable'],
+  ["I sha'nt", 'i shall not'],
+  ["I ca'nt reach him", 'i can not reach him'],
+  ["he WO'NT eat", 'he will not eat'],
+  ["they have'nt eaten", 'they have not eaten'],
   // Not on the allowlist.
   ['a constant decant', 'a constant decant'],
   ['student', 'student'],
@@ -224,6 +233,11 @@ const BOUNDARIES: [string, string][] = [
   ['3 point one, five', '3.1 5'],
   ['three point one; five', '3.1 5'],
   ['one hundred, and eight', '100 and 8'],
+  ['one hundred and, eight', '100 and 8'],
+  ['3.five', '3 5'],
+  ['3. 5', '3 5'],
+  ['3 .5', '3 0.5'],
+  ['day 3.5th', 'day 3.5th'],
   // No exception beside "point": a mark there stops the decimal like anywhere else.
   ['three, point one', '3 point 1'],
   ['three point. One', '3 point 1'],
@@ -326,7 +340,10 @@ describe('normalize (SDD §7.1)', () => {
   it.each(PUNCTUATION)('punctuation and decimals: %j -> %j', (input, expected) =>
     expect(normalize(input)).toBe(expected));
   it.each(NEGATIVES)('negation is preserved: %j keeps a separate "not"', (word) => {
-    const lookalikes = ['’', '‘', '‛', '′', 'ʹ', 'ʻ', 'ʼ', '´', '`'];
+    const lookalikes = [
+      '’', '‘', '‛', '′', 'ʹ', 'ʻ', 'ʼ', '´', '`',
+      String.fromCodePoint(0x2035), String.fromCodePoint(0x2bd), // reversed prime, modifier reversed comma
+    ];
     for (const form of [word, word.toUpperCase(), ...lookalikes.map((mark) => word.replace("'", mark))]) {
       const tokens = normalize(`he ${form} respond`).split(' ');
       expect(tokens, form).toContain('not');
@@ -487,6 +504,7 @@ describe('normalize (SDD §7.1)', () => {
       'k', 'K', 'plus', 'milliequivalents', 'potassium', "isn't", "CAN'T", 'cannot', "won't", 'dont', 'wont',
       '3', '1', '5', '15', '3.1', '.5', '84/50', ',', '.', ';', '-', '+', '%', '’', "'", ' ', '\n', '⁺',
       'three', 'point', 'cant', 'shant', 'aint',
+      'do', 'is', 'can', 'ca', 'wo', 'sha', 'a', 'not', 'nt', 'n', 't', 'int', "'nt", "n't", "'", "'", 'thr', 'ee',
       '²', '₂', '½', '⁄', '′', '‛', 'ʻ', '\u00AD', '\u200B', '\u0001', '３', '．',
     ];
     const next = seeded(2026);
