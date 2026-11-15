@@ -311,3 +311,24 @@ The failures appear when more queries are in flight than connections, so several
 **Measured (local).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 301 passed, 16 files. `pnpm build`: passed; `/api/health` is dynamic.
 
 **Not run.** A literal incognito window: the checks used the built-in browser pane, which held no cookies for the site before the first sign-in. Vercel's server logs were not read (Sim to check the Logs tab). The workflow's failure path and its after-Dec-15 branch were not triggered. No scheduled run has happened yet. No load test of the 15-connection pool. `max_pipeline: 0` on the transaction pooler. The 503 "not available yet" state and the suppressed-own-unit page on the hosted site.
+
+## 2026-11-14 — A4 normalization: choices the SDD does not settle (Sim)
+
+Commit `b4cc7cc`. REQ-FUNC-022, REQ-FUNC-051. `lib/normalize.ts`, `tests/unit/normalize.test.ts`. Contract: SDD §7.1. Sim approved the plan on Nov 14 with four corrections (irregular negatives named; number-phrase boundaries and multi-digit decimals defined and tested; fixtures tested against expected canonical forms; the B3 offset rule recorded). No threshold, constant, schema, prompt or clinical content changed. Nothing calls `normalize` yet.
+
+**What it does, in order.** Unicode NFKC and typographic apostrophes to `'`; negatives expanded; lowercase; punctuation removed except a decimal point; spaces collapsed; number words to digits; listed variants mapped. One pure function with no imports, so the browser can use it later.
+
+**Decisions (no spec text for any of these)**
+- **Negatives.** SDD §7.1 names `isn't`, `can't`, `cannot` and the general `n't` rule. Added by name, because the general rule would leave a stump: `won't` → `will not`, `shan't` → `shall not`, `ain't` → `is not`. Also expanded when typed without the apostrophe: `cant`, and `dont`, `doesnt`, `didnt`, `isnt`, `arent`, `wasnt`, `werent`, `hasnt`, `havent`, `hadnt`, `wouldnt`, `couldnt`, `shouldnt`, `mustnt`, `neednt`. `wont` is left alone because it is also a word. Every negative keeps a separate `not` token.
+- **Punctuation becomes a space,** not nothing: `84/50` → `84 50`, `72-year-old` → `72 year old`, `18:00` → `18 00`. Apostrophes are deleted (`patient's` → `patients`). A `.` is kept only between two digits; a leading `.5` becomes `0.5`; trailing zeros are left alone.
+- **Number phrases.** A cardinal is 0-19, a tens word with an optional 1-9, or 1-9 "hundred" with an optional "and" and 1-99 (0 to 999). Reading is greedy from the left and stops at the first word that cannot extend the number: "ninety eighty eight" → `90 88`, "one twenty two" → `1 22`, "twenty one hundred" → `21 hundred`. A decimal is a cardinal in words, "point", and a run of digit words zero to nine: "three point one five" → `3.15`. "three point fifteen" → `3 point 15`.
+- **A hyphen joins a number phrase; any other punctuation ends it.** "three point one, five minutes ago" → `3.1 5 minutes ago`, not `3.15`. This is a narrow reading of the SDD order (punctuation is still removed before numbers are converted, but the position of the removed mark stops a join). Found by a failing test during the work.
+- **Changed from the approved plan: typed digits are never joined or rewritten.** The plan said `3 point 1` → `3.1`. With the punctuation rule above, that made a second pass change the result ("three, point one" → `3 point 1` → `3.1`). Only numbers written in words convert, which is what REQ-FUNC-022 names ("spoken forms"). `normalize(normalize(x)) = normalize(x)` now holds on every test case and on 5,000 generated phrases.
+- **Variants are exactly the two SDD examples:** `k plus` → `k`, `milliequivalents` → `meq`. `K+` and `K⁺` reach `k` through the punctuation step.
+- **Not converted (KNOWN_ISSUES C14):** "oh" for zero, digit-by-digit readings, "thousand", fractions, signs, thousands separators. None occurs in the Bed 12 values.
+
+**Constraint on B1, B3, B5 (KNOWN_ISSUES C13).** Normalized text is for matching only. Its character offsets are not offsets into the submitted text, and it is not display text ("no one" → `no 1`). **B3 must map each match back to the original text and compare positions there, not reuse normalized offsets.** B5 shows quotes from the original text.
+
+**Measured (Nov 14).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/normalize.test.ts`: 148 passed. `pnpm vitest run`: 449 passed, 17 files (301 before). `pnpm build`: passed. Fixtures: every Bed 12 cue phrase and allowed number, and the three seeded hand-off texts with their 30 quotes, equal canonical forms written by hand in the test; each quote is still a substring of its text.
+
+**Not run.** No browser check (nothing calls the function). TS-12's "cue met" is tested against the cue groups in the scenario file, not through a live cue matcher, which does not exist in the lean build. The end-of-module subagent spec review (`CLAUDE.md` §7) was not run.
