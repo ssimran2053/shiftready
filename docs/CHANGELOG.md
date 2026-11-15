@@ -332,3 +332,30 @@ Commit `b4cc7cc`. REQ-FUNC-022, REQ-FUNC-051. `lib/normalize.ts`, `tests/unit/no
 **Measured (Nov 14).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/normalize.test.ts`: 148 passed. `pnpm vitest run`: 449 passed, 17 files (301 before). `pnpm build`: passed. Fixtures: every Bed 12 cue phrase and allowed number, and the three seeded hand-off texts with their 30 quotes, equal canonical forms written by hand in the test; each quote is still a substring of its text.
 
 **Not run.** No browser check (nothing calls the function). TS-12's "cue met" is tested against the cue groups in the scenario file, not through a live cue matcher, which does not exist in the lean build. The end-of-module subagent spec review (`CLAUDE.md` §7) was not run.
+
+## 2026-11-14 — A4 follow-up: mixed decimals restored, allowlist documented, spec review (Sim)
+
+Commits `5ce9f29` and `075c581`. REQ-FUNC-022, REQ-FUNC-051. Same two files. Sim's instructions after reading the A4 result. **Where this entry and the A4 entry above disagree, this one is current.** No threshold, constant, schema, prompt or clinical content changed.
+
+**Replaces two points of the entry above**
+- **Typed digits convert again, as first approved.** `3 point 1`, `three point 1`, `3 point one` → `3.1`; `3 point one five` → `3.15`. The fraction is a run of digit words, or one single typed digit; `3 point 15` stays.
+- **`wont` is expanded.** The entry above says it is left alone. See the allowlist below.
+
+**Mixed decimals, punctuation boundaries and idempotence: one exception (Claude's resolution; Sim to confirm).** Sim asked for all three. They contradict each other on one kind of input. For "3, point 1": the boundary gives `3 point 1`; the decimal rule turns `3 point 1` into `3.1`; idempotence says the first result must not change. So one of them has to give way there. Kept: idempotence, typed decimals, and every punctuation boundary except this one. **A mark directly beside the word "point" does not stop a decimal:** "three, point one" → `3.1`. Cost: "hospital day 3. Point 1 on the list" → `hospital day 3.1 on the list` (KNOWN_ISSUES C15). Everywhere else a mark still ends the phrase: "three point one, five minutes ago" → `3.1 5 minutes ago`; "twenty, one" → `20 1`.
+
+**Apostrophe-free allowlist (20 words, whole words only).** `dont`, `doesnt`, `didnt`, `isnt`, `arent`, `wasnt`, `werent`, `hasnt`, `havent`, `hadnt`, `wouldnt`, `couldnt`, `shouldnt`, `mightnt`, `mustnt`, `neednt`, and `cant` → `can not`, `wont` → `will not`, `shant` → `shall not`, `aint` → `is not`. Added in this follow-up: `wont`, `shant`, `aint`, `mightnt`. `cant` and `wont` are also ordinary words; they are expanded in every sense, because in a typed hand-off they are almost always the negatives and a lost `not` is the costlier mistake ("as is his wont" → `as is his will not`, C15). No other word ending in "nt" changes; 32 such words are tested.
+
+**End-of-module subagent spec review (`CLAUDE.md` §7).** Read-only, against SRS F022, F051, F031, SDD §6.3, §7.1, §7.2, `06a` §2.3 and TS-12, Readiness U03 and the guardrails. The reviewer traced the code by hand and ran nothing, so each finding was run through the real function before acting.
+- Clean: step order of §7.1; the §6.3 negation, correction and retraction words all survive; every Bed 12 cue phrase and allowed number; no Node API or import; nothing invented and no forbidden claim.
+- **Fixed, confirmed by running:** (1) an apostrophe typed as `′`, `‛`, `ʻ` or `ʹ` lost the `not` ("can′t" → `can t`); these are now folded. (2) `10²` became `102`; superscripts, subscripts and one-character fractions now get a space first (`10 2`). (3) `5'10` became `510`; an apostrophe is now deleted only between two letters. (4) A soft hyphen split a word (`p atient`); invisible format characters are removed.
+- **Found by the new test, not by the reviewer:** `´` never worked as an apostrophe, because NFKC turns it into a combining accent. Apostrophes are now folded before NFKC.
+- **Not a bug:** the reviewer reported `.5.5` → `0.5 5`; the real output is `0.5.5`.
+- **Passed on to B1 (KNOWN_ISSUES C13):** a plain substring match would find the quote number `3.1` inside `3.15` or `13.1`. SDD §7.2 step 3 requires the numeric token to match exactly; B1 must compare whole tokens for numbers.
+- **Logged, not changed (C14):** a decimal comma (`3,1` → `3 1`), "twelve hundred" → `12 hundred`, `½` → `1 2`, accents are kept (`josé` does not match `jose`). `Object.hasOwn` needs Safari 15.4 or Chrome 93.
+- The file header no longer says idempotence holds "for every x"; it says the tests are evidence, not proof.
+
+**Records.** `HANDOFF.md` rewritten for the state after A4. `PROJECT_STATE.md` and `HANDOFF.md` now give the same next ticket, A3, and the same order for the rest of L3, taken from the Deps column: A3, A5, B1, B2, B3, B4, B5.
+
+**Measured (local, on `075c581`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/normalize.test.ts`: 241 passed (148 on `b4cc7cc`, 224 on `5ce9f29`). `pnpm vitest run`: 542 passed, 17 files. `pnpm build`: passed.
+
+**Not run.** No browser check (nothing calls the function). The review was not repeated after its fixes.

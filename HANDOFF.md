@@ -1,37 +1,38 @@
-# Handoff — Sat Nov 14, 2026 (after L2.1 deploy)
+# Handoff — Sat Nov 14, 2026 (after A4 normalization)
 
 ## 1. Current Objective
-Next ticket: **A4**, normalization (REQ-FUNC-022, 051, `lib/normalize.ts`, no dependencies), the first L3 ticket. L2.1 (REQ-NONFUNC-039, extended to 040) is done as "deployment verified; hosted guest access closed".
+Next ticket: **A3**, scenario list and Bed 12 chart view (REQ-FUNC-011, 012, 014; `app/(learner)/learn/`, `components/chart/`; depends on A2, done; verify is manual). A4 (REQ-FUNC-022, 051) is done.
+
+Order for the rest of L3, from the Deps column in `PROJECT_STATE.md`: A3 → A5 (needs A3, A4) → B1 (needs A4) → B2 (needs B1) → B3 (needs B1) → B4 (needs B2, B3, A5) → B5 (needs B4).
 
 ## 2. Repository State
-- Branch `main`. Code HEAD `1e0fdfa`; records `d15985c` pushed (`origin/main` = `d15985c`), then one handoff commit that is **not pushed**. Run `git status -sb`.
-- No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`, `.claude/launch.json`. Git-ignored and holding secrets: `.env.local`, `.env.hosted` (session pooler, 5432). `.env.hosted.tx` was deleted by Sim.
-- Live: `https://shiftready-mauve.vercel.app`, Vercel region `sfo1`, Supabase `us-west-1`. Vercel env: `DATABASE_URL` (5432), `SESSION_SECRET`, `DEMO_AS_OF=2026-11-19T18:00:00-08:00`, `MODEL_KILL_SWITCH=true`. No `ANTHROPIC_API_KEY`.
+- Branch `main`. `origin/main` = `d15985c`. Local commits after it, **none pushed**: `015d844` (L2.1 handoff), `b4cc7cc` (A4), `752cde5` (A4 records), `5ce9f29` (A4 follow-up), `075c581` (review fixes), then one records commit. Run `git status -sb` and `git log --oneline origin/main..HEAD`.
+- No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored and holding secrets: `.env.local`, `.env.hosted` (session pooler, 5432).
+- Live: `https://shiftready-mauve.vercel.app`, Vercel region `sfo1`, Supabase `us-west-1`. Nothing after `d15985c` is pushed, so the live site does not contain A4. Vercel env: `DATABASE_URL` (5432), `SESSION_SECRET`, `DEMO_AS_OF=2026-11-19T18:00:00-08:00`, `MODEL_KILL_SWITCH=true`. No `ANTHROPIC_API_KEY`.
 - Hosted database: `0001`, `0002` applied; seeded (26 profiles, 8 snapshots); **guest creation 0 and 0, session hours null**, kill switch on, budgets 0, no model prices, 0 guests.
 - Local database: seeded; guest limits open (100, 10, 168 h); kill switch on.
-- GitHub: repository variable `LIVE_URL`; workflow `keep-alive` active.
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 301/301, `pnpm build` passes, on `1e0fdfa`.
-- [VERIFIED] Browser and `curl` on the live URL (deployment of `5fc58d4`), guest access closed: health 200 `no-store`; both buttons "Guest access is not open yet."; protected pages 307; API 401.
-- [VERIFIED] Browser on the live URL, access opened for the check: guest educator saw the 4-West Alert and drill-down; 3 North and bad ids 404; guest learner reached `/learn`.
-- [VERIFIED] Closure, read from the hosted database and the browser: limits 0, 0, null; the two recorded test profiles expired by id, refused (307, 401), then removed by `guests-cleanup.ts` ("Removed 2"); new sign-in refused.
-- [VERIFIED] Throwaway pooler scripts (deleted) on `5fc58d4`: session pooler passes concurrency, rollback and advisory-lock checks; transaction pooler fails (wrong results, stalls).
-- [VERIFIED] `gh workflow run keep-alive.yml` on `1e0fdfa`: run 43680025163 success, HTTP 200 on attempt 1.
+- [VERIFIED] On `075c581`: `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 542/542 (17 files), `pnpm build` passes.
+- [VERIFIED] On `075c581`: `pnpm vitest run tests/unit/normalize.test.ts` 241/241: TS-12, 20 negatives keep `not` with nine apostrophe look-alikes, the 20-word apostrophe-free allowlist, number-phrase boundaries, mixed decimals, Bed 12 cue phrases and the three seeded texts with 30 quotes against hand-written canonical forms, idempotence on generated phrases.
+- [VERIFIED] End-of-module subagent spec review of A4 ran on `5ce9f29`; four confirmed findings fixed in `075c581` (CHANGELOG 2026-11-14, A4 follow-up). It was not repeated after the fixes.
+- [NOT RUN] Nothing calls `normalize` yet, so there is no browser check. TS-12 is tested against the cue groups in the scenario file, not a live cue matcher.
 - [BLOCKED] **Nov 15 public-access gate**: needs D2, D3, D10, then Sim reopens hosted guest access. Paid model calls: D7-D9 and an Anthropic key with a spending cap. V1: Sim.
 
 ## 4. Modified & Key Files
-- `lib/db.ts:13-21`: `prepare: false`, comment on the session pooler requirement.
-- `.env.example`: `DATABASE_URL` note (hosted = session pooler 5432).
-- `.github/workflows/keep-alive.yml`: health ping, ends after 2026-12-15.
-- `docs/CHANGELOG.md` (L2.1 entry), `docs/KNOWN_ISSUES.md` (C02, C07 updated; C10-C12 added).
+- `lib/normalize.ts`: `normalize(text)`; the header comment states the number-phrase and punctuation rules; the allowlist comment sits above `NEGATIVE_WITHOUT_APOSTROPHE`.
+- `tests/unit/normalize.test.ts`: case tables at the top; the block "mixed decimals, punctuation boundaries and idempotence together" is the regression set.
+- `docs/CHANGELOG.md` (two A4 entries), `docs/KNOWN_ISSUES.md` (C13, C14, C15).
 
 ## 5. Active Decisions & Constraints
+- **`normalize` output is for matching only (C13).** Offsets are not offsets into the submitted text. B3 maps each quote match back to the original text and compares positions there. B5 shows quotes from the original text. B1 compares numbers as whole tokens (`3.1` must not match inside `3.15`).
+- **`normalize` is idempotent, and B1 may rely on it.** Typed and spoken decimals both convert ("3 point 1", "three point one" → `3.1`). Punctuation ends a number phrase, except a mark directly beside "point" (C15, awaiting Sim's confirmation).
+- **Not converted (C14):** "3 point 15", "oh" for zero, digit-by-digit readings, "thousand", signs, thousands separators. Variants are only `k plus` → `k` and `milliequivalents` → `meq`; add none without a CHANGELOG entry.
+- **A3:** `/learn` is a placeholder guarded by `requirePageSession` (`lib/page-session.ts`); A3 replaces the body and keeps the guard. No key, hint or cue phrase may reach the browser (`scenario_secrets` stays server-side). The scenario is seeded `approved` but must be labeled "not clinically reviewed" (`scenario_json.reviewStatus`). `components/learner/ScenarioListPreview.tsx` and `ChartPreview.tsx` are unused Figma previews that need real values.
 - **Hosted `DATABASE_URL` stays on port 5432** (C10). Never 6543 with `postgres` 4.1.0.
 - **Reopening hosted guests** (after D2, D3, D10): Sim sets `access_limits` to `guest_session_hours = 168`, `guest_creates_per_addr_per_hour = 10`, `guest_creates_per_hour = 100` in the Supabase SQL editor. Closing: the same columns set to null, 0, 0.
-- **Revoking a guest:** Sim sets `guest_profiles.expires_at` to `now()` for the named `profile_id`s, then `pnpm tsx --env-file=.env.hosted scripts/guests-cleanup.ts`. Identify a test session by the `acceptedAt` its notice call returns, matched to `profiles.notice_accepted_at`; the cookie is not readable from page script.
-- **Hosted scripts:** `pnpm tsx --env-file=.env.hosted scripts/<name>.ts`. Without the flag, scripts fall back to `.env.local` and hit the local database.
-- **Hosted reseed:** `DEMO_AS_OF` on Vercel must equal the seed's value (C07).
+- **Revoking a guest:** Sim sets `guest_profiles.expires_at` to `now()` for the named `profile_id`s, then `pnpm tsx --env-file=.env.hosted scripts/guests-cleanup.ts`.
+- **Hosted scripts:** `pnpm tsx --env-file=.env.hosted scripts/<name>.ts`. Without the flag, scripts hit the local database. A hosted reseed needs the same `DEMO_AS_OF` as Vercel (C07).
 - Reads never compute or write; only `pnpm seed` computes warnings. `GET /api/educator/unit-warnings/:id` stays deferred (C09).
 - **E6:** restore the button label "Review evidence and draft huddle" (K11); guests stay read-only unless Sim approves a sandbox (D11); huddle insert re-reads its warning under lock and stores its `evidenceHash` (C08).
 - **Open: D2, D3, D4, D7-D11.** Draft copy awaiting Sim: E5 labels, notice `typed-1`, limitations page, footer, health response, R02 banner, the "not available yet" message.
@@ -39,14 +40,15 @@ Next ticket: **A4**, normalization (REQ-FUNC-022, 051, `lib/normalize.ts`, no de
 - Commit format: `CLAUDE.md` §9. Never `git add -A`. New schema changes go in `0003_*.sql`. Ask Sim before every push.
 
 ## 6. Risks & Failing Checks
-- No failing checks. Not run: a literal incognito window (the built-in browser pane was used); Vercel server logs; the workflow's failure path and a scheduled run; a load test of the 15-connection session pool.
-- Session pool: 15 connections, up to 5 per server instance.
+- No failing checks.
+- Session pool: 15 connections, up to 5 per server instance. Not load-tested.
 - Supabase free tier pauses without traffic; the keep-alive covers it through Dec 15, 2026 (C12).
-- Freeze Tue Nov 17. Submit Thu Nov 19.
+- Gates: live guest access Sun Nov 15 (blocked); real Claude scoring Mon Nov 16; freeze Tue Nov 17; submit Thu Nov 19.
 
 ## 7. Dead Ends (Do Not Retry)
+- `normalize`: a rule that keeps a punctuation boundary beside "point", joins typed "3 point 1", and is idempotent. The three contradict each other on "3, point 1". Converting only word numbers (commit `b4cc7cc`) was rejected by Sim.
 - Supabase transaction pooler (6543) with `postgres` 4.1.0. `max_pipeline: 0` was ruled out by Sim and not tested.
-- `read -s DATABASE_URL` from the chat box returns empty; use the `.env.hosted` file. A password with symbols breaks the URI; use letters and digits.
+- `read -s DATABASE_URL` from the chat box returns empty; use the `.env.hosted` file. A password with symbols breaks the URI.
 - The project's Bash hook blocks shell commands that look destructive, including heredocs that contain SQL write statements. Edit records with the file tools.
 - `postgres` 4.1.0 has no `sql.array()` (use `in ${sql(list)}`); `bigint` comes back as a string.
 - Concurrency tests need separate connections and overlap confirmed in `pg_locks`; a `max: 1` client serializes.
@@ -56,4 +58,4 @@ Next ticket: **A4**, normalization (REQ-FUNC-022, 051, `lib/normalize.ts`, no de
 - Throwaway `tsx` scripts go in `scripts/` and get deleted. `git push --force*` is blocked. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket A4 in Plan Mode and wait for my approval."
+In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket A3 in Plan Mode and wait for my approval."
