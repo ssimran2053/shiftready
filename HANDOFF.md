@@ -6,7 +6,7 @@ Next ticket: **A3**, scenario list and Bed 12 chart view (REQ-FUNC-011, 012, 014
 Order for the rest of L3, from the Deps column in `PROJECT_STATE.md`: A3 → A5 (needs A3, A4) → B1 (needs A4) → B2 (needs B1) → B3 (needs B1) → B4 (needs B2, B3, A5) → B5 (needs B4).
 
 ## 2. Repository State
-- Branch `main`. `origin/main` = `d15985c`. Local commits after it, **none pushed**: `015d844` (L2.1 handoff), `b4cc7cc` (A4), `752cde5` (A4 records), `5ce9f29` (A4 follow-up), `075c581` (review fixes), `2a228b6` (records), `8219969` (boundaries without exception; `cant`, `wont` kept), `1f5bc79` (second-review fixes), then one records commit. Run `git status -sb` and `git log --oneline origin/main..HEAD`.
+- Branch `main`. `origin/main` = `d15985c`. Local commits after it, **none pushed**: `015d844` (L2.1 handoff), `b4cc7cc` (A4), `752cde5` (A4 records), `5ce9f29` (A4 follow-up), `075c581` (review fixes), `2a228b6` (records), `8219969` (boundaries without exception; `cant`, `wont` kept), `1f5bc79` (second-review fixes), `61e2a2a` (records), then one small handoff correction. Run `git status -sb` and `git log --oneline origin/main..HEAD`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored and holding secrets: `.env.local`, `.env.hosted` (session pooler, 5432).
 - Live: `https://shiftready-mauve.vercel.app`, Vercel region `sfo1`, Supabase `us-west-1`. Nothing after `d15985c` is pushed, so the live site does not contain A4. Vercel env: `DATABASE_URL` (5432), `SESSION_SECRET`, `DEMO_AS_OF=2026-11-19T18:00:00-08:00`, `MODEL_KILL_SWITCH=true`. No `ANTHROPIC_API_KEY`.
 - Hosted database: `0001`, `0002` applied; seeded (26 profiles, 8 snapshots); **guest creation 0 and 0, session hours null**, kill switch on, budgets 0, no model prices, 0 guests.
@@ -21,7 +21,7 @@ Order for the rest of L3, from the Deps column in `PROJECT_STATE.md`: A3 → A5 
 
 ## 4. Modified & Key Files
 - `lib/normalize.ts`: `normalize(text)`; the header comment states the number-phrase and punctuation rules; the allowlist comment sits above `NEGATIVE_WITHOUT_APOSTROPHE`.
-- `tests/unit/normalize.test.ts`: case tables at the top; the block "mixed decimals, punctuation boundaries and idempotence together" is the regression set.
+- `tests/unit/normalize.test.ts`: case tables at the top; the block "mixed decimals, punctuation boundaries and second passes together" is the regression set, and `SECOND_PASS_DIFFERS` lists the accepted second-pass differences.
 - `docs/CHANGELOG.md` (three A4 entries; the one dated 2026-11-15 is current), `docs/KNOWN_ISSUES.md` (C13 to C16).
 
 ## 5. Active Decisions & Constraints
