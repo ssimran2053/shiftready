@@ -4,8 +4,8 @@
 Next ticket: **A4**, normalization (REQ-FUNC-022, 051, `lib/normalize.ts`, no dependencies), the first L3 ticket. L2.1 (REQ-NONFUNC-039, extended to 040) is done as "deployment verified; hosted guest access closed".
 
 ## 2. Repository State
-- Branch `main`. Code HEAD `1e0fdfa`, then a records commit. Run `git status -sb` to see what is pushed.
-- Untracked: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`, `.claude/launch.json`. Git-ignored and holding secrets: `.env.local`, `.env.hosted` (session pooler, 5432), `.env.hosted.tx` (transaction pooler, 6543; delete it, it must not be used).
+- Branch `main`. Code HEAD `1e0fdfa`; records `d15985c` pushed (`origin/main` = `d15985c`), then one handoff commit that is **not pushed**. Run `git status -sb`.
+- No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`, `.claude/launch.json`. Git-ignored and holding secrets: `.env.local`, `.env.hosted` (session pooler, 5432). `.env.hosted.tx` was deleted by Sim.
 - Live: `https://shiftready-mauve.vercel.app`, Vercel region `sfo1`, Supabase `us-west-1`. Vercel env: `DATABASE_URL` (5432), `SESSION_SECRET`, `DEMO_AS_OF=2026-11-19T18:00:00-08:00`, `MODEL_KILL_SWITCH=true`. No `ANTHROPIC_API_KEY`.
 - Hosted database: `0001`, `0002` applied; seeded (26 profiles, 8 snapshots); **guest creation 0 and 0, session hours null**, kill switch on, budgets 0, no model prices, 0 guests.
 - Local database: seeded; guest limits open (100, 10, 168 h); kill switch on.
@@ -13,11 +13,11 @@ Next ticket: **A4**, normalization (REQ-FUNC-022, 051, `lib/normalize.ts`, no de
 
 ## 3. State of Play
 - [VERIFIED] `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 301/301, `pnpm build` passes, on `1e0fdfa`.
-- [VERIFIED] Live, guest access closed: health 200 `no-store`; both buttons "Guest access is not open yet."; protected pages 307; API 401.
-- [VERIFIED] Live, access opened for the check: guest educator saw the 4-West Alert and drill-down; 3 North and bad ids 404; guest learner reached `/learn`.
-- [VERIFIED] Closure: limits read back at 0, 0, null; the two recorded test profiles expired by id, refused (307, 401), then removed; new sign-in refused.
-- [VERIFIED] Session pooler passes concurrency, rollback and advisory-lock checks. Transaction pooler fails (wrong results, stalls).
-- [VERIFIED] Keep-alive manual run 43680025163: success.
+- [VERIFIED] Browser and `curl` on the live URL (deployment of `5fc58d4`), guest access closed: health 200 `no-store`; both buttons "Guest access is not open yet."; protected pages 307; API 401.
+- [VERIFIED] Browser on the live URL, access opened for the check: guest educator saw the 4-West Alert and drill-down; 3 North and bad ids 404; guest learner reached `/learn`.
+- [VERIFIED] Closure, read from the hosted database and the browser: limits 0, 0, null; the two recorded test profiles expired by id, refused (307, 401), then removed by `guests-cleanup.ts` ("Removed 2"); new sign-in refused.
+- [VERIFIED] Throwaway pooler scripts (deleted) on `5fc58d4`: session pooler passes concurrency, rollback and advisory-lock checks; transaction pooler fails (wrong results, stalls).
+- [VERIFIED] `gh workflow run keep-alive.yml` on `1e0fdfa`: run 43680025163 success, HTTP 200 on attempt 1.
 - [BLOCKED] **Nov 15 public-access gate**: needs D2, D3, D10, then Sim reopens hosted guest access. Paid model calls: D7-D9 and an Anthropic key with a spending cap. V1: Sim.
 
 ## 4. Modified & Key Files
