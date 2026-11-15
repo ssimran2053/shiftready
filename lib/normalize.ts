@@ -16,30 +16,54 @@
  * ("eighty four"), or 1-9 "hundred" with an optional "and" and 1-99. Reading
  * is greedy from the left and stops at the first word that does not extend the
  * number, so "ninety eighty eight" is "90 88" and "one twenty two" is "1 22".
- * A decimal is a cardinal in words + "point" + a run of digit words zero to
- * nine ("three point one five" is "3.15"). Anything else after "point" leaves
- * "point" in place. A hyphen joins ("eighty-four"); any other punctuation ends
- * the phrase. Only words are converted: digits already typed are never joined
- * or rewritten ("3 point 1" stays), which is what keeps normalize idempotent.
+ * A decimal is a whole number (a cardinal in words, or an integer already in
+ * digits) + "point" + either a run of digit words zero to nine ("three point
+ * one five" is "3.15") or one single typed digit ("3 point 1" is "3.1").
+ * Anything else after "point" leaves "point" in place ("3 point 15" stays).
+ *
+ * Punctuation. A hyphen joins ("eighty-four"). Any other mark ends a number
+ * phrase: "twenty, one" is "20 1" and "three point one, five" is "3.1 5".
+ * One exception, forced by idempotence: a mark directly beside "point" does
+ * not stop a decimal, so "three, point one" is "3.1". Without it the first
+ * pass would give "3 point 1" and a second pass "3.1"; no rule can keep that
+ * boundary, join typed "3 point 1", and be idempotent all at once.
+ * normalize(normalize(x)) === normalize(x) for every x.
  */
 
-/** Negatives that the general "n't" rule would damage, and "cannot" (SDD §7.1). */
+/**
+ * Negatives that the general "n't" rule would damage, and "cannot" (SDD §7.1).
+ * The four forms without an apostrophe belong to the allowlist below.
+ */
 const IRREGULAR_NEGATIVES: Readonly<Record<string, string>> = {
   "can't": 'can not',
   cannot: 'can not',
   cant: 'can not',
   "won't": 'will not',
+  wont: 'will not',
   "shan't": 'shall not',
+  shant: 'shall not',
   "ain't": 'is not',
+  aint: 'is not',
 };
-const IRREGULAR_NEGATIVE = /\b(?:can't|cannot|cant|won't|shan't|ain't)\b/gi;
+const IRREGULAR_NEGATIVE = /\b(?:can't|cannot|cant|won't|wont|shan't|shant|ain't|aint)\b/gi;
 /** Internal token for removed punctuation. Never in the output; a control character in the input is itself replaced. */
 const BREAK = '\u0001';
 const HYPHENS = '-‐‑';
 
-/** Typed without the apostrophe. "wont" is left alone: it is also a word. */
+/**
+ * Allowlist of negatives typed without the apostrophe. Whole words only, and
+ * only these 20: the 16 below (dont, doesnt, didnt, isnt, arent, wasnt,
+ * werent, hasnt, havent, hadnt, wouldnt, couldnt, shouldnt, mightnt, mustnt,
+ * neednt) and cant, wont, shant, aint from the table above. Any other word
+ * ending in "nt" is left alone (patient, student, want, went, urgent).
+ *
+ * "cant" and "wont" are also English words (a slope or jargon; a habit). They
+ * are expanded anyway: in a typed hand-off they are almost always "can't" and
+ * "won't", and a lost "not" is the costlier mistake. The rare other sense
+ * turns into "can not" / "will not" on both sides of a match alike.
+ */
 const NEGATIVE_WITHOUT_APOSTROPHE =
-  /\b(do|does|did|is|are|was|were|has|have|had|would|could|should|must|need)nt\b/gi;
+  /\b(do|does|did|is|are|was|were|has|have|had|would|could|should|might|must|need)nt\b/gi;
 
 const UNITS: Readonly<Record<string, number>> = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
@@ -87,8 +111,10 @@ function readCardinal(tokens: readonly string[], i: number): Read | null {
   return tail ? { value: base + tail.value, next: tail.next } : { value: base, next: first.next + 1 };
 }
 
-/** Digits after "point": a run of digit words (zero to nine). */
+/** Digits after "point": one single-digit token, or a run of digit words (zero to nine). */
 function readFraction(tokens: readonly string[], i: number): { digits: string; next: number } | null {
+  const first = tokens[i];
+  if (first !== undefined && /^[0-9]$/.test(first)) return { digits: first, next: i + 1 };
   let digits = '';
   let n = i;
   for (let t = tokens[n]; has(UNITS, t) && UNITS[t]! <= 9; t = tokens[n]) {
@@ -98,22 +124,38 @@ function readFraction(tokens: readonly string[], i: number): { digits: string; n
   return digits ? { digits, next: n } : null;
 }
 
+function skipBreaks(tokens: readonly string[], i: number): number {
+  let n = i;
+  while (tokens[n] === BREAK) n += 1;
+  return n;
+}
+
 function convertNumberWords(tokens: readonly string[]): string[] {
   const out: string[] = [];
   let i = 0;
   while (i < tokens.length) {
     const token = tokens[i]!;
-    // Only words are read. A token that is already digits passes through
-    // untouched, so a second pass over the output finds nothing to change.
     const cardinal = readCardinal(tokens, i);
-    if (!cardinal) {
+    let whole: string | null = null;
+    let next = i + 1;
+    if (cardinal) {
+      whole = String(cardinal.value);
+      next = cardinal.next;
+    } else if (/^[0-9]+$/.test(token)) {
+      whole = token;
+    }
+    if (whole === null) {
       out.push(token);
       i += 1;
       continue;
     }
-    const fraction = tokens[cardinal.next] === 'point' ? readFraction(tokens, cardinal.next + 1) : null;
-    out.push(fraction ? `${cardinal.value}.${fraction.digits}` : String(cardinal.value));
-    i = fraction ? fraction.next : cardinal.next;
+    // BREAK tokens directly beside "point" are stepped over (see the header):
+    // every "<integer> point <digit>" is joined here, so none is left for a
+    // second pass to join.
+    const point = skipBreaks(tokens, next);
+    const fraction = tokens[point] === 'point' ? readFraction(tokens, skipBreaks(tokens, point + 1)) : null;
+    out.push(fraction ? `${whole}.${fraction.digits}` : whole);
+    i = fraction ? fraction.next : next;
   }
   return out;
 }

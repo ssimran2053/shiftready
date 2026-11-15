@@ -35,10 +35,28 @@ const CONTRACTIONS: [string, string][] = [
   ['labs werent drawn', 'labs were not drawn'],
   ['I cant reach him', 'i can not reach him'],
   ['Hasnt voided', 'has not voided'],
-  // Not contractions.
-  ['as is his wont', 'as is his wont'],
+  ['he wont take his meds', 'he will not take his meds'],
+  // Ambiguous words on the allowlist are expanded in every sense (documented in normalize.ts).
+  ['as is his wont', 'as is his will not'],
+  ['medical cant', 'medical can not'],
+  // Not on the allowlist.
   ['a constant decant', 'a constant decant'],
   ['student', 'student'],
+];
+
+/** The whole apostrophe-free allowlist: these 20 words and no others. */
+const ALLOWLIST: [string, string][] = [
+  ['dont', 'do not'], ['doesnt', 'does not'], ['didnt', 'did not'], ['isnt', 'is not'], ['arent', 'are not'],
+  ['wasnt', 'was not'], ['werent', 'were not'], ['hasnt', 'has not'], ['havent', 'have not'],
+  ['hadnt', 'had not'], ['wouldnt', 'would not'], ['couldnt', 'could not'], ['shouldnt', 'should not'],
+  ['mightnt', 'might not'], ['mustnt', 'must not'], ['neednt', 'need not'],
+  ['cant', 'can not'], ['wont', 'will not'], ['shant', 'shall not'], ['aint', 'is not'],
+];
+/** Words ending in "nt", or holding an allowlist word inside them, that must not change. */
+const NOT_ON_ALLOWLIST = [
+  'patient', 'student', 'want', 'went', 'urgent', 'absent', 'count', 'present', 'intermittent', 'nt',
+  'decant', 'recant', 'scant', 'cants', 'wonton', 'wonts', 'paint', 'saint', 'faint', 'taint', 'isnts',
+  'dontcare', 'hadnts', 'oughtnt', 'darent', 'maynt', 'ant', 'pint', 'hint', 'font', 'front', 'canton',
 ];
 
 const NEGATIVES = [
@@ -113,16 +131,23 @@ const BOUNDARIES: [string, string][] = [
   ['one 18', '1 18'],
   ['one hundred 8', '100 8'],
   ['20 one', '20 1'],
-  // Decimals join only when both sides are words; the fraction is digit words only.
+  // Mixed decimals: words or typed digits on either side of "point".
+  ['3 point 1', '3.1'],
+  ['three point 1', '3.1'],
+  ['3 point one', '3.1'],
+  ['3 point one five', '3.15'],
+  ['12 point 5', '12.5'],
+  ['one hundred two point 4', '102.4'],
+  // The fraction is a run of digit words, or one single typed digit. Nothing else.
   ['three point fifteen', '3 point 15'],
   ['three point twenty', '3 point 20'],
-  ['3 point 1', '3 point 1'],
-  ['three point 1', '3 point 1'],
-  ['3 point one', '3 point 1'],
-  ['3 point one five', '3 point 1 5'],
   ['3 point 15', '3 point 15'],
   ['three point one 5', '3.1 5'],
+  ['3 point 1 5', '3.1 5'],
+  ['3 point 1 five', '3.1 5'],
   ['3.1 5', '3.1 5'],
+  ['3.1 point 5', '3.1 point 5'],
+  ['3 point 1 point 5', '3.1 point 5'],
   ['three point one hundred', '3.1 hundred'],
   ['three point one twenty', '3.1 20'],
   ['three point one point five', '3.1 point 5'],
@@ -135,8 +160,19 @@ const BOUNDARIES: [string, string][] = [
   ['three point one, five minutes ago', '3.1 5 minutes ago'],
   ['twenty, one', '20 1'],
   ['one hundred, eight', '100 8'],
-  ['three, point one', '3 point 1'],
-  ['three point. One', '3 point 1'],
+  ['twenty, 1', '20 1'],
+  ['3 point 1, 5', '3.1 5'],
+  ['3 point one, five', '3.1 5'],
+  ['three point one; five', '3.1 5'],
+  ['one hundred, and eight', '100 and 8'],
+  // The one exception: a mark directly beside "point" does not stop a decimal.
+  ['three, point one', '3.1'],
+  ['three point. One', '3.1'],
+  ['3, point 1', '3.1'],
+  ['3 point, 1', '3.1'],
+  ['3 , point , 1', '3.1'],
+  ['three (point) one five', '3.15'],
+  ['hospital day 3. Point 1 on the list', 'hospital day 3.1 on the list'],
   ['eighty four/fifty', '84 50'],
   ['K, plus', 'k'],
   ['\u0001three\u0001one', '3 1'],
@@ -236,6 +272,86 @@ describe('normalize (SDD §7.1)', () => {
       expect(tokens.at(-1)).toBe('respond');
     }
   });
+  it.each(ALLOWLIST)('apostrophe-free allowlist: %j -> %j', (word, expected) => {
+    for (const form of [word, word.toUpperCase(), `${word[0]!.toUpperCase()}${word.slice(1)}`]) {
+      expect(normalize(form), form).toBe(expected);
+      expect(normalize(`he ${form} respond.`), form).toBe(`he ${expected} respond`);
+    }
+  });
+  it('the allowlist has exactly 20 distinct words', () =>
+    expect(new Set(ALLOWLIST.map(([word]) => word)).size).toBe(20));
+  it.each(NOT_ON_ALLOWLIST)('not on the allowlist, unchanged: %j', (word) => {
+    expect(normalize(word)).toBe(word);
+    expect(normalize(`the ${word} is here`)).toBe(`the ${word} is here`);
+  });
+
+  // Regression: mixed decimals, punctuation boundaries and idempotence, checked together.
+  describe('mixed decimals, punctuation boundaries and idempotence together', () => {
+    const wholes = ['three', '3'];
+    const firsts = ['one', '1'];
+    const marks = [',', '.', ';', ':', '!', ' - ', ' / ', ' ( '];
+    const twice = (input: string) => {
+      const once = normalize(input);
+      expect(normalize(once), `second pass of ${JSON.stringify(input)}`).toBe(once);
+      return once;
+    };
+
+    it('every mix of words and typed digits gives 3.1, alone and inside a sentence', () => {
+      for (const w of wholes) {
+        for (const f of firsts) {
+          expect(twice(`${w} point ${f}`)).toBe('3.1');
+          expect(twice(`Potassium is ${w} point ${f}, rechecked.`)).toBe('potassium is 3.1 rechecked');
+        }
+      }
+    });
+
+    it('a mark after the decimal still ends it: the next number is never absorbed', () => {
+      for (const w of wholes) {
+        for (const f of firsts) {
+          for (const mark of marks.filter((m) => m.trim() !== '-')) {
+            for (const after of ['five', '5']) {
+              const input = `${w} point ${f}${mark} ${after} minutes ago`;
+              expect(twice(input), input).toBe('3.1 5 minutes ago');
+            }
+          }
+        }
+      }
+    });
+
+    it('a mark between cardinal words still ends the cardinal', () => {
+      for (const mark of marks.filter((m) => m.trim() !== '-')) {
+        expect(twice(`twenty${mark} one point 5`), mark).toBe('20 1.5');
+        expect(twice(`one hundred${mark} eight`), mark).toBe('100 8');
+        expect(twice(`ninety${mark} 3 point one`), mark).toBe('90 3.1');
+      }
+    });
+
+    it('a mark directly beside "point" gives the same result on the first pass as on any later pass', () => {
+      for (const w of wholes) {
+        for (const f of firsts) {
+          for (const mark of marks.filter((m) => m.trim() !== '-')) {
+            expect(twice(`${w}${mark} point ${f}`), `${w}${mark} point ${f}`).toBe('3.1');
+            expect(twice(`${w} point${mark} ${f}`), `${w} point${mark} ${f}`).toBe('3.1');
+          }
+        }
+      }
+    });
+
+    it('no first-pass result still holds a joinable "<integer> point <digit>"', () => {
+      const parts = ['three', '3', 'twenty', '12', 'point', 'point', 'one', '1', 'five', '15', ',', '.', 'and'];
+      let state = 7;
+      const next = (n: number) => {
+        state = (state * 1103515245 + 12345) % 2147483648;
+        return state % n;
+      };
+      for (let i = 0; i < 5000; i += 1) {
+        const input = Array.from({ length: 2 + next(7) }, () => parts[next(parts.length)]!).join(' ');
+        const once = twice(input);
+        expect(once, JSON.stringify(input)).not.toMatch(/(^| )[0-9]+ point [0-9]( |$)/);
+      }
+    });
+  });
+
   it.each(NUMBERS)('number words: %j -> %j', (input, expected) => expect(normalize(input)).toBe(expected));
   it.each(BOUNDARIES)('number-phrase boundary: %j -> %j', (input, expected) =>
     expect(normalize(input)).toBe(expected));
@@ -256,7 +372,8 @@ describe('normalize (SDD §7.1)', () => {
     const vocab = [
       'zero', 'one', 'five', 'nine', 'twelve', 'twenty', 'eighty', 'hundred', 'and', 'point', 'oh', 'over',
       'k', 'K', 'plus', 'milliequivalents', 'potassium', "isn't", "CAN'T", 'cannot', "won't", 'dont', 'wont',
-      '3', '15', '3.1', '.5', '84/50', ',', '.', '-', '+', '%', '’', "'", ' ', '\n', '⁺',
+      '3', '1', '5', '15', '3.1', '.5', '84/50', ',', '.', ';', '-', '+', '%', '’', "'", ' ', '\n', '⁺',
+      'three', 'point', 'cant', 'shant', 'aint',
     ];
     let state = 2026;
     const next = (n: number) => {
