@@ -27,7 +27,8 @@
  * not stop a decimal, so "three, point one" is "3.1". Without it the first
  * pass would give "3 point 1" and a second pass "3.1"; no rule can keep that
  * boundary, join typed "3 point 1", and be idempotent all at once.
- * normalize(normalize(x)) === normalize(x) for every x.
+ * normalize(normalize(x)) === normalize(x) is the intent; the tests check it
+ * on every listed case and on generated phrases, which is evidence, not proof.
  */
 
 /**
@@ -178,7 +179,17 @@ function mapVariants(tokens: readonly string[]): string[] {
 }
 
 export function normalize(text: string): string {
-  let s = text.normalize('NFKC').replace(/[‘’ʼ´`]/g, "'");
+  // 0. Unicode. Invisible format characters go (a soft hyphen must not split a
+  //    word). Superscripts, subscripts and one-character fractions get a space
+  //    in front, so NFKC cannot fuse them into the number beside them ("10²"
+  //    is "10 2", never "102"). Apostrophe look-alikes become "'".
+  let s = text
+    .replace(/[­‌‍⁠﻿]/g, '')
+    .replace(/​/g, ' ')
+    .replace(/[²³¹¼-¾⁰-₟⅐-⅟]/g, ' $&')
+    // Before NFKC, which would turn the acute accent into a combining mark.
+    .replace(/[‘’‛′ʹʻʼ´`]/g, "'")
+    .normalize('NFKC');
 
   // 1. Contractions first, so every negative keeps its "not" (Readiness U03).
   s = s
@@ -189,14 +200,16 @@ export function normalize(text: string): string {
   // 2. Lowercase.
   s = s.toLowerCase();
 
-  // 3. Punctuation. Apostrophes go; a leading ".5" becomes "0.5"; a "." stays
-  //    only between two digits. A hyphen becomes a space ("eighty-four").
+  // 3. Punctuation. An apostrophe between two letters is deleted ("patient's"
+  //    is "patients"); anywhere else it is a mark like any other, so "5'10" is
+  //    "5 10", not "510". A leading ".5" becomes "0.5"; a "." stays only
+  //    between two digits. A hyphen becomes a space ("eighty-four").
   //    Every other mark becomes a space too, but first leaves a BREAK token so
   //    that step 5 never joins number words across it: "three point one, five
   //    minutes ago" is "3.1 5 minutes ago", not "3.15".
   s = s
-    .replace(/'/g, '')
-    .replace(/(^|[^\p{L}\p{N}.])\.(?=[0-9])/gu, '$10.')
+    .replace(/(\p{L})'(?=\p{L})/gu, '$1')
+    .replace(/(^|[^\p{L}\p{N}.])\.(?=[0-9])/gu, (_match, before: string) => `${before}0.`)
     .replace(/[^\p{L}\p{N}\p{M}\s]/gu, (ch, offset: number, whole: string) => {
       if (ch === '.' && isAsciiDigit(whole[offset - 1]) && isAsciiDigit(whole[offset + 1])) return '.';
       return HYPHENS.includes(ch) ? ' ' : ` ${BREAK} `;

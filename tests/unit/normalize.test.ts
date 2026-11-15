@@ -78,6 +78,25 @@ const PUNCTUATION: [string, string][] = [
   ['last given at 18:00', 'last given at 18 00'],
   ['  Bed\t12,\n\nhigh   fall risk!  ', 'bed 12 high fall risk'],
   ['Potassium... 3.1?', 'potassium 3.1'],
+  // From the A4 spec review: nothing may fuse two numbers or split a word.
+  ["5'10", '5 10'],
+  ['5′10', '5 10'],
+  ["the patients' charts", 'the patients charts'],
+  ["I'm sure", 'im sure'],
+  ['10²', '10 2'],
+  ['x²', 'x 2'],
+  ['SpO₂ 94%', 'spo 2 94'],
+  ['1½', '1 1 2'],
+  ['p­atient', 'patient'],
+  ['blood​pressure', 'blood pressure'],
+  ['﻿Bed 12', 'bed 12'],
+  ['３．１', '3.1'],
+  ['José', 'josé'],
+  ['.5.5', '0.5.5'],
+  // Documented as not handled (KNOWN_ISSUES C14).
+  ['3,1', '3 1'],
+  ['1,000', '1 000'],
+  ['twelve hundred', '12 hundred'],
 ];
 
 const NUMBERS: [string, string][] = [
@@ -265,7 +284,8 @@ describe('normalize (SDD §7.1)', () => {
   it.each(PUNCTUATION)('punctuation and decimals: %j -> %j', (input, expected) =>
     expect(normalize(input)).toBe(expected));
   it.each(NEGATIVES)('negation is preserved: %j keeps a separate "not"', (word) => {
-    for (const form of [word, word.toUpperCase(), word.replace("'", '’')]) {
+    const lookalikes = ['’', '‘', '‛', '′', 'ʹ', 'ʻ', 'ʼ', '´', '`'];
+    for (const form of [word, word.toUpperCase(), ...lookalikes.map((mark) => word.replace("'", mark))]) {
       const tokens = normalize(`he ${form} respond`).split(' ');
       expect(tokens, form).toContain('not');
       expect(tokens.every((t) => /^[a-z]{2,}$/.test(t)), `${form} -> ${tokens.join(' ')}`).toBe(true);
@@ -374,6 +394,7 @@ describe('normalize (SDD §7.1)', () => {
       'k', 'K', 'plus', 'milliequivalents', 'potassium', "isn't", "CAN'T", 'cannot', "won't", 'dont', 'wont',
       '3', '1', '5', '15', '3.1', '.5', '84/50', ',', '.', ';', '-', '+', '%', '’', "'", ' ', '\n', '⁺',
       'three', 'point', 'cant', 'shant', 'aint',
+      '²', '₂', '½', '⁄', '′', '‛', 'ʻ', '­', '​', '\u0001', '３', '．',
     ];
     let state = 2026;
     const next = (n: number) => {
