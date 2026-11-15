@@ -45,14 +45,17 @@ None of these affects the seeded demo or a published back-test number. Each list
 
 | ID | Constraint | Applies to |
 |---|---|---|
-| C02 | A new database starts closed (`access_limits`, migration `0002`). D1, D5, D6 are approved and applied locally only; the hosted database needs the same `update` at L2.1, after Sim has seen the browser results. Paid calls need D7-D9. Cleanup (D2, D3) and the retention notice (D10) must be final before public access. | Sim; L2.1, B4 |
+| C02 | **Hosted guest access is closed** (`access_limits`: guest creation 0 and 0, session hours null; read back Nov 14 after the L2.1 check). D1, D5, D6 were applied to the hosted database only for that check and removed again. Reopening for judges needs cleanup (D2, D3) and the retention notice (D10) to be final; then Sim applies the approved values again. Paid calls need D7-D9. The local database stays open. | Sim; before the Nov 19 submission |
 | C06 | `/learn` is a placeholder page ("not built yet") until A3 replaces it; `/educator` was replaced by E5. Private attempt access and the hourly practice-limit message have not been seen in a browser. | Tickets A3, A5, B4 |
 | C03 | Every provider call must go through `runModelAction` (`lib/audit.ts`). B4 must measure billed input tokens for the exact request and prove its bounds cover everything billed before prices are set. | Ticket B4 |
 | C04 | Routes that change shared unit data (huddle edit, approve, publish; educator reviews) are closed to guests unless they isolate rows per guest (D11). | Tickets E6, B6 |
 | C01 | Closed by E4 (`232145c`). The loader reads only attempts at or before `asOf`, and only seeded attempts on demo units. The feed heartbeat is not clamped: a heartbeat after `asOf` counts as a missing feed, and the seed writes it as `DEMO_AS_OF`. | Done |
-| C07 | The `DEMO_AS_OF` set on Vercel must equal the value `pnpm seed` ran with. If they differ, the warning API answers 503 "Early warning data is not available yet." | L2.1 |
+| C07 | The `DEMO_AS_OF` set on Vercel must equal the value `pnpm seed` ran with. If they differ, the warning API answers 503 "Early warning data is not available yet." Both are `2026-11-19T18:00:00-08:00` since L2.1; a hosted reseed with another value needs the Vercel variable changed and a redeploy. | Any hosted reseed |
 | C08 | A huddle insert must re-read its warning under lock in its own transaction and store the `evidenceHash` it was generated from. | Ticket E6 |
 | C09 | `GET /api/educator/unit-warnings/:id` (SDD §5.1) is still deferred, not built: the drill-down is a server page that calls `readWarningDetail` (E5, `531f4ca`, `d08a845`). Build the route only when a client or integration needs it, with the same educator, notice and unit checks. The 3 North HTML test E5 owed is done. | A later ticket, if needed |
+| C10 | The hosted `DATABASE_URL` must be the Supabase session pooler (port 5432). Through the transaction pooler (port 6543) `postgres` 4.1.0 stalled or returned another query's result when queries queued on one connection (measured Nov 14, CHANGELOG L2.1). The session pool holds 15 connections and `lib/db.ts` opens up to 5 per server instance; not load-tested. | Any change to the database client, its version, or the hosting plan |
+| C11 | REQ-NONFUNC-039 (hard spending caps on all API accounts) is not yet exercised: no Anthropic key is configured on Vercel. Set the cap when the key is created, before `ANTHROPIC_API_KEY` is added. | Ticket B4, D7-D9 |
+| C12 | The keep-alive workflow stops sending requests after 2026-12-15 and then only prints a notice. Its failure path has not been triggered, and no scheduled run has been observed yet. Disable or delete it after that date. | Sim; Dec 15, 2026 |
 
 ## Reviewed and not an issue
 

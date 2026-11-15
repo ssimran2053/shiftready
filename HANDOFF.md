@@ -1,56 +1,59 @@
-# Handoff — Fri Nov 13, 2026 (after E5 and its spec review)
+# Handoff — Sat Nov 14, 2026 (after L2.1 deploy)
 
 ## 1. Current Objective
-Next ticket: **L2.1**, deploy (REQ-NONFUNC-039): Supabase Postgres, `pnpm db:migrate && pnpm seed` against it, Vercel env vars, guest link in incognito. Needs Sim's accounts. If they are not ready, start **A4** (normalization, REQ-FUNC-022, 051, `lib/normalize.ts`, no dependencies). E5 (REQ-FUNC-084, 085, 086, 090) is done.
+Next ticket: **A4**, normalization (REQ-FUNC-022, 051, `lib/normalize.ts`, no dependencies), the first L3 ticket. L2.1 (REQ-NONFUNC-039, extended to 040) is done as "deployment verified; hosted guest access closed".
 
 ## 2. Repository State
-- Branch `main`. Code HEAD `39e4d7f`, then records commits. `origin/main` is at `21765cb`: **nothing after it is pushed** (E4, E5, records). Run `git status -sb`.
-- No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`, `.claude/launch.json` (dev server `shiftready-dev`, port 3000).
-- Local database: `0002` applied, seeded, 8 `unit_warnings` rows; guest limits open (100 per hour, 10 per address, 168 h); kill switch on, budgets 0, no model prices.
+- Branch `main`. Code HEAD `1e0fdfa`, then a records commit. Run `git status -sb` to see what is pushed.
+- Untracked: `.DS_Store` files, `.idea/`, `.claude/settings.local.json`, `.claude/launch.json`. Git-ignored and holding secrets: `.env.local`, `.env.hosted` (session pooler, 5432), `.env.hosted.tx` (transaction pooler, 6543; delete it, it must not be used).
+- Live: `https://shiftready-mauve.vercel.app`, Vercel region `sfo1`, Supabase `us-west-1`. Vercel env: `DATABASE_URL` (5432), `SESSION_SECRET`, `DEMO_AS_OF=2026-11-19T18:00:00-08:00`, `MODEL_KILL_SWITCH=true`. No `ANTHROPIC_API_KEY`.
+- Hosted database: `0001`, `0002` applied; seeded (26 profiles, 8 snapshots); **guest creation 0 and 0, session hours null**, kill switch on, budgets 0, no model prices, 0 guests.
+- Local database: seeded; guest limits open (100, 10, 168 h); kill switch on.
+- GitHub: repository variable `LIVE_URL`; workflow `keep-alive` active.
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit` → exit 0 on `39e4d7f`.
-- [VERIFIED] `pnpm vitest run` → 301/301, 16 files, on `39e4d7f`. `tests/db/warning-load.test.ts` → 36/36.
-- [VERIFIED] `pnpm build` → passes on `39e4d7f`; routes include `/educator`, `/educator/alerts/[id]`.
-- [VERIFIED] Browser, local dev server, guest educator, on `39e4d7f`: `/educator` shows the 4-West deterioration Alert ("about 75%", 4 against mean 0.875), fall safety Watch, two None, the 3 North card, date label, F090 sentence; drill-down shows the stored evidence and "run a pre-shift huddle".
-- [VERIFIED] Browser on `d08a845`: 3 North, random and malformed ids → 404; no or forged cookie → 307 `/login`; another `DEMO_AS_OF` → "Early warning data is not available yet." on both pages.
-- [VERIFIED] Subagent spec review of E5: three findings fixed in `39e4d7f`, one logged (K13).
-- [BLOCKED] Hosted guest login and live Alert: L2.1, Sim's accounts, D2, D3, D10. Attempt access and practice-limit message in a browser: A5, B4. Paid model calls: D7-D9. V1: Sim.
+- [VERIFIED] `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 301/301, `pnpm build` passes, on `1e0fdfa`.
+- [VERIFIED] Live, guest access closed: health 200 `no-store`; both buttons "Guest access is not open yet."; protected pages 307; API 401.
+- [VERIFIED] Live, access opened for the check: guest educator saw the 4-West Alert and drill-down; 3 North and bad ids 404; guest learner reached `/learn`.
+- [VERIFIED] Closure: limits read back at 0, 0, null; the two recorded test profiles expired by id, refused (307, 401), then removed; new sign-in refused.
+- [VERIFIED] Session pooler passes concurrency, rollback and advisory-lock checks. Transaction pooler fails (wrong results, stalls).
+- [VERIFIED] Keep-alive manual run 43680025163: success.
+- [BLOCKED] **Nov 15 public-access gate**: needs D2, D3, D10, then Sim reopens hosted guest access. Paid model calls: D7-D9 and an Anthropic key with a spending cap. V1: Sim.
 
 ## 4. Modified & Key Files
-- `lib/warning/load.ts:435-470` `currentSnapshots` (shared by both readers); `:561-620` `readWarningDetail`; types `WarningDetail`, `SignalBEvidence` above it.
-- `lib/warning/display.ts:33-44, 86-116`: hidden cue is id and note only; Alert action text without a duration.
-- `app/(educator)/educator/page.tsx`, `alerts/[id]/page.tsx`: server pages, `requirePageSession('educator')`, read-only.
-- `components/educator/EducatorDashboard.tsx:27` dashboard, `:154` `WarningLabels`, `:187` `SuppressedUnit`, `:207` `WarningNotice`; `AlertDrilldown.tsx:30`; `labels.ts`.
-- `tests/unit/educator-dashboard.test.ts`, `tests/db/warning-load.test.ts` ("drill-down read by id").
-- `docs/CHANGELOG.md` (two E5 entries), `docs/KNOWN_ISSUES.md` (C06, C09 updated; K11-K13 added).
+- `lib/db.ts:13-21`: `prepare: false`, comment on the session pooler requirement.
+- `.env.example`: `DATABASE_URL` note (hosted = session pooler 5432).
+- `.github/workflows/keep-alive.yml`: health ping, ends after 2026-12-15.
+- `docs/CHANGELOG.md` (L2.1 entry), `docs/KNOWN_ISSUES.md` (C02, C07 updated; C10-C12 added).
 
 ## 5. Active Decisions & Constraints
-- **Reads never compute or write.** Only `pnpm seed` computes warnings. A missing, altered or incomplete snapshot reads as unavailable.
-- **Drill-down:** unknown, malformed and other-unit ids give the same `not_found`. A suppressed unit returns `evidence: null`. Stored constants are shown, never `constants.ts`.
-- **`GET /api/educator/unit-warnings/:id` stays deferred** (C09).
-- **E6:** restore the button label "Review evidence and draft huddle" (K11); guests stay read-only unless Sim approves a sandbox (D11); the huddle insert re-reads its warning under lock and stores its `evidenceHash` (C08); a reseed refuses to change evidence a huddle points at (K07).
-- **L2.1:** `DEMO_AS_OF` on Vercel must equal the seed's value (C07). The hosted database starts closed; apply D1, D5, D6 only after Sim has seen the browser results. Use a `SESSION_SECRET` Figma Make never held.
-- **Open: D2, D3, D4, D7-D11.** Draft copy awaiting Sim: E5 labels (CHANGELOG E5 entry), notice `typed-1`, limitations page, footer, health response, R02 banner, the "not available yet" message.
+- **Hosted `DATABASE_URL` stays on port 5432** (C10). Never 6543 with `postgres` 4.1.0.
+- **Reopening hosted guests** (after D2, D3, D10): Sim sets `access_limits` to `guest_session_hours = 168`, `guest_creates_per_addr_per_hour = 10`, `guest_creates_per_hour = 100` in the Supabase SQL editor. Closing: the same columns set to null, 0, 0.
+- **Revoking a guest:** Sim sets `guest_profiles.expires_at` to `now()` for the named `profile_id`s, then `pnpm tsx --env-file=.env.hosted scripts/guests-cleanup.ts`. Identify a test session by the `acceptedAt` its notice call returns, matched to `profiles.notice_accepted_at`; the cookie is not readable from page script.
+- **Hosted scripts:** `pnpm tsx --env-file=.env.hosted scripts/<name>.ts`. Without the flag, scripts fall back to `.env.local` and hit the local database.
+- **Hosted reseed:** `DEMO_AS_OF` on Vercel must equal the seed's value (C07).
+- Reads never compute or write; only `pnpm seed` computes warnings. `GET /api/educator/unit-warnings/:id` stays deferred (C09).
+- **E6:** restore the button label "Review evidence and draft huddle" (K11); guests stay read-only unless Sim approves a sandbox (D11); huddle insert re-reads its warning under lock and stores its `evidenceHash` (C08).
+- **Open: D2, D3, D4, D7-D11.** Draft copy awaiting Sim: E5 labels, notice `typed-1`, limitations page, footer, health response, R02 banner, the "not available yet" message.
 - Every route uses `withApi`; every server page uses `requirePageSession`; model calls only through `runModelAction`.
-- Commit format: `CLAUDE.md` §9. Never `git add -A`. New schema changes go in `0003_*.sql`.
+- Commit format: `CLAUDE.md` §9. Never `git add -A`. New schema changes go in `0003_*.sql`. Ask Sim before every push.
 
 ## 6. Risks & Failing Checks
-- No failing checks. Not run: a learner-only cookie and an unaccepted notice on the E5 pages in a browser; the suppressed-own-unit page in a browser (render test only); anything on Vercel.
-- Nov 14 gate (Alert on `/educator` locally) is met. Next gate: Sun Nov 15, live URL with guest access; deploy accounts not confirmed. Freeze Tue Nov 17.
-- Drill-down lists cues as "Critical cue 1…6" without names; H4 and H5 both show about 75% (K12).
-- Display reads current rounding and pairing constants (K13). Banner cooldown never acts (K09). "about over 95%" possible above 95% (K10).
-- Role reads "Unit nurse educator"; REQ-FUNC-086 says "unit educator" (left as is).
+- No failing checks. Not run: a literal incognito window (the built-in browser pane was used); Vercel server logs; the workflow's failure path and a scheduled run; a load test of the 15-connection session pool.
+- Session pool: 15 connections, up to 5 per server instance.
+- Supabase free tier pauses without traffic; the keep-alive covers it through Dec 15, 2026 (C12).
+- Freeze Tue Nov 17. Submit Thu Nov 19.
 
 ## 7. Dead Ends (Do Not Retry)
+- Supabase transaction pooler (6543) with `postgres` 4.1.0. `max_pipeline: 0` was ruled out by Sim and not tested.
+- `read -s DATABASE_URL` from the chat box returns empty; use the `.env.hosted` file. A password with symbols breaks the URI; use letters and digits.
+- The project's Bash hook blocks shell commands that look destructive, including heredocs that contain SQL write statements. Edit records with the file tools.
 - `postgres` 4.1.0 has no `sql.array()` (use `in ${sql(list)}`); `bigint` comes back as a string.
 - Concurrency tests need separate connections and overlap confirmed in `pg_locks`; a `max: 1` client serializes.
-- Only `select … for update` on the referenced row blocks a foreign-key insert.
 - `load.ts` must not import `lib/api.ts` (the seed loads it). Route files export only `withApi(...)` methods.
-- `.env.local` can't be read. For another env value, add a temporary `launch.json` entry (`/usr/bin/env VAR=… pnpm dev`), stop the normal server first, remove it after.
-- Vitest includes only `tests/**/*.test.ts`: render with `createElement` and `renderToStaticMarkup`. Strip `<svg>` before asserting "no digits".
-- After `git mv`, `git add` of an old path aborts the whole add, and the next commit holds only what was staged.
+- `.env.local` and `.env.hosted*` are not to be read. To check a target, print host and port only.
+- Vitest includes only `tests/**/*.test.ts`: render with `createElement` and `renderToStaticMarkup`.
 - Throwaway `tsx` scripts go in `scripts/` and get deleted. `git push --force*` is blocked. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket L2.1 in Plan Mode and wait for my approval."
+In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket A4 in Plan Mode and wait for my approval."

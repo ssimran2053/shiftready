@@ -258,3 +258,56 @@ Commit `39e4d7f`. The end-of-module subagent review (`CLAUDE.md` §7) ran agains
 **Measured (local Postgres, Nov 13).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 301 passed, 16 files (295 before; 6 added in `tests/unit/educator-dashboard.test.ts`). `tests/db/warning-load.test.ts`: 36 passed. `pnpm build`: passed. Browser, local dev server: the dashboard still shows the Alert and both labels; the dashboard and drill-down show the new recommendation text and "2-minute" appears nowhere; no console errors.
 
 **Not run.** The suppressed-own-unit page in a browser (render test only). Nothing on Vercel.
+
+## 2026-11-14 — L2.1 deploy: live on Vercel, verified, hosted guest access closed again (Sim)
+
+Commits `5fc58d4` and `1e0fdfa`. REQ-NONFUNC-039 (ticket), extended by Sim to REQ-NONFUNC-040. Sim's decisions from the L2.1 planning review on Nov 13-14. No threshold, constant, warning rule, schema or clinical content changed.
+
+**Two separate results. Keep them apart.**
+- **Deployment verified.** The app runs at `https://shiftready-mauve.vercel.app` against a hosted Supabase Postgres, and a guest educator saw the seeded 4-West Alert there.
+- **Public-access gate (Sun Nov 15) is still blocked.** Hosted guest creation was opened only for the check and closed again. A visitor now sees "Guest access is not open yet." D2, D3 and D10 must be settled before it is reopened for judges. One temporary successful check does not meet the gate.
+
+**Decisions**
+- **File boundary extended** to `lib/db.ts` (`prepare: false`), `.env.example`, `.gitignore` (`.env.hosted*`) and `.github/workflows/keep-alive.yml`.
+- **The hosted app uses Supabase's session pooler (port 5432), not the transaction pooler.** This reverses Sim's first choice (transaction pooler, port 6543) after measurement; see the finding below. `prepare: false` stays in `lib/db.ts`; it passed the same checks on the session pooler. `max_pipeline: 0` was ruled out by Sim as a workaround and was not tested.
+- **No `ANTHROPIC_API_KEY` on Vercel.** Nothing reads it before B4. `MODEL_KILL_SWITCH=true` is set, the database kill switch is on, both budgets are 0 and `model_prices` is empty. REQ-NONFUNC-039 (hard spending caps on all API accounts) is therefore **not yet exercised**: no Anthropic key exists for this deployment. The cap is set when the key is created (B4, D7-D9).
+- **Secrets.** Sim entered every connection string and the new `SESSION_SECRET` (generated for Vercel, not the local one). The hosted connection strings sit in two git-ignored local files, `.env.hosted` (5432) and `.env.hosted.tx` (6543), used as `pnpm tsx --env-file=.env.hosted scripts/<name>.ts`.
+- **Incident: the first database password was typed on a command line** and shown in the terminal during setup. Sim reset it before the hosted database was migrated. The old password never worked in a URI (unencoded symbols).
+
+**Finding (measured Nov 14): the transaction pooler is unsafe with `postgres` 4.1.0.** Throwaway read-only scripts (deleted, not committed) ran the same query patterns through both poolers, all with `prepare: false`:
+
+| Pattern | Transaction pooler 6543 (3 runs) | Session pooler 5432 |
+|---|---|---|
+| 5 or 6 queries at once on 5 connections | pass | pass |
+| 20 queries at once on 5 connections | wrong result every run (for example a query for 12 received 18); 2 to 8 of 20 returned | pass |
+| 2 queries at once on 1 connection | stalled every run | pass |
+| 20 unparameterized queries at once on 5 connections | stalled once, wrong result twice | pass |
+| 20 queries at once on 20 connections | pass | pass |
+| 20 transactions at once on 5 connections | pass | pass |
+| 20 queries one after another | pass | pass |
+
+The failures appear when more queries are in flight than connections, so several go down one connection back to back. The cause inside the pooler or the client was not investigated. On the session pooler the full check also passed: transaction rollback (marker row gone), and `pg_advisory_xact_lock` blocking a second transaction (waiter seen in `pg_locks`, nothing left held).
+
+**Hosting facts (read, not assumed).** Vercel function region `sfo1` (from the `x-vercel-id` header on every dynamic route). Supabase region `us-west-1`, PostgreSQL 17.11, `max_connections` 60, compute Nano, pooler pool size 15, max client connections 200. On the session pooler each open client connection holds one of the 15; `lib/db.ts` opens up to 5 per server instance, so three fully busy instances use all 15. Accepted for the judging load; not load-tested.
+
+**Hosted database.** `pnpm db:migrate`: `Applied: 0001_lean_schema.sql, 0002_guest_access.sql`. `pnpm seed` with `DEMO_AS_OF=2026-11-19T18:00:00-08:00`: 2 units, 26 profiles, 20 chart lines, 11 key items, 12 seeded attempts, 25 + 17 incident reports, 8 snapshots (4-West deterioration Alert, fall safety Watch, others None). Vercel holds the same `DEMO_AS_OF` (C07). Earlier attempts that printed "No pending migrations." had run against the local database because `DATABASE_URL` was not set in that shell; the local database was reseeded with identical values and nothing else changed.
+
+**Closed-state checks on the live URL (before opening).** `/api/health`: 200, `{"status":"ok"}`, `cache-control: no-store`, dynamic route. Both guest buttons: "Guest access is not open yet." (first time seen in a browser). `/educator`, `/learn`, `/educator/alerts/abc` without a cookie: 307 to `/login`. Warning API without a cookie: 401. `/limitations` and the footer render. Hosted `access_limits` read back: kill switch on, budgets 0, guest creation 0 and 0, session hours null; 0 guests.
+
+**Open, verify, close (Nov 14, about 21:08-21:11 Pacific; one sitting).** The close statement was prepared in a second SQL editor tab before access was opened. Column names were read from the hosted `information_schema` first.
+- Opened by Sim: `guest_session_hours = 168`, `guest_creates_per_addr_per_hour = 10`, `guest_creates_per_hour = 100` (D1, D5, D6). Kill switch and budgets untouched.
+- Guest educator: notice, then `/educator` with the deterioration Alert ("about 75%", 4 against mean 0.875, threshold 2.875), fall safety Watch (3 against 0.375, threshold 2.375), hand-off and medication None, the 3 North card (name and note only), the fixed-date label and the F090 sentence. Drill-down: 12 active learners, two cues at about 75% with index 1.5, baseline weeks 1, 0, 1, 2, 1, 1, 0, 1, mean 0.875, SD 0.599, threshold above 2.875, "Huddle drafting is not available yet.", no form or button. A 3 North warning id, a random id and a malformed id: 404, nothing about 3 North in the body. Warning API without a unit id: 400. No horizontal scroll at 375 px.
+- Guest learner: notice, then `/learn`; the educator session kept working beside it.
+- Guest rows: each on 4-West, synthetic, expiring exactly 7 days after creation, with a 64-character address hash (first real test of `x-vercel-forwarded-for`; both rows share one hash).
+- **Test sessions tied to profile ids by the session, not by creation time.** The cookies are not readable from page script, so the planned cookie decode was not possible. Instead each session's `acceptedAt` from `POST /api/notice/accept` was matched to `profiles.notice_accepted_at`: educator 05:08:59.280Z to `cdee8718-7c65-4298-b898-b5cd16d4d556`, learner 05:09:41.209Z to `ebd4af26-08f0-43f9-bc3d-12116de9d5d1` (UTC, Nov 15). Each matched exactly one guest row of the right role, and the table held exactly these two guests.
+- Closed by Sim: `guest_creates_per_hour = 0`, `guest_creates_per_addr_per_hour = 0`, `guest_session_hours = null`. Read back afterwards: those values, kill switch on, budgets 0.
+- Revoked by Sim, by id only: the two recorded rows in `guest_profiles` had `expires_at` set to `now()`. There is no dedicated revoke function; this is the Nov 13 local method scoped to recorded ids.
+- Verified with the browser still holding both cookies: `/educator`, `/learn`, the drill-down and both notice pages redirect to `/login`; `POST /api/notice/accept` for either role and the warning API answer 401.
+- `guests:cleanup` against the hosted database: "Removed 2 expired guest profile(s)." Afterwards: 0 guests, 26 profiles, neither test id in `profiles` or `guest_profiles`, 12 seeded attempts, 8 snapshots, 0 `audit_log` rows.
+- A new sign-in after closing: "Guest access is not open yet."
+
+**Keep-alive (REQ-NONFUNC-040).** `.github/workflows/keep-alive.yml` calls `$LIVE_URL/api/health` (repository variable `LIVE_URL`, set to the production origin). Cron `17 9 */2 * *`: cron cannot say "every 48 hours", so gaps are 48 hours, or 24 across a month boundary. It sends nothing after 2026-12-15, has a manual trigger, a 20-second request timeout, 3 tries, and fails unless the answer is 200 with `{"status":"ok"}`. It creates no guest and calls no model. Scheduled runs need the file on the default branch (it is, since `5fc58d4`). Manual run 43680025163 on `1e0fdfa`: success, "Health check passed on attempt 1 (HTTP 200)." A failed run shows in the Actions tab; whether it also emails Sim depends on GitHub notification settings. The health route needed no change.
+
+**Measured (local).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 301 passed, 16 files. `pnpm build`: passed; `/api/health` is dynamic.
+
+**Not run.** A literal incognito window: the checks used the built-in browser pane, which held no cookies for the site before the first sign-in. Vercel's server logs were not read (Sim to check the Logs tab). The workflow's failure path and its after-Dec-15 branch were not triggered. No scheduled run has happened yet. No load test of the 15-connection pool. `max_pipeline: 0` on the transaction pooler. The 503 "not available yet" state and the suppressed-own-unit page on the hosted site.
