@@ -13,9 +13,10 @@ export function db(): Sql {
   if (!client) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set. Add it to .env.local (see .env.example).');
-    // prepare: false (ticket L2.1): the hosted app connects through Supabase's transaction pooler,
-    // which hands each transaction to a different backend, so named prepared statements can't be
-    // reused. Every lock in this codebase is transaction-level, so pooling per transaction is safe.
+    // Ticket L2.1. The hosted app must use Supabase's SESSION pooler (port 5432). Measured on
+    // Nov 14, 2026 with postgres 4.1.0: through the transaction pooler (port 6543), queries queued
+    // on one connection stalled or received another query's result. Do not point DATABASE_URL at
+    // port 6543. prepare: false is kept; it passed the same checks on the session pooler.
     client = postgres(url, { max: 5, prepare: false, onnotice: () => {} });
   }
   return client;
