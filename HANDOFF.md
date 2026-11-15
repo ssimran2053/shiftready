@@ -1,4 +1,4 @@
-# Handoff — Sat Nov 14, 2026 (after A4 normalization)
+# Handoff — Sun Nov 15, 2026 (after A4 normalization)
 
 ## 1. Current Objective
 Next ticket: **A3**, scenario list and Bed 12 chart view (REQ-FUNC-011, 012, 014; `app/(learner)/learn/`, `components/chart/`; depends on A2, done; verify is manual). A4 (REQ-FUNC-022, 051) is done.
@@ -6,27 +6,28 @@ Next ticket: **A3**, scenario list and Bed 12 chart view (REQ-FUNC-011, 012, 014
 Order for the rest of L3, from the Deps column in `PROJECT_STATE.md`: A3 → A5 (needs A3, A4) → B1 (needs A4) → B2 (needs B1) → B3 (needs B1) → B4 (needs B2, B3, A5) → B5 (needs B4).
 
 ## 2. Repository State
-- Branch `main`. `origin/main` = `d15985c`. Local commits after it, **none pushed**: `015d844` (L2.1 handoff), `b4cc7cc` (A4), `752cde5` (A4 records), `5ce9f29` (A4 follow-up), `075c581` (review fixes), then one records commit. Run `git status -sb` and `git log --oneline origin/main..HEAD`.
+- Branch `main`. `origin/main` = `d15985c`. Local commits after it, **none pushed**: `015d844` (L2.1 handoff), `b4cc7cc` (A4), `752cde5` (A4 records), `5ce9f29` (A4 follow-up), `075c581` (review fixes), `2a228b6` (records), `8219969` (boundaries without exception; `cant`, `wont` kept), `1f5bc79` (second-review fixes), then one records commit. Run `git status -sb` and `git log --oneline origin/main..HEAD`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored and holding secrets: `.env.local`, `.env.hosted` (session pooler, 5432).
 - Live: `https://shiftready-mauve.vercel.app`, Vercel region `sfo1`, Supabase `us-west-1`. Nothing after `d15985c` is pushed, so the live site does not contain A4. Vercel env: `DATABASE_URL` (5432), `SESSION_SECRET`, `DEMO_AS_OF=2026-11-19T18:00:00-08:00`, `MODEL_KILL_SWITCH=true`. No `ANTHROPIC_API_KEY`.
 - Hosted database: `0001`, `0002` applied; seeded (26 profiles, 8 snapshots); **guest creation 0 and 0, session hours null**, kill switch on, budgets 0, no model prices, 0 guests.
 - Local database: seeded; guest limits open (100, 10, 168 h); kill switch on.
 
 ## 3. State of Play
-- [VERIFIED] On `075c581`: `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 542/542 (17 files), `pnpm build` passes.
-- [VERIFIED] On `075c581`: `pnpm vitest run tests/unit/normalize.test.ts` 241/241: TS-12, 20 negatives keep `not` with nine apostrophe look-alikes, the 20-word apostrophe-free allowlist, number-phrase boundaries, mixed decimals, Bed 12 cue phrases and the three seeded texts with 30 quotes against hand-written canonical forms, idempotence on generated phrases.
-- [VERIFIED] End-of-module subagent spec review of A4 ran on `5ce9f29`; four confirmed findings fixed in `075c581` (CHANGELOG 2026-11-14, A4 follow-up). It was not repeated after the fixes.
+- [VERIFIED] On `1f5bc79`: `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 576/576 (17 files), `pnpm build` passes.
+- [VERIFIED] On `1f5bc79`: `pnpm vitest run tests/unit/normalize.test.ts` 275/275: TS-12, 20 negatives keep `not` with eleven apostrophe look-alikes, the 18-word apostrophe-free allowlist, plain `cant` and `wont` unchanged, number-phrase boundaries with no exception, mixed decimals, the table of accepted second-pass differences, Bed 12 cue phrases and the three seeded texts with 30 quotes against hand-written canonical forms.
+- [VERIFIED] Subagent spec review of A4 ran twice: on `5ce9f29` (four findings fixed in `075c581`) and on `8219969` (two findings fixed in `1f5bc79`). Not repeated after `1f5bc79`. See the CHANGELOG entries of 2026-11-14 and 2026-11-15.
 - [NOT RUN] Nothing calls `normalize` yet, so there is no browser check. TS-12 is tested against the cue groups in the scenario file, not a live cue matcher.
 - [BLOCKED] **Nov 15 public-access gate**: needs D2, D3, D10, then Sim reopens hosted guest access. Paid model calls: D7-D9 and an Anthropic key with a spending cap. V1: Sim.
 
 ## 4. Modified & Key Files
 - `lib/normalize.ts`: `normalize(text)`; the header comment states the number-phrase and punctuation rules; the allowlist comment sits above `NEGATIVE_WITHOUT_APOSTROPHE`.
 - `tests/unit/normalize.test.ts`: case tables at the top; the block "mixed decimals, punctuation boundaries and idempotence together" is the regression set.
-- `docs/CHANGELOG.md` (two A4 entries), `docs/KNOWN_ISSUES.md` (C13, C14, C15).
+- `docs/CHANGELOG.md` (three A4 entries; the one dated 2026-11-15 is current), `docs/KNOWN_ISSUES.md` (C13 to C16).
 
 ## 5. Active Decisions & Constraints
 - **`normalize` output is for matching only (C13).** Offsets are not offsets into the submitted text. B3 maps each quote match back to the original text and compares positions there. B5 shows quotes from the original text. B1 compares numbers as whole tokens (`3.1` must not match inside `3.15`).
-- **`normalize` is idempotent, and B1 may rely on it.** Typed and spoken decimals both convert ("3 point 1", "three point one" → `3.1`). Punctuation ends a number phrase, except a mark directly beside "point" (C15, awaiting Sim's confirmation).
+- **`normalize` is NOT idempotent, by Sim's decision (C15). Normalize original text once; never normalize a result.** Typed and spoken decimals both convert when uninterrupted ("3 point 1", "three point one" → `3.1`). Every mark except a hyphen ends a number phrase or variant, with no exception ("3, point 1" → `3 point 1`; a second pass would give `3.1`). `normalize` returns `NormalizedText`; passing that back is a type error, but a `string` parameter or `.slice()` loses the guard.
+- **Plain `cant` and `wont` are kept as typed (C16).** Only `can't` and `won't` expand. "he wont eat" has no `not` token. The apostrophe-free allowlist is 18 words.
 - **Not converted (C14):** "3 point 15", "oh" for zero, digit-by-digit readings, "thousand", signs, thousands separators. Variants are only `k plus` → `k` and `milliequivalents` → `meq`; add none without a CHANGELOG entry.
 - **A3:** `/learn` is a placeholder guarded by `requirePageSession` (`lib/page-session.ts`); A3 replaces the body and keeps the guard. No key, hint or cue phrase may reach the browser (`scenario_secrets` stays server-side). The scenario is seeded `approved` but must be labeled "not clinically reviewed" (`scenario_json.reviewStatus`). `components/learner/ScenarioListPreview.tsx` and `ChartPreview.tsx` are unused Figma previews that need real values.
 - **Hosted `DATABASE_URL` stays on port 5432** (C10). Never 6543 with `postgres` 4.1.0.
@@ -46,7 +47,10 @@ Order for the rest of L3, from the Deps column in `PROJECT_STATE.md`: A3 → A5 
 - Gates: live guest access Sun Nov 15 (blocked); real Claude scoring Mon Nov 16; freeze Tue Nov 17; submit Thu Nov 19.
 
 ## 7. Dead Ends (Do Not Retry)
-- `normalize`: a rule that keeps a punctuation boundary beside "point", joins typed "3 point 1", and is idempotent. The three contradict each other on "3, point 1". Converting only word numbers (commit `b4cc7cc`) was rejected by Sim.
+- `normalize`: a rule that keeps a punctuation boundary beside "point", joins typed "3 point 1", and is idempotent. The three contradict each other on "3, point 1". Sim rejected both ways of keeping idempotence: converting only word numbers (`b4cc7cc`) and an exception beside "point" (`5ce9f29`). Idempotence is the one given up.
+- Expanding plain `cant` and `wont` without a context rule (`5ce9f29`): rejected by Sim.
+- In the Edit and Write tools, a `\u` escape in new text is stored as the raw character. For invisible characters build them from code points (`chars(0xad)`), or fix the file with a script.
+- A linear congruential generator with `%` in plain JS numbers loses precision and barely varies. Use the `seeded` helper in `tests/unit/normalize.test.ts`.
 - Supabase transaction pooler (6543) with `postgres` 4.1.0. `max_pipeline: 0` was ruled out by Sim and not tested.
 - `read -s DATABASE_URL` from the chat box returns empty; use the `.env.hosted` file. A password with symbols breaks the URI.
 - The project's Bash hook blocks shell commands that look destructive, including heredocs that contain SQL write statements. Edit records with the file tools.

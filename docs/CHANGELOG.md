@@ -359,3 +359,33 @@ Commits `5ce9f29` and `075c581`. REQ-FUNC-022, REQ-FUNC-051. Same two files. Sim
 **Measured (local, on `075c581`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/normalize.test.ts`: 241 passed (148 on `b4cc7cc`, 224 on `5ce9f29`). `pnpm vitest run`: 542 passed, 17 files. `pnpm build`: passed.
 
 **Not run.** No browser check (nothing calls the function). The review was not repeated after its fixes.
+
+## 2026-11-15 — A4: punctuation boundaries without exception, accepted non-idempotence, `cant` and `wont` kept (Sim)
+
+Commits `8219969` and `1f5bc79`. REQ-FUNC-022, REQ-FUNC-051. Same two files. Sim's decisions on Nov 15 after reading the follow-up above. **This entry is current. It replaces three points of the Nov 14 follow-up: the exception beside "point", the claim that idempotence is kept, and the 20-word allowlist with `cant` and `wont`.** No threshold, constant, schema, prompt or clinical content changed.
+
+**Decisions (Sim)**
+- **The punctuation exception is not approved and is removed.** Every mark except a hyphen ends a number phrase, with no exception: "3, point 1" → `3 point 1`; "three point. One" → `3 point 1`; "hospital day 3. Point 1 on the list" keeps `3 point 1`. Uninterrupted forms still convert: `3 point 1`, `three point 1`, `3 point one`, `three point one` → `3.1`; `three point one five` → `3.15`. A hyphen still joins (`eighty-four`, `three-point-one`).
+- **Limited non-idempotence is accepted.** The removed mark is not in the output, so a second pass can join what the first kept apart: `3 point 1` → `3.1`. This happens only where removed punctuation sat inside what would otherwise be a decimal or a variant.
+- **Callers normalize original text once, and never normalize a result** (KNOWN_ISSUES C15). B1 normalizes the submitted hand-off text and the model's quote each once, from their original strings.
+- **Plain `cant` and `wont` are kept as typed.** Both are ordinary words. `can't` and `won't` with an apostrophe still expand, in any casing and with any of the apostrophe look-alikes. Expanding the plain forms needs a separately approved rule that reads the context. Consequence: "he wont eat" has no `not` token (C16).
+
+**What Claude added to carry these out**
+- **The same boundary rule for the variant.** "K, plus" → `k plus` (it was `k`); a second pass gives `k`. Before, a mark between the two words was ignored, which could drop a real word ("K. Plus he is tired" lost its "plus").
+- **`NormalizedText` return type.** `normalize(normalize(x))` is now a type error, checked by `tsc` in the test file. It guards the direct mistake only: the brand is lost through a `string` parameter or variable, a template literal, a string method, or `normalize<string>(x)`. The file header says so.
+- **Allowlist is 18 words:** the 16 regular forms plus `shant` and `aint`.
+
+**Second focused subagent review (after `8219969`).** Read-only, by hand, on the five requirements above. Each finding was run through the real function.
+- Clean: no path where a mark fails to stop a cardinal, a hundreds phrase, a decimal or the variant; the four mixed forms and the multi-digit form convert; plain `cant` and `wont` are untouched and the apostrophized forms expand; no invisible character left in either file; no caller of `normalize` outside its test.
+- **Fixed, confirmed by running:** (1) a misplaced apostrophe left a plain negative that only a second pass expanded: "do'nt" → `dont`, then `do not` (also "is'nt", "can'not", "a'int", "sha'nt"). That was a second-pass change outside the accepted kind. These now expand on the first pass; `ca'nt` and `wo'nt` are named too. (2) Two more apostrophe look-alikes (reversed prime, modifier reversed comma) lost the `not`; now folded.
+- **Corrected:** the header claimed a second pass "changes nothing else". It now says the tests find no other case, which is evidence, not proof.
+- **Logged (C14):** `⒈5` (a digit-with-full-stop character) becomes `1.5`.
+- **Left as is:** the allowlist test checks each of the 18 words and 34 words that must not change, but would not notice a 19th word added to the pattern.
+
+**Two faults in my own earlier work, found this round**
+- **The generated-phrase tests of Nov 14 were weaker than reported.** Their random generator lost precision in plain JS numbers and barely varied; with a 16-word vocabulary it produced no differing case at all. It is replaced by a 32-bit generator, and the test now asserts more than 2,000 distinct results. The "5,000 generated phrases" figures in the two Nov 14 entries above should be read with that in mind.
+- **Raw invisible characters were in `lib/normalize.ts`** (commit `075c581`): the editing tool stored `\u` escapes as the characters themselves. They worked but could not be seen. They are now built from named code points; the tests use escapes.
+
+**Measured (local, on `1f5bc79`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/normalize.test.ts`: 275 passed (262 on `8219969`). `pnpm vitest run`: 576 passed, 17 files. `pnpm build`: passed. Tested together: a table of 10 accepted second-pass differences with their first, second and third results; every mark beside "point" in every mix of words and digits; on two sets of 5,000 generated phrases a second pass differs exactly where the first result holds `<integer> point <digit>` or `k plus`, and a third pass never differs.
+
+**Not run.** No browser check (nothing calls the function). The review was not repeated a third time after `1f5bc79`.
