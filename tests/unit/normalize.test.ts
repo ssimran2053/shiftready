@@ -33,30 +33,70 @@ const CONTRACTIONS: [string, string][] = [
   ['I dont know', 'i do not know'],
   ['it isnt back', 'it is not back'],
   ['labs werent drawn', 'labs were not drawn'],
-  ['I cant reach him', 'i can not reach him'],
   ['Hasnt voided', 'has not voided'],
-  ['he wont take his meds', 'he will not take his meds'],
-  // Ambiguous words on the allowlist are expanded in every sense (documented in normalize.ts).
-  ['as is his wont', 'as is his will not'],
-  ['medical cant', 'medical can not'],
+  ['he aint stable', 'he is not stable'],
+  // Plain "cant" and "wont" are ordinary words too, so they are kept as typed (Sim, Nov 15)...
+  ['I cant reach him', 'i cant reach him'],
+  ['he wont take his meds', 'he wont take his meds'],
+  ['CANT', 'cant'],
+  ['Wont', 'wont'],
+  ['as is his wont', 'as is his wont'],
+  ['medical cant', 'medical cant'],
+  // ...while the same words with an apostrophe, in any casing or look-alike, still expand.
+  ["I can't reach him", 'i can not reach him'],
+  ["he won't take his meds", 'he will not take his meds'],
+  ['he WON´T, he CAN′T', 'he will not he can not'],
+  ["he cant and he can't; he wont and he won't", 'he cant and he can not he wont and he will not'],
   // Not on the allowlist.
   ['a constant decant', 'a constant decant'],
   ['student', 'student'],
 ];
 
-/** The whole apostrophe-free allowlist: these 20 words and no others. */
+/** Fixed-seed generator (mulberry32, 32-bit integer math). Returns an integer in [0, n). */
+const seeded = (seed: number) => {
+  let a = seed >>> 0;
+  return (n: number) => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
+  };
+};
+
+/** A second pass, which production code must never make. The string parameter gets past the NormalizedText guard. */
+const secondPass = (normalized: string) => normalize(normalized);
+/** True when a first-pass result holds a decimal or variant that only removed punctuation had kept apart. */
+const joinable = (once: string) => /(^| )[0-9]+ point [0-9]( |$)/.test(once) || /(^| )k plus( |$)/.test(once);
+
+/** [original, first pass, second pass]: the accepted, limited non-idempotence. */
+const SECOND_PASS_DIFFERS: [string, string, string][] = [
+  ['3, point 1', '3 point 1', '3.1'],
+  ['3 point, 1', '3 point 1', '3.1'],
+  ['three, point one', '3 point 1', '3.1'],
+  ['three point. One', '3 point 1', '3.1'],
+  ['3 , point , 1', '3 point 1', '3.1'],
+  ['three (point) one five', '3 point 1 5', '3.1 5'],
+  ['hospital day 3. Point 1 on the list', 'hospital day 3 point 1 on the list', 'hospital day 3.1 on the list'],
+  ['Potassium is three, point one.', 'potassium is 3 point 1', 'potassium is 3.1'],
+  ['K, plus', 'k plus', 'k'],
+  ['k. Plus he is tired', 'k plus he is tired', 'k he is tired'],
+];
+
+/** The whole apostrophe-free allowlist: these 18 words and no others. */
 const ALLOWLIST: [string, string][] = [
   ['dont', 'do not'], ['doesnt', 'does not'], ['didnt', 'did not'], ['isnt', 'is not'], ['arent', 'are not'],
   ['wasnt', 'was not'], ['werent', 'were not'], ['hasnt', 'has not'], ['havent', 'have not'],
   ['hadnt', 'had not'], ['wouldnt', 'would not'], ['couldnt', 'could not'], ['shouldnt', 'should not'],
   ['mightnt', 'might not'], ['mustnt', 'must not'], ['neednt', 'need not'],
-  ['cant', 'can not'], ['wont', 'will not'], ['shant', 'shall not'], ['aint', 'is not'],
+  ['shant', 'shall not'], ['aint', 'is not'],
 ];
 /** Words ending in "nt", or holding an allowlist word inside them, that must not change. */
 const NOT_ON_ALLOWLIST = [
   'patient', 'student', 'want', 'went', 'urgent', 'absent', 'count', 'present', 'intermittent', 'nt',
   'decant', 'recant', 'scant', 'cants', 'wonton', 'wonts', 'paint', 'saint', 'faint', 'taint', 'isnts',
   'dontcare', 'hadnts', 'oughtnt', 'darent', 'maynt', 'ant', 'pint', 'hint', 'font', 'front', 'canton',
+  'cant', 'wont',
 ];
 
 const NEGATIVES = [
@@ -87,9 +127,9 @@ const PUNCTUATION: [string, string][] = [
   ['x²', 'x 2'],
   ['SpO₂ 94%', 'spo 2 94'],
   ['1½', '1 1 2'],
-  ['p­atient', 'patient'],
-  ['blood​pressure', 'blood pressure'],
-  ['﻿Bed 12', 'bed 12'],
+  ['p\u00ADatient', 'patient'],
+  ['blood\u200Bpressure', 'blood pressure'],
+  ['\uFEFFBed 12', 'bed 12'],
   ['３．１', '3.1'],
   ['José', 'josé'],
   ['.5.5', '0.5.5'],
@@ -184,16 +224,18 @@ const BOUNDARIES: [string, string][] = [
   ['3 point one, five', '3.1 5'],
   ['three point one; five', '3.1 5'],
   ['one hundred, and eight', '100 and 8'],
-  // The one exception: a mark directly beside "point" does not stop a decimal.
-  ['three, point one', '3.1'],
-  ['three point. One', '3.1'],
-  ['3, point 1', '3.1'],
-  ['3 point, 1', '3.1'],
-  ['3 , point , 1', '3.1'],
-  ['three (point) one five', '3.15'],
-  ['hospital day 3. Point 1 on the list', 'hospital day 3.1 on the list'],
+  // No exception beside "point": a mark there stops the decimal like anywhere else.
+  ['three, point one', '3 point 1'],
+  ['three point. One', '3 point 1'],
+  ['3, point 1', '3 point 1'],
+  ['3 point, 1', '3 point 1'],
+  ['3 , point , 1', '3 point 1'],
+  ['three (point) one five', '3 point 1 5'],
+  ['hospital day 3. Point 1 on the list', 'hospital day 3 point 1 on the list'],
   ['eighty four/fifty', '84 50'],
-  ['K, plus', 'k'],
+  // A mark stops a variant too.
+  ['K, plus', 'k plus'],
+  ['k. Plus he is tired', 'k plus he is tired'],
   ['\u0001three\u0001one', '3 1'],
 ];
 
@@ -298,23 +340,53 @@ describe('normalize (SDD §7.1)', () => {
       expect(normalize(`he ${form} respond.`), form).toBe(`he ${expected} respond`);
     }
   });
-  it('the allowlist has exactly 20 distinct words', () =>
-    expect(new Set(ALLOWLIST.map(([word]) => word)).size).toBe(20));
+  it('the allowlist has exactly 18 distinct words, without "cant" and "wont"', () => {
+    const words = new Set(ALLOWLIST.map(([word]) => word));
+    expect(words.size).toBe(18);
+    expect(words.has('cant') || words.has('wont')).toBe(false);
+  });
+  it('plain "cant" and "wont" gain no "not"; the apostrophized forms do', () => {
+    for (const [plain, contraction, expanded] of [['cant', "can't", 'can not'], ['wont', "won't", 'will not']] as const) {
+      for (const form of [plain, plain.toUpperCase(), `${plain[0]!.toUpperCase()}${plain.slice(1)}`]) {
+        expect(normalize(`he ${form} respond`), form).toBe(`he ${plain} respond`);
+      }
+      expect(normalize(`he ${contraction} respond`)).toBe(`he ${expanded} respond`);
+      expect(normalize(`he ${contraction.toUpperCase()} respond`)).toBe(`he ${expanded} respond`);
+    }
+  });
   it.each(NOT_ON_ALLOWLIST)('not on the allowlist, unchanged: %j', (word) => {
     expect(normalize(word)).toBe(word);
     expect(normalize(`the ${word} is here`)).toBe(`the ${word} is here`);
   });
 
-  // Regression: mixed decimals, punctuation boundaries and idempotence, checked together.
-  describe('mixed decimals, punctuation boundaries and idempotence together', () => {
+  // Regression: mixed decimals, punctuation boundaries and the limited non-idempotence, checked together.
+  describe('mixed decimals, punctuation boundaries and second passes together', () => {
     const wholes = ['three', '3'];
     const firsts = ['one', '1'];
     const marks = [',', '.', ';', ':', '!', ' - ', ' / ', ' ( '];
+    /** First pass, asserting that a second pass would change nothing. */
     const twice = (input: string) => {
       const once = normalize(input);
-      expect(normalize(once), `second pass of ${JSON.stringify(input)}`).toBe(once);
+      expect(secondPass(once), `second pass of ${JSON.stringify(input)}`).toBe(once);
       return once;
     };
+
+    it.each(SECOND_PASS_DIFFERS)('accepted non-idempotence: %j -> %j, and only a second pass gives %j', (input, first, second) => {
+      const once = normalize(input);
+      expect(once).toBe(first);
+      expect(joinable(once)).toBe(true);
+      const again = secondPass(once);
+      expect(again).toBe(second);
+      expect(secondPass(again)).toBe(again);
+    });
+
+    it('a NormalizedText cannot be passed back in (checked by tsc)', () => {
+      const once = normalize('3, point 1');
+      // @ts-expect-error a result of normalize must not be normalized again
+      const again = normalize(once);
+      expect(once).toBe('3 point 1');
+      expect(again).toBe('3.1');
+    });
 
     it('every mix of words and typed digits gives 3.1, alone and inside a sentence', () => {
       for (const w of wholes) {
@@ -346,29 +418,43 @@ describe('normalize (SDD §7.1)', () => {
       }
     });
 
-    it('a mark directly beside "point" gives the same result on the first pass as on any later pass', () => {
+    it('a mark directly beside "point" stops the decimal, for every mix of words and digits', () => {
       for (const w of wholes) {
         for (const f of firsts) {
           for (const mark of marks.filter((m) => m.trim() !== '-')) {
-            expect(twice(`${w}${mark} point ${f}`), `${w}${mark} point ${f}`).toBe('3.1');
-            expect(twice(`${w} point${mark} ${f}`), `${w} point${mark} ${f}`).toBe('3.1');
+            for (const input of [`${w}${mark} point ${f}`, `${w} point${mark} ${f}`, `${w}${mark} point${mark} ${f}`]) {
+              const once = normalize(input);
+              expect(once, input).toBe('3 point 1');
+              expect(secondPass(once), input).toBe('3.1');
+            }
           }
         }
       }
     });
 
-    it('no first-pass result still holds a joinable "<integer> point <digit>"', () => {
-      const parts = ['three', '3', 'twenty', '12', 'point', 'point', 'one', '1', 'five', '15', ',', '.', 'and'];
-      let state = 7;
-      const next = (n: number) => {
-        state = (state * 1103515245 + 12345) % 2147483648;
-        return state % n;
-      };
+    it('a hyphen is the only mark that joins', () => {
+      expect(twice('eighty-four')).toBe('84');
+      expect(twice('three-point-one')).toBe('3.1');
+      expect(twice('3 - point - 1')).toBe('3.1');
+    });
+
+    it('on 5,000 generated phrases a second pass changes a result only where it is joinable, and then only once', () => {
+      const parts = [
+        'three', '3', 'twenty', '12', 'point', 'point', 'one', '1', 'five', '15', ',', '.', 'and', 'k', 'plus', '-',
+      ];
+      const next = seeded(7);
+      let differing = 0;
       for (let i = 0; i < 5000; i += 1) {
         const input = Array.from({ length: 2 + next(7) }, () => parts[next(parts.length)]!).join(' ');
-        const once = twice(input);
-        expect(once, JSON.stringify(input)).not.toMatch(/(^| )[0-9]+ point [0-9]( |$)/);
+        const once = normalize(input);
+        const again = secondPass(once);
+        if (again !== once) differing += 1;
+        expect(again !== once, JSON.stringify(input)).toBe(joinable(once));
+        expect(secondPass(again), JSON.stringify(input)).toBe(again);
+        // The same text with its punctuation removed is what the second pass saw.
+        if (!/[,.]/.test(input)) expect(again, JSON.stringify(input)).toBe(once);
       }
+      expect(differing).toBeGreaterThan(50);
     });
   });
 
@@ -381,35 +467,44 @@ describe('normalize (SDD §7.1)', () => {
 
   it.each(['', '   ', '\n\t', '...', "'"])('%j -> empty string', (input) => expect(normalize(input)).toBe(''));
 
-  it('is idempotent on every case above', () => {
+  it('a second pass changes no case above except the joinable ones', () => {
+    const differing: string[] = [];
     for (const [input] of ALL) {
       const once = normalize(input);
-      expect(normalize(once), input).toBe(once);
+      const again = secondPass(once);
+      expect(again !== once, input).toBe(joinable(once));
+      expect(secondPass(again), input).toBe(again);
+      if (again !== once) differing.push(input);
     }
+    // Every listed case that differs is one of the documented ones.
+    const documented = new Set(SECOND_PASS_DIFFERS.map(([input]) => input));
+    expect(differing.filter((input) => !documented.has(input))).toEqual([]);
   });
 
-  it('is idempotent on 5,000 generated phrases (fixed seed)', () => {
+  it('on 5,000 generated phrases (fixed seed) a second pass differs only where joinable, and a third never', () => {
     const vocab = [
       'zero', 'one', 'five', 'nine', 'twelve', 'twenty', 'eighty', 'hundred', 'and', 'point', 'oh', 'over',
       'k', 'K', 'plus', 'milliequivalents', 'potassium', "isn't", "CAN'T", 'cannot', "won't", 'dont', 'wont',
       '3', '1', '5', '15', '3.1', '.5', '84/50', ',', '.', ';', '-', '+', '%', '’', "'", ' ', '\n', '⁺',
       'three', 'point', 'cant', 'shant', 'aint',
-      '²', '₂', '½', '⁄', '′', '‛', 'ʻ', '­', '​', '\u0001', '３', '．',
+      '²', '₂', '½', '⁄', '′', '‛', 'ʻ', '\u00AD', '\u200B', '\u0001', '３', '．',
     ];
-    let state = 2026;
-    const next = (n: number) => {
-      state = (state * 1103515245 + 12345) % 2147483648;
-      return state % n;
-    };
+    const next = seeded(2026);
+    const seen = new Set<string>();
     for (let i = 0; i < 5000; i += 1) {
       const parts = Array.from({ length: 1 + next(8) }, () => vocab[next(vocab.length)]!);
       const input = parts.join(next(4) === 0 ? '' : ' ');
       const once = normalize(input);
-      expect(normalize(once), JSON.stringify(input)).toBe(once);
+      const again = secondPass(once);
+      expect(again !== once, JSON.stringify(input)).toBe(joinable(once));
+      expect(secondPass(again), JSON.stringify(input)).toBe(again);
       expect(once, JSON.stringify(input)).toMatch(/^[a-z0-9. ]*$/);
       expect(once).toBe(once.trim());
       expect(once).not.toContain('  ');
+      seen.add(once);
     }
+    // The generator really varies: thousands of different results, not a handful.
+    expect(seen.size).toBeGreaterThan(2000);
   });
 });
 
@@ -442,7 +537,8 @@ describe('normalize against the Bed 12 content', () => {
     const variant = seedAttempts.variants[name]!;
     const text = normalize(variant.transcript);
     expect(text).toBe(CANONICAL_TEXT[name]);
-    expect(normalize(text)).toBe(text);
+    expect(joinable(text)).toBe(false);
+    expect(secondPass(text)).toBe(text);
 
     const quotes = Object.fromEntries(
       Object.entries(variant.items).flatMap(([item, { quote }]) => (quote === null ? [] : [[item, normalize(quote)]])),

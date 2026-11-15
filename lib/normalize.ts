@@ -21,47 +21,73 @@
  * one five" is "3.15") or one single typed digit ("3 point 1" is "3.1").
  * Anything else after "point" leaves "point" in place ("3 point 15" stays).
  *
- * Punctuation. A hyphen joins ("eighty-four"). Any other mark ends a number
- * phrase: "twenty, one" is "20 1" and "three point one, five" is "3.1 5".
- * One exception, forced by idempotence: a mark directly beside "point" does
- * not stop a decimal, so "three, point one" is "3.1". Without it the first
- * pass would give "3 point 1" and a second pass "3.1"; no rule can keep that
- * boundary, join typed "3 point 1", and be idempotent all at once.
- * normalize(normalize(x)) === normalize(x) is the intent; the tests check it
- * on every listed case and on generated phrases, which is evidence, not proof.
+ * Punctuation. A hyphen joins ("eighty-four"). Every other mark ends a number
+ * phrase or a variant, with no exception: "twenty, one" is "20 1", "three
+ * point one, five" is "3.1 5", "three, point one" is "3 point 1", and
+ * "k, plus" is "k plus".
+ *
+ * NORMALIZE ORIGINAL TEXT, ONCE. The function is not idempotent, by decision
+ * (Sim, Nov 15): the mark that kept two words apart is gone from the output,
+ * so a second pass can join what the first pass kept apart ("3, point 1" is
+ * "3 point 1"; normalizing that again gives "3.1"; likewise "k plus" then
+ * "k"). This happens only where removed punctuation sat inside what would
+ * otherwise be a decimal or a variant; a second pass changes nothing else,
+ * and a third pass never changes anything. Callers must pass the text as the
+ * learner or the model wrote it, never a result of this function. The
+ * NormalizedText return type makes a second call a type error.
  */
 
-/**
- * Negatives that the general "n't" rule would damage, and "cannot" (SDD §7.1).
- * The four forms without an apostrophe belong to the allowlist below.
- */
+declare const normalizedBrand: unique symbol;
+/** Output of normalize. Compare it and search it; never pass it back to normalize. */
+export type NormalizedText = string & { readonly [normalizedBrand]: true };
+
+/** Negatives that the general "n't" rule would damage, and "cannot" (SDD §7.1). */
 const IRREGULAR_NEGATIVES: Readonly<Record<string, string>> = {
   "can't": 'can not',
   cannot: 'can not',
-  cant: 'can not',
   "won't": 'will not',
-  wont: 'will not',
   "shan't": 'shall not',
   shant: 'shall not',
   "ain't": 'is not',
   aint: 'is not',
 };
-const IRREGULAR_NEGATIVE = /\b(?:can't|cannot|cant|won't|wont|shan't|shant|ain't|aint)\b/gi;
+const IRREGULAR_NEGATIVE = /\b(?:can't|cannot|won't|shan't|shant|ain't|aint)\b/gi;
 /** Internal token for removed punctuation. Never in the output; a control character in the input is itself replaced. */
 const BREAK = '\u0001';
-const HYPHENS = '-‐‑';
+/** Characters by code point, so no invisible character sits in this file. */
+const chars = (...codePoints: number[]): string => String.fromCodePoint(...codePoints);
+const range = (from: number, to: number): string => `${chars(from)}-${chars(to)}`;
+
+/** Hyphen-minus, hyphen, non-breaking hyphen. */
+const HYPHENS = chars(0x2d, 0x2010, 0x2011);
+/** Soft hyphen, zero-width non-joiner and joiner, word joiner, byte-order mark. */
+const INVISIBLE = new RegExp(`[${chars(0xad, 0x200c, 0x200d, 0x2060, 0xfeff)}]`, 'g');
+const ZERO_WIDTH_SPACE = new RegExp(chars(0x200b), 'g');
+/** Superscript 1-3, the fractions block, superscripts and subscripts, number forms. */
+const RAISED_OR_FRACTION = new RegExp(
+  `[${chars(0xb2, 0xb3, 0xb9)}${range(0xbc, 0xbe)}${range(0x2070, 0x209f)}${range(0x2150, 0x215f)}]`,
+  'g',
+);
+/** Curly and reversed quotes, prime, modifier prime and apostrophes, acute accent, backtick. */
+const APOSTROPHE_LIKE = new RegExp(
+  `[${chars(0x2018, 0x2019, 0x201b, 0x2032, 0x2b9, 0x2bb, 0x2bc, 0xb4, 0x60)}]`,
+  'g',
+);
 
 /**
  * Allowlist of negatives typed without the apostrophe. Whole words only, and
- * only these 20: the 16 below (dont, doesnt, didnt, isnt, arent, wasnt,
+ * only these 18: the 16 below (dont, doesnt, didnt, isnt, arent, wasnt,
  * werent, hasnt, havent, hadnt, wouldnt, couldnt, shouldnt, mightnt, mustnt,
- * neednt) and cant, wont, shant, aint from the table above. Any other word
- * ending in "nt" is left alone (patient, student, want, went, urgent).
+ * neednt) and shant, aint from the table above. None of the 18 is an English
+ * word in its own right. Any other word ending in "nt" is left alone
+ * (patient, student, want, went, urgent).
  *
- * "cant" and "wont" are also English words (a slope or jargon; a habit). They
- * are expanded anyway: in a typed hand-off they are almost always "can't" and
- * "won't", and a lost "not" is the costlier mistake. The rare other sense
- * turns into "can not" / "will not" on both sides of a match alike.
+ * "cant" and "wont" are NOT on the list (Sim, Nov 15). Both are ordinary
+ * words (jargon or a slope; a habit), so the plain forms are kept as typed
+ * and gain no "not". "can't" and "won't" with an apostrophe still expand.
+ * Expanding the plain forms needs a separately approved rule that reads the
+ * context; do not add them here without one. Until then a caller that looks
+ * for negation must know that "he wont eat" carries no "not" token.
  */
 const NEGATIVE_WITHOUT_APOSTROPHE =
   /\b(do|does|did|is|are|was|were|has|have|had|would|could|should|might|must|need)nt\b/gi;
@@ -125,12 +151,6 @@ function readFraction(tokens: readonly string[], i: number): { digits: string; n
   return digits ? { digits, next: n } : null;
 }
 
-function skipBreaks(tokens: readonly string[], i: number): number {
-  let n = i;
-  while (tokens[n] === BREAK) n += 1;
-  return n;
-}
-
 function convertNumberWords(tokens: readonly string[]): string[] {
   const out: string[] = [];
   let i = 0;
@@ -150,11 +170,9 @@ function convertNumberWords(tokens: readonly string[]): string[] {
       i += 1;
       continue;
     }
-    // BREAK tokens directly beside "point" are stepped over (see the header):
-    // every "<integer> point <digit>" is joined here, so none is left for a
-    // second pass to join.
-    const point = skipBreaks(tokens, next);
-    const fraction = tokens[point] === 'point' ? readFraction(tokens, skipBreaks(tokens, point + 1)) : null;
+    // A BREAK token is never "point" and never a digit, so a mark anywhere in
+    // "<whole> point <fraction>" stops the decimal.
+    const fraction = tokens[next] === 'point' ? readFraction(tokens, next + 1) : null;
     out.push(fraction ? `${whole}.${fraction.digits}` : whole);
     i = fraction ? fraction.next : next;
   }
@@ -178,17 +196,21 @@ function mapVariants(tokens: readonly string[]): string[] {
   return out;
 }
 
-export function normalize(text: string): string {
+/**
+ * Normalize text as it was written. Passing a NormalizedText is a type error:
+ * see "NORMALIZE ORIGINAL TEXT, ONCE" at the top of this file.
+ */
+export function normalize<T extends string>(text: T & (T extends NormalizedText ? never : unknown)): NormalizedText {
   // 0. Unicode. Invisible format characters go (a soft hyphen must not split a
   //    word). Superscripts, subscripts and one-character fractions get a space
   //    in front, so NFKC cannot fuse them into the number beside them ("10²"
   //    is "10 2", never "102"). Apostrophe look-alikes become "'".
   let s = text
-    .replace(/[­‌‍⁠﻿]/g, '')
-    .replace(/​/g, ' ')
-    .replace(/[²³¹¼-¾⁰-₟⅐-⅟]/g, ' $&')
+    .replace(INVISIBLE, '')
+    .replace(ZERO_WIDTH_SPACE, ' ')
+    .replace(RAISED_OR_FRACTION, ' $&')
     // Before NFKC, which would turn the acute accent into a combining mark.
-    .replace(/[‘’‛′ʹʻʼ´`]/g, "'")
+    .replace(APOSTROPHE_LIKE, "'")
     .normalize('NFKC');
 
   // 1. Contractions first, so every negative keeps its "not" (Readiness U03).
@@ -205,7 +227,7 @@ export function normalize(text: string): string {
   //    "5 10", not "510". A leading ".5" becomes "0.5"; a "." stays only
   //    between two digits. A hyphen becomes a space ("eighty-four").
   //    Every other mark becomes a space too, but first leaves a BREAK token so
-  //    that step 5 never joins number words across it: "three point one, five
+  //    that steps 5 and 6 never join words across it: "three point one, five
   //    minutes ago" is "3.1 5 minutes ago", not "3.15".
   s = s
     .replace(/(\p{L})'(?=\p{L})/gu, '$1')
@@ -218,7 +240,9 @@ export function normalize(text: string): string {
   // 4. Collapse spaces.
   s = s.replace(/\s+/g, ' ').trim();
 
-  // 5. Number words; the BREAK tokens go; then 6. listed variants.
-  const tokens = convertNumberWords(s.split(' ')).filter((token) => token !== BREAK && token !== '');
-  return mapVariants(tokens).join(' ');
+  // 5. Number words, then 6. listed variants, both stopped by BREAK tokens;
+  //    only then do the BREAK tokens go.
+  return mapVariants(convertNumberWords(s.split(' ')))
+    .filter((token) => token !== BREAK && token !== '')
+    .join(' ') as NormalizedText;
 }
