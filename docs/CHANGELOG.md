@@ -515,3 +515,31 @@ Commit `98b06a0`. Completes the deferred rename of the entry above. This is a co
 **Measured (local Postgres, on `98b06a0`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 673 passed, 20 files (671 before; 2 added). `pnpm build`: passed. Browser, local dev server, guest learner: Line #1's badge reads `FHIR R4 Patient/synthetic-bed12`; neither the list nor the chart page holds "synthea" anywhere in the served HTML; 20 lines, 14 badges, title "Bed 12: Patient hand-off"; the educator dashboard still loads; no server errors.
 
 **Not run.** Nothing on Vercel or the hosted database. No subagent review of this change.
+
+## 2026-11-15 — C21: the seed refuses a database that still holds the legacy patient id (Sim)
+
+Commit `cdda43d`. Sim approved extending the boundary to `scripts/synthea-to-chart.ts` and the relevant tests, and set the rules below. This closes the open point of the entry above ("the seed still has no guard"). No content, spec, schema, threshold or constant changed.
+
+**Rules (Sim)**
+- Before any seed write, detect whether the new Bed 12 content would meet the legacy `synthea-bed12` patient, and refuse with a clear instruction to run the rename dry run and the reviewed apply step first.
+- If both identifiers exist, refuse and require manual resolution.
+- The guard must not rename, delete or merge anything.
+- A fresh database and a database holding only `synthetic-bed12` must seed normally.
+
+**What was built**
+- `assertNoLegacyPatient(sql, syntheaId)` in `scripts/synthea-to-chart.ts`: one `select` on `patients`. `LEGACY_PATIENT_IDS` in the same file maps `synthetic-bed12` to `synthea-bed12`.
+- Legacy id only: it throws `LegacyPatientIdError`: "This database still holds the patient as "synthea-bed12" … Nothing was written. Rename it in place first, then seed again: (1) dry run: `pnpm tsx scripts/rename-patient-id.ts --from synthea-bed12 --to synthetic-bed12` (2) read the report (3) the same command with `--apply`", with the note that a hosted apply is a separately reviewed step.
+- Both ids: it throws "Both … exist in this database. Nothing was written. They must be resolved by hand", and offers no command.
+- `writeChart` calls it first, which also covers the importer's own command line.
+
+**One line outside the approved boundary: `scripts/seed.ts`.** The seed writes units and profiles (steps 1 and 2) before it reaches the chart (step 3). A guard only inside the importer would therefore fire after writes had begun, which breaks Sim's first rule. So the seed now calls the guard once, after it has read all content and before step 1. That import and that one call are the only changes to `scripts/seed.ts`; it gained no rename and no deletion. **Sim has not separately approved this line; it is flagged here for confirmation.**
+
+**Measured (local Postgres, on `cdda43d`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/db/seed-legacy-guard.test.ts`: 13 passed. `pnpm vitest run`: 686 passed, 21 files (673 before). `pnpm build`: passed. `pnpm seed` on the local database, which holds only the new id: seeded normally, same counts. The tests, in a throwaway schema:
+- A fresh database seeds and gets `synthetic-bed12`; a second seed lands on the same ids.
+- With the legacy id in place, the seed and a direct chart write are refused, and a per-table fingerprint of every row and its transaction id is identical before and after, units and profiles included.
+- With both ids present, both are refused with the manual-resolution message, and nothing changes.
+- A dry run of the rename does not unblock the seed; after the applied rename the seed runs, and the patient id, the 20 chart line ids and the key-item, feedback-item, scenario and attempt links are the same as before.
+
+**Still open.** The hosted database holds `synthea-bed12` and the old title. Its rename and reseed are a separately reviewed step (KNOWN_ISSUES C21). If the hosted seed is run first by mistake, it now stops with the instruction instead of creating a second patient.
+
+**Not run.** Nothing on Vercel or the hosted database. No subagent review of this change.
