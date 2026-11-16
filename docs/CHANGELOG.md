@@ -402,3 +402,35 @@ Commits `8219969` and `1f5bc79`. REQ-FUNC-022, REQ-FUNC-051. Same two files. Sim
 - **Gaps, each shown to run a second pass:** `.slice()`, widening to `string`, a template literal around a result, and `normalize<string>(x)`. This is why C15 stays a rule for callers and not only a type.
 
 `pnpm vitest run tests/unit/normalize.test.ts`: 276 passed. `pnpm vitest run`: 577 passed, 17 files. `pnpm build`: passed. **A4 is closed.** C15 (normalize original text once) and C16 (plain `cant`, `wont` carry no `not`) stay open in KNOWN_ISSUES for B1, B3 and B4.
+
+## 2026-11-15 — A3 scenario list and Bed 12 chart view (Sim)
+
+Commits `6512c98` and `200842a`. REQ-FUNC-011 (partly), 012, 014; the pages also carry REQ-FUNC-007, 009, 010 and 013. Sim approved the plan on Nov 15 with three corrections from a reviewer (leak tests with unique markers; the RecentAttempts wording; `HANDOFF.md` in the records and the review before closing). No threshold, constant, schema, prompt or clinical content changed. `content/` was not edited.
+
+**Decisions (Sim)**
+- **File boundary extended** beyond `app/(learner)/learn/` and `components/chart/` to `lib/scenarios.ts`, `components/learner/`, `app/globals.css` and two test files.
+- **`GET /api/scenarios?type=` (SDD §5.1) is deferred, not built** (KNOWN_ISSUES C17). The pages are server components that call the reader.
+- **REQ-FUNC-011 is only partly met.** A learner can open the scenario and read the chart. "Playable from start to finish" needs A5, B4 and B5.
+- **`RecentAttempts` is deferred to A5/B5** (C18). Attempts already exist in the database; the later list must show only the signed-in learner's own.
+- **`is_abnormal` is not shown, and no line is highlighted.** A highlight before submission would be a hint.
+- **Visible numbering is "#1" to "#20"** as text. The CSS counter from the Figma restyle is removed, and the list is a plain list, so there is no second number.
+- **The approved UI wording:** "Open chart", "No scenarios are available for your unit yet.", "Read the chart, then give your hand-off.", "Hand-off practice is not available yet.", headings "Learner practice", "Scenarios", "Patient chart", "Hand-off". All in `components/learner/labels.ts` or the two pages.
+
+**What was built**
+- `lib/scenarios.ts`: `listScenarios(sql, session)` and `readScenarioChart(sql, session, id)`. A learner session with the notice accepted and a unit is required. Own unit and `approved` only. A malformed id, an unknown id, another unit's scenario, a draft and a retired scenario all answer the same `not_found`. Every query names its columns; nothing reads `scenario_secrets`, the scoring key, `scenario_json`, the FHIR bundle, `chart_json`, attempts or feedback (C19).
+- `/learn`: the scenario list. `/learn/scenarios/[id]`: the chart, 404 on `not_found`, and one sentence where A5's hand-off panel will go. No form, text box or button.
+- `components/chart/ChartView.tsx`: synthetic banner, "Not clinically reviewed", 20 lines with section, label and value, and the provenance badge `FHIR R4 <ref> | LOINC <code>` (the LOINC part only when a code is stored; no badge when a line has no FHIR source).
+- **Changed from the approved plan:** the reader does not read `scenario_json->>'reviewStatus'`. The "Not clinically reviewed" label is always shown, because no reviewer sign-off exists, so the field was not needed and reading no part of `scenario_json` is the smaller surface. The two Figma previews it replaces (`ChartPreview.tsx`, `ScenarioListPreview.tsx`) are deleted; `ResultsPreview.tsx` stays for B5.
+
+**End-of-module subagent spec review (after `6512c98`).** Read-only, by hand. Clean on: access (guard before any read, unit only from the session, no difference between the `not_found` cases, no existence leak to a signed-out visitor), exposure of forbidden tables, numbering, badge format, Next.js 16 page rules, and invented items.
+- **Fixed (`200842a`), confirmed in the browser first:** the `/learn` list named the patient without the synthetic-data banner (REQ-FUNC-007). The banner now shows once above the cards.
+- **Fixed:** a test fixture claimed only Line #14 has a LOINC code. The importer stores one for seven Observation lines (#10, #12 to #17), as the browser showed. The fixture and a new database test now pin all seven.
+- **Strengthened:** markers added for the remaining attempt columns, feedback, feedback items, educator reviews and other profiles' names (32 forbidden markers in all); the no-attempt test now covers the learner's own and another learner's attempt.
+- **For Sim, nothing changed (KNOWN_ISSUES Q1 to Q4):** the scenario title names "Low Potassium" before submission; Line #11 wording differs between SRS §6.2 and `06a`; Line #1's badge shows "synthea-bed12"; only blood pressure is a trend.
+- **Left as is:** a learner session with no unit gets the framework's error page, not a redirect (no such profile can sign in; same as E5). No test renders the two page files end to end; they are checked as source text and in the browser. Columns that can only hold fixed values or numbers carry no marker.
+
+**Measured (local Postgres, on `200842a`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/db/scenarios.test.ts tests/unit/learner-pages.test.ts`: 64 passed. `pnpm vitest run`: 641 passed, 19 files (577 before). `pnpm build`: passed; new route `/learn/scenarios/[id]`.
+
+**Browser (local dev server, guest learner, Nov 15).** `/learn`: the banner, the Bed 12 card with "Not clinically reviewed", "Open chart". Chart page: banner, review label, lines #1 to #20 in order, 14 provenance badges, Line #14 "K⁺ 3.1 mEq/L, repeat BMP pending" with `FHIR R4 Observation/obs-k-31 | LOINC 2823-3`, "Hand-off practice is not available yet.", no form or button. A random id and two malformed ids: 404. Without a cookie both pages redirect. The served HTML held none of 22 key, cue and scoring field names searched for. No horizontal scroll at 375 px on either page. No server errors; the only console errors were the deliberate 404 requests.
+
+**Not run.** An unapproved scenario id and an educator-only cookie in a browser (database tests only: no unapproved scenario exists locally, and the learner cookie cannot be removed from page script). Nothing on Vercel: nothing is pushed. The review was not repeated after `200842a`.

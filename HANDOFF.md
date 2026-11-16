@@ -1,54 +1,54 @@
-# Handoff — Sun Nov 15, 2026 (A4 closed, A3 next)
+# Handoff — Sun Nov 15, 2026 (A3 and A4 closed, A5 next)
 
 ## 1. Current Objective
-**A3**, scenario list and Bed 12 chart view (REQ-FUNC-011, 012, 014; the pages also show REQ-FUNC-010, 013, 007, 009). A4 (REQ-FUNC-022, 051) is accepted and closed by Sim. An A3 plan was drafted on Nov 15 and is **not approved**; its outline is in §5.
+**A5**, typed hand-off attempt, submit, lock (REQ-FUNC-018, 019, 020, 021, 023, 024, 037; `app/api/attempts/`, `components/handoff/`; depends on A3 and A4, both done). Verify: `pnpm vitest run tests/unit/attempts.test.ts`.
 
-L3 order from the Deps column: A3 → A5 → B1 → B2 → B3 → B4 → B5.
+L3 order from the Deps column: A5 → B1 → B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`, HEAD is the handoff commit after `76d8367`. `origin/main` = `d15985c`; **12 local commits, none pushed**. Check with `git log --oneline origin/main..HEAD`.
+- Branch `main`, HEAD is the records commit after `200842a`. `origin/main` = `d15985c`; **15 local commits, none pushed**. Check with `git log --oneline origin/main..HEAD`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
-- Live site `https://shiftready-mauve.vercel.app` runs `d15985c` (no A4). Hosted guest creation 0 and 0, session hours null, kill switch on, no Anthropic key.
-- Local database: seeded; guest limits open (100, 10, 168 h); kill switch on.
+- Live site `https://shiftready-mauve.vercel.app` runs `d15985c` (no A3, no A4). Hosted guest creation 0 and 0, session hours null, kill switch on, no Anthropic key.
+- Local database: seeded; guest limits open (100, 10, 168 h); kill switch on; one or more local test guests exist.
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `76d8367`.
-- [VERIFIED] `pnpm vitest run`: 577 passed, 17 files, on `76d8367`.
-- [VERIFIED] `pnpm vitest run tests/unit/normalize.test.ts`: 276 passed, on `76d8367`.
-- [VERIFIED] `pnpm build`: passed, on `76d8367`.
-- [VERIFIED] Subagent spec review of A4, twice (on `5ce9f29` and `8219969`); all confirmed findings fixed by `1f5bc79`.
-- [IN PROGRESS] A3: specs and code read, plan drafted, no code written.
-- [BLOCKED] Nov 15 public-access gate (today): needs D2, D3, D10, then Sim reopens hosted guests. Model calls: D7-D9 and an Anthropic key with a cap.
+- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `200842a`.
+- [VERIFIED] `pnpm vitest run`: 641 passed, 19 files, on `200842a`.
+- [VERIFIED] `pnpm vitest run tests/db/scenarios.test.ts tests/unit/learner-pages.test.ts`: 64 passed, on `200842a`.
+- [VERIFIED] `pnpm build`: passed with `/learn/scenarios/[id]`, on `200842a`.
+- [VERIFIED] Browser, local dev server, guest learner, on `200842a`: `/learn` shows the banner and the Bed 12 card; chart shows lines #1 to #20 and 14 badges; random and malformed ids 404; no scroll at 375 px.
+- [VERIFIED] Subagent spec review of A3 on `6512c98`; the one confirmed gap (banner missing on the list) fixed in `200842a`. A4 reviewed twice earlier.
+- [BLOCKED] Nov 15 public-access gate (today): needs D2, D3, D10, then Sim reopens hosted guests. Model calls: D7-D9 and an Anthropic key with a cap. KNOWN_ISSUES Q1 to Q4 await Sim.
 
 ## 4. Modified & Key Files
-- `lib/normalize.ts:1-49`: rules, the normalize-once warning, the `NormalizedText` type; `:219-263` `normalize`.
-- `tests/unit/normalize.test.ts`: `SECOND_PASS_DIFFERS` table; block "mixed decimals, punctuation boundaries and second passes together"; the `NormalizedText` compile-time test.
-- For A3: `app/(learner)/learn/page.tsx` (placeholder to replace), `lib/page-session.ts` (guard to keep), `components/learner/ScenarioListPreview.tsx` and `ChartPreview.tsx` (unused Figma previews), `app/(educator)/educator/page.tsx` and `lib/warning/load.ts:461-640` (the E5 pattern to copy), `db/migrations/0001_lean_schema.sql:37-75`.
+- `lib/scenarios.ts:62-117`: `listScenarios`, `readScenarioChart`; `:1-11` the rule on what may be read.
+- `app/(learner)/learn/page.tsx`, `app/(learner)/learn/scenarios/[id]/page.tsx`: guarded server pages. A5's panel replaces the "Hand-off" section of the second.
+- `components/chart/ChartView.tsx`, `components/learner/ScenarioList.tsx`, `components/learner/labels.ts` (wording).
+- `tests/db/scenarios.test.ts`: `FORBIDDEN` markers and the `*_KEYS` allowlists. `tests/unit/learner-pages.test.ts`.
+- `lib/normalize.ts:1-49`, `:219-263`. `lib/auth.ts:222-240`: `attemptOwner`, `getOwnedAttempt`. `lib/api.ts`: `withApi`, `guestMutation`.
 
 ## 5. Active Decisions & Constraints
-- **C15: `normalize` is not idempotent (Sim). Normalize original text once; never normalize a result.** Any mark but a hyphen ends a number phrase or the `k plus` variant. The `NormalizedText` type blocks a direct second call but is lost through `.slice()`, a `string` variable or a template literal.
-- **C16: plain `cant` and `wont` are kept as typed (Sim);** "he wont eat" has no `not`. Only `can't`, `won't` expand.
-- **C13:** normalized text is for matching only. B3 maps matches back to the original text; B1 compares numbers as whole tokens. **C14:** forms not converted.
-- **A3 draft plan (needs Sim's approval):** new read-only `lib/scenarios.ts` taking the session (approved scenarios of the learner's own unit; malformed, unknown, other-unit and unapproved ids all `not_found`; explicit columns, never `scenario_secrets`, keys, or the FHIR bundle); `/learn` list and `/learn/scenarios/[id]` server pages behind `requirePageSession('learner')`; `components/chart/` with numbered lines #1-#20 and the F014 badge; a placeholder where A5's hand-off panel goes; `GET /api/scenarios` deferred like C09. `lib/scenarios.ts` and tests are outside the ticket's file boundary.
-- Scenario and key are seeded `approved` = released for the demo; show "Not clinically reviewed" and the synthetic banner on patient screens.
+- **C19, attempt-first:** nothing from `scenario_secrets`, the key, `scenario_json`, attempts or feedback reaches the browser before `submitted`. A field added to `lib/scenarios.ts` needs an allowlist entry and a marker in its test. No chart line is highlighted before submission.
+- **C18:** a learner sees only their own attempts; 12 seeded attempts and other learners' rows already exist.
+- **A5:** guest POSTs are refused unless the route declares `guestMutation`, and the `owner` rule still applies. Voice is cut, so F023 and F024 reduce to "typed only, no audio". Salted cue hashes (SDD §6.3) belong to the cut voice call; ask before returning any from `POST /api/attempts`.
+- **C15:** `normalize` is not idempotent (Sim). Normalize original text once; never normalize a result. **C16:** plain `cant`, `wont` are kept. **C13:** B3 maps matches back to the original text; B1 compares numbers as whole tokens.
+- **C17:** `GET /api/scenarios` is deferred. **F011 is partial** until A5, B4, B5.
+- **Q1 to Q4 (Sim to decide, nothing changed):** the title names "Low Potassium" before submission; Line #11 wording differs between SRS §6.2 and `06a`; a badge shows "synthea-bed12"; only BP is a trend. Do not edit `content/` without a decision.
 - Hosted `DATABASE_URL` stays on port 5432 (C10). Hosted scripts: `pnpm tsx --env-file=.env.hosted scripts/<name>.ts`. `DEMO_AS_OF` on Vercel must equal the seed's (C07).
-- Every route uses `withApi`; every server page `requirePageSession`; model calls only through `runModelAction`. Reads never compute or write.
-- Open: D2, D3, D4, D7-D11. Draft copy awaiting Sim is listed in CHANGELOG (E5, L1.3, notice).
-- Commit format `CLAUDE.md` §9. Never `git add -A`. Ask Sim before every push.
+- Every route uses `withApi`; every server page `requirePageSession`; model calls only through `runModelAction`.
+- Open: D2, D3, D4, D7-D11. Commit format `CLAUDE.md` §9. Never `git add -A`. Ask Sim before every push.
 
 ## 6. Risks & Failing Checks
-- No failing checks. The A4 review was not repeated after `1f5bc79`.
-- The Nov 15 gate is today and still blocked. Scoring gate Mon Nov 16; freeze Tue Nov 17; submit Thu Nov 19.
-- A4 took a full day; A3, A5, B1-B5 remain for L3.
+- No failing checks. Not tried in a browser: an unapproved scenario id, an educator-only cookie. Nothing after `d15985c` has run on Vercel.
+- Schedule: scoring gate is Mon Nov 16 and A5, B1-B4 are all still to do; freeze Tue Nov 17; submit Thu Nov 19.
 
 ## 7. Dead Ends (Do Not Retry)
-- Making `normalize` idempotent: converting only word numbers (`b4cc7cc`) and an exception beside "point" (`5ce9f29`) were both rejected by Sim.
-- Expanding plain `cant`, `wont` without a context rule: rejected by Sim.
-- In Edit and Write, a `\u` escape is stored as the raw character. Build invisible characters from code points or fix with a script.
-- A `%`-based linear congruential generator in JS numbers barely varies. Use `seeded` in `tests/unit/normalize.test.ts`.
-- Never write a commit id into a record before the commit exists.
-- Supabase transaction pooler (6543) with `postgres` 4.1.0.
-- The Bash hook blocks heredocs with SQL writes; `postgres` 4.1.0 has no `sql.array()`; `load.ts` must not import `lib/api.ts`; do not read `.env.local` or `.env.hosted*`; use `/opt/homebrew/bin/pnpm`.
+- Making `normalize` idempotent, or expanding plain `cant`/`wont` without a context rule: rejected by Sim.
+- A leak test that searches for real key text: real chart text shares words with it. Use planted markers.
+- A named export other than route config in a `page.tsx` breaks the build; put constants in `components/`.
+- In Edit and Write, a `\u` escape is stored as the raw character. Never write a commit id into a record before the commit exists.
+- A `%`-based linear congruential generator in JS barely varies; use `seeded` in `tests/unit/normalize.test.ts`.
+- Supabase transaction pooler (6543) with `postgres` 4.1.0. The Bash hook blocks heredocs with SQL writes. `postgres` 4.1.0 has no `sql.array()`. Do not read `.env.local` or `.env.hosted*`. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket A3 in Plan Mode and wait for my approval."
+In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket A5 in Plan Mode and wait for my approval."
