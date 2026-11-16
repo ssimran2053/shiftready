@@ -600,3 +600,41 @@ Commit `18790f3`. Sim approved, on Nov 16, the rule the A5 entry above marked "f
 **A5 and the scoring gate are separate results.** A5 (start, edit, submit, lock) is complete. The Mon Nov 16 risk gate, "typed hand-off scores end to end with a real Claude call", is **missed**: B1 to B4 are not built and no Anthropic key exists. Completing A5 does not meet that gate.
 
 **Not run.** No browser check of this path (a scenario cannot be retired from the app). No subagent review of this commit. Nothing on Vercel. Not pushed.
+
+## 2026-11-16 — B1 two-step quote check (Sim)
+
+Commit `bf5314b`. REQ-FUNC-031, 032; of REQ-FUNC-131 only "one result per input item, and a failed quote is held". `lib/scoring/quotes.ts`, `tests/unit/quotes.test.ts`. Contract: SDD §7.2, `05a` §5.1, TS-05. Sim approved the plan on Nov 16 with a reviewer's corrections. No constant, schema, prompt or clinical content changed; no new dependency. Nothing calls the module until B4, and no model call is made.
+
+**A verified quote proves that the wording occurs in the hand-off. It does not prove the model's verdict is right** (KNOWN_ISSUES C28). B3 and B4 must keep that distinction.
+
+**Decisions (Sim; the specs settle none of these)**
+- **Exact step on whole tokens,** not raw characters: `3.1` is not found inside `13.1`, "art" not inside "heart" (C13). Earliest occurrence.
+- **Fuzzy windows** start and end on token boundaries; length in characters of normalized text from `ceil(0.8 × L)` to `floor(1.2 × L)`. The two ratios are named constants local to `quotes.ts`, pinned by a test, not in the locked constants file. Similarity is `(longer − distance) / longer`.
+- **Numbers.** A quote with any digit-bearing token uses `TAU_FUZZY_NUMERIC`. A window is eligible only if its digit-bearing tokens equal the quote's: same tokens, same order, none extra or missing, compared as text (`3.10` is not `3.1`).
+- **Negation consistency (reviewer's correction).** A window is eligible only if its negation markers equal the quote's, same tokens in the same order. It is a short list, not a semantic checker.
+- **Best eligible window.** Eligibility is settled per window before selection; the highest-scoring eligible window at or above the threshold wins, ties to the earliest start, then the shorter. An ineligible high scorer does not hide a valid lower one.
+- **Result is discriminated on `verified`.** Success: `method`, `similarity`, `match` (`tokenStart` inclusive, `tokenEnd` exclusive, positions in the normalized transcript). Failure: `match: null`, `method: null`, `bestTextSimilarity` (text distance only, over every window) and `reason`. B2 must never read `bestTextSimilarity` as evidence.
+- **Failure reasons, in order:** `empty_quote`; `no_window`; `below_threshold` (no window reaches the threshold on text); otherwise, from the highest-scoring window at or above the threshold, `number_mismatch` if its numbers differ, else `negation_mismatch`.
+- **Items.** `covered` or `partial` with a failed quote becomes `missed`, `needsReview = true`, `quoteFailed = true`, evidence dropped. A `missed` item is not checked and any evidence it carries is dropped.
+- **F131 split.** "Exactly one result per expected key item" is B4 (SDD §7.5). Passing a hold to dependents is B3 (SDD §7.4).
+- **Earliest occurrence is B1's selection only.** B3 must handle repeated quotes and the surrounding correction, retraction and negation context before it assigns causal meaning or original-text positions.
+
+**For Sim to confirm: the marker set.** `not`, `no`, `never`, `denies`, `unsure`, `unknown`, `without` are the seven of SDD §6.3. Added by Claude, in no spec: `none`, `neither`, `nor`, `denied`, `deny`, `denying`, `negative`, `unable`, and plain `cant`, `wont` (C16).
+
+**Tried and removed: an edge rule.** A long quote can pass against the window that begins just after a marker ("is stable …" against "is not stable …": 83 of 86), because that window holds no marker. Three versions of a rule for this were written during B1 (a fixed reach beyond the edge; a wider-window test; an anchored-edge test with a reach of twice the allowed distance). Each was unapproved, needed an invented number, and still had a hole or rejected inconsistently: the review found "patient is not the patient stablx and resting" verifying "patient is stable and resting", and a case where the best window was rejected and a shorter one verified in its place. The rule is removed. What ships is the approved check inside the window, with the limit pinned by tests and recorded in C28. The marker is then the token directly before `tokenStart`, where B3 can read it. Whether B1 should do more here is Sim's decision.
+
+**End-of-module subagent spec review (read-only, by hand; each finding run through the real function).**
+- Clean: the distance table, window bounds, similarity formula, threshold direction, tie-breaking, the exclusive token end, `verifyItemQuotes`, the constant and import tests.
+- **Confirmed by running:** the repeated-word hole in the edge rule (above). Outcome: rule removed, case pinned as a limit.
+- **Not as reported:** a quote with a typo in its last word, followed 16 characters later by "no", was said to be rejected. It verified, but through a shorter window, which showed the rule was inconsistent. Same outcome.
+- **Corrected:** the file header called the ten added markers "close forms"; it now lists them as additions.
+- **Left as is:** the failure reason comes from the single best window at or above the threshold. The normalize-once test counts calls in the source and would not see a call through another name. The timing test checks only the result and a loose bound.
+- The review was not repeated after the rule was removed.
+
+**Measured (local, on `bf5314b`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/quotes.test.ts`: 82 passed. `pnpm vitest run`: 858 passed, 24 files (776 before). `pnpm build`: passed, same 14 routes. All 30 seeded quotes verify as exact against their seeded texts. Boundaries: 0.8599 fails, 0.86 passes; with a number 0.88 fails and 0.90 passes. Timing, one run on this machine: 11 fuzzy quotes of about 200 characters against a 4,000-character hand-off, 643 ms (measured before the edge rule was removed; not re-read after).
+
+**Observed.** "BP 84/50 …" against "84 over 50" has the same numbers but 5 characters of distance, so a short quote fails at 0.90 and a long one passes. An invented quote for H4 against the seeded hand-off that omits potassium fails as `below_threshold` (TS-05).
+
+**The Nov 16 scoring gate stays missed.** B2, B3 and B4 are open and no Anthropic key exists. B1 does not change that.
+
+**Not run.** No browser check (nothing calls the module). Nothing on Vercel. Not pushed.

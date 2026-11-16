@@ -1,27 +1,29 @@
-# Handoff — Mon Nov 16, 2026 (A5 closed, not pushed; B1 next)
+# Handoff — Mon Nov 16, 2026 (B1 closed, not pushed; B2 next)
 
 ## 1. Current Objective
-**B1**, two-step quote check (0.86, or 0.90 with numbers; REQ-FUNC-031, 032, 131; `lib/scoring/quotes.ts`; depends on A4, done). Verify: `pnpm vitest run tests/unit/quotes.test.ts`.
+**B2**, confidence and tiers (0.92 / 0.70; REQ-FUNC-033, 066; `lib/confidence.ts`; depends on B1, done). Verify: `pnpm vitest run tests/unit/confidence.test.ts`. Contract: SDD §7.3, §7.4 last paragraph.
 
-L3 order from the Deps column: B1 → B2 → B3 → B4 → B5.
+L3 order from the Deps column: B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`. A5 code: `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes), `18790f3` (retry-exception tests); HEAD is the records commit after them. **Not pushed.** `origin/main` is at `1117c88`. Confirm with `git status -sb`.
+- Branch `main`. B1 code: `bf5314b`; HEAD is the records commit after it. A5 code: `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes), `18790f3` (retry-exception tests). **Nothing since `1117c88` is pushed.** `origin/main` is at `1117c88`. Confirm with `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
-- Live site `https://shiftready-mauve.vercel.app` deploys from `main`: it has A3 and A4, not A5. Hosted guest creation is 0 and 0; kill switch on; no Anthropic key.
+- Live site `https://shiftready-mauve.vercel.app` deploys from `main`: it has A3 and A4, not A5 or B1. Hosted guest creation is 0 and 0; kill switch on; no Anthropic key.
 - **Hosted database: still the old patient id `synthea-bed12` and the old scenario title** (C21, C20). Not touched.
 - Local database: seeded, `synthetic-bed12`, neutral title, guest limits open. It holds a few test attempts from the A5 browser check (one guest learner).
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `18790f3`.
-- [VERIFIED] `pnpm vitest run`: 776 passed, 23 files, on `18790f3`. `tests/unit/attempts.test.ts`: 55. `tests/db/attempts.test.ts`: 35.
-- [VERIFIED] `pnpm build`: passed with `/api/attempts` and `/api/attempts/[id]/submit`, on `18790f3`.
+- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `bf5314b`.
+- [VERIFIED] `pnpm vitest run`: 858 passed, 24 files, on `bf5314b`. `tests/unit/quotes.test.ts`: 82.
+- [VERIFIED] `pnpm build`: passed, on `bf5314b`.
+- [VERIFIED] Subagent spec review of B1; its one confirmed hole was in an unapproved edge rule, which was removed. Not repeated after the removal.
 - [VERIFIED] Browser, local dev server, guest learner, on `ab47047`: start, counter, draft restored after reload, dropped reply then "Try again", conflict then unsent text kept across reload and copied into a new attempt, "Submitted. Scoring is not available yet.", one request on a double click, 375 px, no server errors.
 - [VERIFIED] Subagent spec review of A5 on `cf72ff2`; 3 findings fixed in `ab47047`. Not repeated after the fixes.
-- [BLOCKED] Scoring. The Mon Nov 16 risk gate ("typed hand-off scores end to end with a real Claude call") is **missed**: B1 to B4 are open and there is no Anthropic key. A5 being complete is a separate result.
+- [BLOCKED] Scoring. The Mon Nov 16 risk gate ("typed hand-off scores end to end with a real Claude call") is **missed**: B2 to B4 are open and there is no Anthropic key. A5 and B1 being complete are separate results.
 - [BLOCKED] Public-access gate: D2, D3, D10, the hosted steps in §5, then Sim reopens hosted guests. Model calls: D7-D9 and a key with a cap.
 
 ## 4. Modified & Key Files
+- `lib/scoring/quotes.ts` (B1): `checkQuote`, `checkQuoteIn`, `prepareTranscript`, `verifyItemQuotes`, `NEGATION_MARKERS`, types `QuoteCheck`, `QuoteCheckedItem`. Tests: `tests/unit/quotes.test.ts`.
 - `lib/attempts.ts`: `startAttempt`, `submitAttempt`, `readOpenAttempt`, route options and handlers. B4 extends `submitAttemptHandler` and the reply type.
 - `lib/handoff-text.ts`: `HANDOFF_MAX_CHARS`, `handoffLength`, `validateHandoffText`.
 - `app/api/attempts/route.ts`, `app/api/attempts/[id]/submit/route.ts`: one `withApi` line each.
@@ -31,6 +33,8 @@ L3 order from the Deps column: B1 → B2 → B3 → B4 → B5.
 - Tests: `tests/unit/attempts.test.ts`, `tests/db/attempts.test.ts` (throwaway schema; `createApi` with the real options and handlers).
 
 ## 5. Active Decisions & Constraints
+- **C28 (Sim, Nov 16):** a verified quote proves the wording occurs in the hand-off, not that the model's verdict is right. `QuoteCheck` is discriminated on `verified`: success has `similarity` and `match` (`tokenStart` inclusive, `tokenEnd` exclusive, normalized-transcript tokens); failure has `bestTextSimilarity` and `reason`, `match: null`. **B2 never reads `bestTextSimilarity` as evidence.** Earliest occurrence is B1's selection only; **B3 reads the context around a match** (negation directly before it, corrections, retractions, repeated quotes) and maps positions to the original text.
+- **For Sim to confirm from B1:** the ten negation markers added to the seven of SDD §6.3; whether B1 should do more about a marker just outside a fuzzy window (pinned limit in the tests).
 - **C22:** A5 leaves submitted attempts at `scoring_status = 'not_started'`; the submit reply is `{ attemptId, status, scoringStatus }`. B4 restores SDD `SubmitRes` and decides how those attempts get scored (proposal in KNOWN_ISSUES, not approved).
 - **C24:** 4,000 characters is a demo default, counted in code points with a line break as 1. Not a token budget; B4 measures its own bounds (C03).
 - **C23:** no limit on non-model requests or attempt creation. Sim to decide before hosted guests are reopened.
@@ -47,12 +51,14 @@ L3 order from the Deps column: B1 → B2 → B3 → B4 → B5.
 
 ## 6. Risks & Failing Checks
 - No failing checks.
-- Schedule: today's scoring gate is missed. B1, B2, B3, B4 and B5 remain, the freeze is Tue Nov 17, and B4 needs decisions only Sim can make (key, cap, D7-D9). The gate's fallback is "ship dashboard + back-test only; scoring shown as Partial".
+- Schedule: today's scoring gate is missed. B2, B3, B4 and B5 remain, the freeze is Tue Nov 17, and B4 needs decisions only Sim can make (key, cap, D7-D9). The gate's fallback is "ship dashboard + back-test only; scoring shown as Partial".
 - No test drives the panel component itself; its rules are tested as pure functions and in the browser. Storage unavailable and a second guest in one tab were not tried in a browser.
 - No database constraint enforces one open attempt per learner and scenario (advisory lock only).
 - Pushing A5 deploys it to the live site, where nobody can sign in while hosted guests are closed.
 
 ## 7. Dead Ends (Do Not Retry)
+- An edge rule in the quote check (reject a fuzzy window with a negation marker just outside it): three versions, each needed an invented reach and still leaked or rejected inconsistently. Removed; do not rebuild without a rule from Sim.
+- `console.log` in a vitest test is hidden by the default reporter; use `--reporter=verbose`.
 - A source check that greps `lib/attempts.ts` with its comments: the header names the tables it must not read. Strip comments first.
 - Importing the route files in a database test: they bind `db()`, which points at the real local schema, not the throwaway one. Use `createApi` with the exported options and handlers.
 - `maxLength` on the hand-off box: it truncates a paste silently, which Sim ruled out.
@@ -65,4 +71,4 @@ L3 order from the Deps column: B1 → B2 → B3 → B4 → B5.
 - Supabase transaction pooler (6543). The Bash hook blocks heredocs with SQL writes. Do not read `.env.local` or `.env.hosted*`. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket B1 in Plan Mode and wait for my approval."
+In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket B2 in Plan Mode and wait for my approval."
