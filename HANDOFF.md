@@ -6,16 +6,16 @@
 L3 order from the Deps column: B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`. B1 code: `bf5314b`; HEAD is the records commit after it. A5 code: `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes), `18790f3` (retry-exception tests). **Nothing since `1117c88` is pushed.** `origin/main` is at `1117c88`. Confirm with `git status -sb`.
+- Branch `main`. B1 code: `bf5314b`, `2bbd483`; HEAD is the records commit after it. A5 code: `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes), `18790f3` (retry-exception tests). **Nothing since `1117c88` is pushed.** `origin/main` is at `1117c88`. Confirm with `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
 - Live site `https://shiftready-mauve.vercel.app` deploys from `main`: it has A3 and A4, not A5 or B1. Hosted guest creation is 0 and 0; kill switch on; no Anthropic key.
 - **Hosted database: still the old patient id `synthea-bed12` and the old scenario title** (C21, C20). Not touched.
 - Local database: seeded, `synthetic-bed12`, neutral title, guest limits open. It holds a few test attempts from the A5 browser check (one guest learner).
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `bf5314b`.
-- [VERIFIED] `pnpm vitest run`: 858 passed, 24 files, on `bf5314b`. `tests/unit/quotes.test.ts`: 82.
-- [VERIFIED] `pnpm build`: passed, on `bf5314b`.
+- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `2bbd483`.
+- [VERIFIED] `pnpm vitest run`: 855 passed, 24 files, on `2bbd483`. `tests/unit/quotes.test.ts`: 79.
+- [VERIFIED] `pnpm build`: passed, on `2bbd483`. Timing, three runs: 853, 568, 523 ms for 11 fuzzy quotes of about 200 characters against a 4,000-character hand-off.
 - [VERIFIED] Subagent spec review of B1; its one confirmed hole was in an unapproved edge rule, which was removed. Not repeated after the removal.
 - [VERIFIED] Browser, local dev server, guest learner, on `ab47047`: start, counter, draft restored after reload, dropped reply then "Try again", conflict then unsent text kept across reload and copied into a new attempt, "Submitted. Scoring is not available yet.", one request on a double click, 375 px, no server errors.
 - [VERIFIED] Subagent spec review of A5 on `cf72ff2`; 3 findings fixed in `ab47047`. Not repeated after the fixes.
@@ -33,8 +33,8 @@ L3 order from the Deps column: B2 → B3 → B4 → B5.
 - Tests: `tests/unit/attempts.test.ts`, `tests/db/attempts.test.ts` (throwaway schema; `createApi` with the real options and handlers).
 
 ## 5. Active Decisions & Constraints
-- **C28 (Sim, Nov 16):** a verified quote proves the wording occurs in the hand-off, not that the model's verdict is right. `QuoteCheck` is discriminated on `verified`: success has `similarity` and `match` (`tokenStart` inclusive, `tokenEnd` exclusive, normalized-transcript tokens); failure has `bestTextSimilarity` and `reason`, `match: null`. **B2 never reads `bestTextSimilarity` as evidence.** Earliest occurrence is B1's selection only; **B3 reads the context around a match** (negation directly before it, corrections, retractions, repeated quotes) and maps positions to the original text.
-- **For Sim to confirm from B1:** the ten negation markers added to the seven of SDD §6.3; whether B1 should do more about a marker just outside a fuzzy window (pinned limit in the tests).
+- **C28 (Sim, Nov 16):** an exact result means the quote's tokens occur in the hand-off; a fuzzy result means similar enough under the matching rules, **not** that the wording occurs. Neither proves the verdict is right, and agreement inside the window does not establish agreement with the context. `QuoteCheck` is discriminated on `verified`: success has `similarity` and `match` (`tokenStart` inclusive, `tokenEnd` exclusive, normalized-transcript tokens); failure has `bestTextSimilarity` and `reason`, `match: null`. **B2 never reads `bestTextSimilarity` as evidence.** Earliest occurrence is B1's selection only; **B3 must address the context around a match** (negation directly before it, corrections, retractions, repeated quotes) **before B4 can award credit**, and maps positions to the original text. The window-trimming case ("is stable …" against "is not stable …", strings in C28) is a required integration regression test for B3 and B4.
+- **Marker set (Sim, Nov 16):** 15 words, the seven of SDD §6.3 and eight approved as a documented extension. Plain `cant` and `wont` are not markers; C16 stays open for downstream handling.
 - **C22:** A5 leaves submitted attempts at `scoring_status = 'not_started'`; the submit reply is `{ attemptId, status, scoringStatus }`. B4 restores SDD `SubmitRes` and decides how those attempts get scored (proposal in KNOWN_ISSUES, not approved).
 - **C24:** 4,000 characters is a demo default, counted in code points with a line break as 1. Not a token budget; B4 measures its own bounds (C03).
 - **C23:** no limit on non-model requests or attempt creation. Sim to decide before hosted guests are reopened.

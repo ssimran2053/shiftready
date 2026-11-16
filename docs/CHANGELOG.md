@@ -638,3 +638,17 @@ Commit `bf5314b`. REQ-FUNC-031, 032; of REQ-FUNC-131 only "one result per input 
 **The Nov 16 scoring gate stays missed.** B2, B3 and B4 are open and no Anthropic key exists. B1 does not change that.
 
 **Not run.** No browser check (nothing calls the module). Nothing on Vercel. Not pushed.
+
+## 2026-11-16 — B1 follow-up: marker set settled, what "verified" means corrected (Sim)
+
+Commit `2bbd483`. REQ-FUNC-031, 032. Same two files. Sim's decisions on Nov 16 after reading the B1 result. **Where this entry and the B1 entry above disagree, this one is current.** No constant, schema, prompt or clinical content changed.
+
+- **Correction to the B1 entry and to C28 as first written.** They said a verified quote "proves that the wording occurs in the hand-off". That holds only for an exact match. **A fuzzy result establishes sufficient textual similarity under the matching rules, not that the quoted wording occurs:** up to 14% of the characters (10% with a number) may differ, and they may be whole words. The file header, C28, `PROJECT_STATE.md` and `HANDOFF.md` now say so.
+- **Marker set: 15 words.** The seven of SDD §6.3 plus eight approved by Sim as a documented extension: `none`, `neither`, `nor`, `denied`, `deny`, `denying`, `negative`, `unable`. This closes "for Sim to confirm: the marker set" above.
+- **Plain `cant` and `wont` are removed from the set.** Both are ordinary words. A fuzzy quote that reads "will" for "wont" can now verify. Their ambiguity stays with C16 for downstream handling. `can't` and `won't` still carry `not` after normalization and are compared.
+- **C28 made explicit.** Agreement of numbers and markers inside the window does not establish agreement with the context. B3 must address the surrounding negation, correction and retraction context before B4 can award credit.
+- **Required integration regression case for B3 and B4:** the window-trimming failure demonstrated in B1 ("is stable and he is resting …" verifies against "His pressure is not stable and he is resting …" at 83 of 86, tokens 4 to 19). The exact strings are in C28 and in `tests/unit/quotes.test.ts`. End to end, that item must not earn credit.
+
+**Measured (local, on `2bbd483`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/quotes.test.ts`: 79 passed (82 before: two marker cases and one trimming case for "wont" removed). `pnpm vitest run`: 855 passed, 24 files. `pnpm build`: passed. Timing on this revision, three runs on this machine: 853, 568 and 523 ms for 11 fuzzy quotes of about 200 characters against a 4,000-character hand-off. This replaces the 643 ms figure above, which was taken before the final code.
+
+**Not run.** No subagent review of this change. No browser check. Not pushed. The Nov 16 scoring gate stays missed.
