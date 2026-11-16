@@ -901,3 +901,81 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Ticket A5: hand-off panel */
+.handoff-panel {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.handoff-panel > p,
+.handoff-panel .message {
+  margin: 0;
+}
+
+.handoff-label {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.handoff-textarea {
+  width: 100%;
+  min-height: 14rem;
+  padding: 1rem;
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.handoff-textarea[readonly] {
+  opacity: 0.8;
+}
+
+.handoff-meta {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.handoff-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.handoff-count--over {
+  color: var(--danger);
+}
+
+.handoff-count--over::after {
+  content: " (over the limit)";
+}
+
+.handoff-locked-text {
+  width: 100%;
+  padding: 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.handoff-recovery {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-strong);
+}
+
+.handoff-recovery > p {
+  margin: 0;
+}

@@ -1,10 +1,14 @@
 // Ticket A3 (REQ-FUNC-011, 012, 013, 014). One approved scenario of the learner's own unit and its chart.
 // readScenarioChart applies the learner, notice and unit checks; a malformed id, an unknown id, another
-// unit's scenario and an unapproved scenario are all a 404. The hand-off panel is ticket A5.
+// unit's scenario and an unapproved scenario are all a 404.
+// Ticket A5 (REQ-FUNC-018, 019, 021, 037): the hand-off panel. The page passes it the caller's open
+// attempt id and the caller's own profile id (the key for drafts kept in the browser), nothing else.
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChartView } from '@/components/chart/ChartView';
-import { HANDOFF_NOT_AVAILABLE, READ_THE_CHART } from '@/components/learner/labels';
+import { HandoffPanel } from '@/components/handoff/HandoffPanel';
+import { READ_THE_CHART } from '@/components/learner/labels';
+import { readOpenAttempt } from '@/lib/attempts';
 import { db } from '@/lib/db';
 import { requirePageSession } from '@/lib/page-session';
 import { readScenarioChart } from '@/lib/scenarios';
@@ -18,6 +22,7 @@ export default async function ScenarioPage({ params }: { params: Promise<{ id: s
   const read = await readScenarioChart(db(), session, id);
   if (read.status === 'not_found') notFound();
   const { chart } = read;
+  const openAttemptId = chart.type === 'handoff' ? await readOpenAttempt(db(), session, chart.id) : null;
   return (
     <main className="page-shell app-shell">
       <header className="page-heading page-heading--wide">
@@ -28,7 +33,7 @@ export default async function ScenarioPage({ params }: { params: Promise<{ id: s
       <ChartView patientName={chart.patientName} lines={chart.lines} />
       <section className="surface" aria-labelledby="handoff-title">
         <h2 id="handoff-title">Hand-off</h2>
-        <p>{HANDOFF_NOT_AVAILABLE}</p>
+        {chart.type === 'handoff' ? <HandoffPanel scenarioId={chart.id} profileId={session.profileId} openAttemptId={openAttemptId} /> : null}
       </section>
       <p className="page-actions">
         <Link href="/learn">Back to scenarios</Link> · <Link href="/limitations">Limits and assumptions</Link>

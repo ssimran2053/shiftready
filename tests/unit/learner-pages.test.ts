@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ChartView, fhirBadgeText, lineNumberLabel } from '@/components/chart/ChartView';
-import { HANDOFF_NOT_AVAILABLE, NO_SCENARIOS, OPEN_CHART, scenarioHref } from '@/components/learner/labels';
+import { NO_SCENARIOS, OPEN_CHART, scenarioHref } from '@/components/learner/labels';
 import { ScenarioList } from '@/components/learner/ScenarioList';
 import { NOT_REVIEWED_TEXT } from '@/components/shared/NotReviewedBadge';
 import { SYNTHETIC_BANNER_TEXT } from '@/components/shared/SyntheticBanner';
@@ -259,10 +259,11 @@ describe('learner page files', () => {
     }
   });
 
-  it('the scenario page answers 404 for not_found and has no hand-off input yet', () => {
+  it('the scenario page answers 404 for not_found and hands the hand-off to the A5 panel', () => {
     expect(scenario).toContain("if (read.status === 'not_found') notFound();");
-    expect(scenario).toContain('{HANDOFF_NOT_AVAILABLE}');
-    expect(HANDOFF_NOT_AVAILABLE).toBe('Hand-off practice is not available yet.');
+    expect(scenario).toContain('readOpenAttempt(db(), session, chart.id)');
+    expect(scenario).toContain('<HandoffPanel scenarioId={chart.id} profileId={session.profileId} openAttemptId={openAttemptId} />');
+    // The page itself still holds no form control: they live in the panel.
     expect(scenario).not.toMatch(/<form|<textarea|<input|<button/);
   });
 
