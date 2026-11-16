@@ -5,7 +5,7 @@
   {
    "resource": {
     "resourceType": "Patient",
-    "id": "synthea-bed12",
+    "id": "synthetic-bed12",
     "meta": {
      "tag": [
       {
@@ -35,7 +35,7 @@
      "code": "IMP"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -47,7 +47,7 @@
      "text": "Acute decompensated heart failure, hospital day 3"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -59,7 +59,7 @@
      "text": "Hypertension"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -71,7 +71,7 @@
      "text": "Type 2 diabetes"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -83,7 +83,7 @@
      "text": "Penicillin (rash)"
     },
     "patient": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -97,7 +97,7 @@
      "text": "Furosemide 40 mg IV every 12 hours"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -111,7 +111,7 @@
      "text": "Metoprolol succinate 25 mg PO daily"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -125,7 +125,7 @@
      "text": "Atorvastatin 40 mg PO nightly"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -139,7 +139,7 @@
      "text": "Acetaminophen 650 mg PO every 6 hours as needed"
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     }
    }
   },
@@ -168,7 +168,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T22:00:00-08:00",
     "valueQuantity": {
@@ -202,7 +202,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T22:00:00-08:00",
     "valueQuantity": {
@@ -236,7 +236,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T22:00:00-08:00",
     "valueQuantity": {
@@ -270,7 +270,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T22:00:00-08:00",
     "valueQuantity": {
@@ -304,7 +304,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T22:00:00-08:00",
     "valueQuantity": {
@@ -338,7 +338,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T22:00:00-08:00",
     "valueQuantity": {
@@ -372,7 +372,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T14:00:00-08:00",
     "valueQuantity": {
@@ -406,7 +406,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T14:00:00-08:00",
     "valueQuantity": {
@@ -440,7 +440,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T14:00:00-08:00",
     "valueQuantity": {
@@ -474,7 +474,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T14:00:00-08:00",
     "valueQuantity": {
@@ -508,7 +508,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T14:00:00-08:00",
     "valueQuantity": {
@@ -542,7 +542,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T14:00:00-08:00",
     "valueQuantity": {
@@ -576,7 +576,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T22:00:00-08:00",
     "valueQuantity": {
@@ -610,7 +610,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T22:00:00-08:00",
     "valueQuantity": {
@@ -644,7 +644,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T22:00:00-08:00",
     "valueQuantity": {
@@ -678,7 +678,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T22:00:00-08:00",
     "valueQuantity": {
@@ -712,7 +712,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T22:00:00-08:00",
     "valueQuantity": {
@@ -746,7 +746,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T22:00:00-08:00",
     "valueQuantity": {
@@ -780,7 +780,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T02:45:00-08:00",
     "valueQuantity": {
@@ -814,7 +814,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T02:45:00-08:00",
     "valueQuantity": {
@@ -848,7 +848,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T02:45:00-08:00",
     "valueQuantity": {
@@ -882,7 +882,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T02:45:00-08:00",
     "valueQuantity": {
@@ -916,7 +916,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T02:45:00-08:00",
     "valueQuantity": {
@@ -950,7 +950,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T02:45:00-08:00",
     "valueQuantity": {
@@ -984,7 +984,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T05:00:00-08:00",
     "valueQuantity": {
@@ -1018,7 +1018,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T05:00:00-08:00",
     "valueQuantity": {
@@ -1052,7 +1052,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T05:00:00-08:00",
     "valueQuantity": {
@@ -1086,7 +1086,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-01T05:00:00-08:00",
     "valueQuantity": {
@@ -1120,7 +1120,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T05:00:00-08:00",
     "valueQuantity": {
@@ -1154,7 +1154,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T05:00:00-08:00",
     "valueQuantity": {
@@ -1188,7 +1188,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T05:00:00-08:00",
     "valueQuantity": {
@@ -1222,7 +1222,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-02T05:00:00-08:00",
     "valueQuantity": {
@@ -1256,7 +1256,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T01:30:00-08:00",
     "valueQuantity": {
@@ -1290,7 +1290,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T01:30:00-08:00",
     "valueQuantity": {
@@ -1324,7 +1324,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T01:30:00-08:00",
     "valueQuantity": {
@@ -1358,7 +1358,7 @@
      ]
     },
     "subject": {
-     "reference": "Patient/synthea-bed12"
+     "reference": "Patient/synthetic-bed12"
     },
     "effectiveDateTime": "2026-11-03T01:30:00-08:00",
     "valueQuantity": {

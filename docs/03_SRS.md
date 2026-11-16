@@ -451,7 +451,7 @@ Minimum fields. Identifiers below are for the seeded record.
 ```json
 {
   "resourceType": "Patient",
-  "id": "synthea-bed12",
+  "id": "synthetic-bed12",
   "meta": { "tag": [{ "system": "https://shiftready.example/tags", "code": "synthetic" }] },
   "name": [{ "family": "Synthetic", "given": ["Bed12"] }],
   "gender": "unknown"
@@ -467,7 +467,7 @@ Minimum fields. Identifiers below are for the seeded record.
   "status": "final",
   "category": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory" }] }],
   "code": { "coding": [{ "system": "http://loinc.org", "code": "2823-3", "display": "Potassium [Moles/volume] in Serum or Plasma" }] },
-  "subject": { "reference": "Patient/synthea-bed12" },
+  "subject": { "reference": "Patient/synthetic-bed12" },
   "valueQuantity": { "value": 3.1, "unit": "mEq/L" }
 }
 ```
@@ -481,7 +481,7 @@ Minimum fields. Identifiers below are for the seeded record.
   "status": "active",
   "intent": "order",
   "medicationCodeableConcept": { "text": "Furosemide 40 mg IV" },
-  "subject": { "reference": "Patient/synthea-bed12" }
+  "subject": { "reference": "Patient/synthetic-bed12" }
 }
 ```
 

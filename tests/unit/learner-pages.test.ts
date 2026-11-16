@@ -100,6 +100,15 @@ describe('ChartView', () => {
     expect(one).not.toContain('LOINC');
   });
 
+  it('shows no "synthea" on the patient screen: the Patient badge uses the neutral identifier (C21)', () => {
+    const html = chartHtml();
+    expect(html).toContain('<span class="fhir-badge">FHIR R4 Patient/synthetic-bed12</span>');
+    expect(html).not.toMatch(/synthea/i);
+    for (const file of ['content/fhir/bed12.bundle.json', 'content/charts/bed12.overlay.json', 'content/scenarios/bed12.scenario.json']) {
+      expect(readFileSync(path.join(ROOT, file), 'utf8'), file).not.toContain('synthea-bed12');
+    }
+  });
+
   it('marks no line: every line has the same class and no hint of the key', () => {
     const html = chartHtml();
     expect((html.match(/<li class="chart-line">/g) ?? []).length).toBe(20);

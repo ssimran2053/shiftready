@@ -54,7 +54,7 @@ describe('Bed 12 chart (F013, SRS §6.2)', () => {
 
   it('patient row is synthetic, labelled unreviewed, with a non-real name (N022)', () => {
     expect(chart.patient.is_synthetic).toBe(true);
-    expect(chart.patient.synthea_id).toBe('synthea-bed12');
+    expect(chart.patient.synthea_id).toBe('synthetic-bed12');
     expect(chart.patient.chart_json.reviewStatus).toBe('DRAFT: NOT CLINICALLY REVIEWED');
     expect(chart.patient.chart_json.origin).toContain('hand-built');
     const p = bundle.entry!.find((e) => e.resource?.resourceType === 'Patient')!.resource as FhirResource & {

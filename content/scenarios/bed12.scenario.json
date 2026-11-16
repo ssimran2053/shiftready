@@ -5,7 +5,7 @@
     "type": "handoff",
     "title": "Bed 12: Patient hand-off",
     "unitName": "4-West Med-Surg",
-    "patientSyntheaId": "synthea-bed12",
+    "patientSyntheaId": "synthetic-bed12",
     "version": "1.0",
     "status": "approved",
     "scenarioJson": {

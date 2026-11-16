@@ -201,7 +201,13 @@ async function main(): Promise<void> {
   try {
     console.log(`Target database: ${describeTarget(url)}`);
     const r = await renamePatientId(sql, from, to, { apply });
-    console.log(`${apply ? 'APPLIED' : 'DRY RUN (rolled back; pass --apply to keep it)'}: ${r.status}`);
+    if (r.status !== 'renamed') {
+      // Nothing was written, with or without --apply.
+      console.log(`NO CHANGE: ${r.status}`);
+      console.log(`  patient (internal id): ${r.patientId ?? 'none'}`);
+      return;
+    }
+    console.log(`${r.applied ? 'APPLIED' : 'DRY RUN (rolled back; pass --apply to keep it)'}: ${r.status}`);
     console.log(`  patient (internal id, unchanged): ${r.patientId ?? 'none'}`);
     console.log(`  replaced: ${r.replaced.bundleOccurrences} in the FHIR bundle, ${r.replaced.chartJsonOccurrences} in chart_json, ${r.replaced.chartLineRefs} chart line reference(s)`);
     console.log(`  left alone: ${r.untouched.chartLines} chart lines, ${r.untouched.scenarios} scenario(s), and everything that points at them`);

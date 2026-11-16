@@ -1,11 +1,11 @@
 {
-  "syntheaId": "synthea-bed12",
+  "syntheaId": "synthetic-bed12",
   "displayName": "Bed 12, synthetic patient",
   "origin": "hand-built synthetic bundle (docs/06a_fhir_bundles.json), not Synthea output",
   "reviewStatus": "DRAFT: NOT CLINICALLY REVIEWED",
   "source": "docs/06a_Synthetic_Scenarios_and_Policies.md §2.1",
   "lines": [
-    { "lineNo": 1, "section": "Demographics", "label": "Patient", "value": "Bed 12, synthetic patient, 72-year-old man", "fhirRef": "Patient/synthea-bed12" },
+    { "lineNo": 1, "section": "Demographics", "label": "Patient", "value": "Bed 12, synthetic patient, 72-year-old man", "fhirRef": "Patient/synthetic-bed12" },
     { "lineNo": 2, "section": "Problems", "label": "Primary problem", "value": "Acute decompensated heart failure, hospital day 3", "fhirRef": "Condition/cond-bed12-1" },
     { "lineNo": 3, "section": "Problems", "label": "Other problems", "value": "Hypertension, type 2 diabetes", "fhirRef": "Condition/cond-bed12-2" },
     { "lineNo": 4, "section": "Allergies", "label": "Allergy", "value": "Penicillin (rash)", "fhirRef": "AllergyIntolerance/allergy-bed12" },

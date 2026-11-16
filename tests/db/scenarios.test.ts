@@ -253,6 +253,17 @@ describe.skipIf(!url)('A3 scenario readers', () => {
       expect(line(5).loincCode).toBeNull();
     });
 
+    it('the patient identifier is the neutral synthetic one everywhere it is stored or shown (C21)', async () => {
+      const read = await readScenarioChart(sql, westLearner, bed12Id);
+      if (read.status !== 'ok') throw new Error('expected the Bed 12 chart');
+      expect(read.chart.lines.find((l) => l.lineNo === 1)!.fhirRef).toBe('Patient/synthetic-bed12');
+      expect(JSON.stringify(read)).not.toMatch(/synthea/i);
+      const [p] = await sql<{ synthea_id: string; old: number }[]>`
+        select synthea_id, (select count(*)::int from patients x where x::text like '%synthea-bed12%') as old from patients`;
+      expect(p).toEqual({ synthea_id: 'synthetic-bed12', old: 0 });
+      expect((await sql<{ n: number }[]>`select count(*)::int as n from chart_lines where fhir_resource_ref like '%synthea-%'`)[0]!.n).toBe(0);
+    });
+
     it('Line #11 keeps the approved demo wording (Sim, Nov 15; SRS §6.2 says "PVC ectopy on telemetry")', async () => {
       const read = await readScenarioChart(sql, westLearner, bed12Id);
       if (read.status !== 'ok') throw new Error('expected the Bed 12 chart');
