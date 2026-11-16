@@ -434,3 +434,35 @@ Commits `6512c98` and `200842a`. REQ-FUNC-011 (partly), 012, 014; the pages also
 **Browser (local dev server, guest learner, Nov 15).** `/learn`: the banner, the Bed 12 card with "Not clinically reviewed", "Open chart". Chart page: banner, review label, lines #1 to #20 in order, 14 provenance badges, Line #14 "K⁺ 3.1 mEq/L, repeat BMP pending" with `FHIR R4 Observation/obs-k-31 | LOINC 2823-3`, "Hand-off practice is not available yet.", no form or button. A random id and two malformed ids: 404. Without a cookie both pages redirect. The served HTML held none of 22 key, cue and scoring field names searched for. No horizontal scroll at 375 px on either page. No server errors; the only console errors were the deliberate 404 requests.
 
 **Not run.** An unapproved scenario id and an educator-only cookie in a browser (database tests only: no unapproved scenario exists locally, and the learner cookie cannot be removed from page script). Nothing on Vercel: nothing is pushed. The review was not repeated after `200842a`.
+
+## 2026-11-15 — Content decisions from the A3 review: neutral title, Line #11, Synthea id, vitals wording (Sim)
+
+Commit `cf75cd4`. Sim's decisions on the four questions the A3 spec review raised (KNOWN_ISSUES Q1 to Q4). This is a **clinical content change**, made on Sim's instruction (`CLAUDE.md` §6: content in `content/` changes only when a ticket or Sim says so). No threshold, constant, warning rule or schema changed. Scenario version stays `1.0`.
+
+**Q1. Neutral title before submission (done).**
+- **Decision:** the scenario is "Bed 12: Patient hand-off" on the list and the chart before submission. The chart values stay visible, so the learner identifies the findings from the evidence. The descriptive title "Bed 12: Falling Pressure and Low Potassium" may appear on the results page after submission. It must not be exposed before submission through page metadata, accessibility labels or serialized page data.
+- **Changed:** `content/scenarios/bed12.scenario.json`. `scenario.title` is the neutral title, so `scenarios.title` and everything that reads it are neutral. The descriptive title is `secrets.scriptJson.resultsTitle`, stored in `scenario_secrets.script_json`, with the rule beside it.
+- **Why the secrets table, not `scenario_json`:** the first attempt put it in `scenario_json`, and an existing A2 test failed ("keeps cue phrases and allowed numbers out of scenario_json"). That test is right: `scenario_json` is display data (SDD §12) and "Low Potassium" is a finding. The test was left as it is and the title moved. `script_json` held `{}` because voice is cut; it now holds these two keys. This deviates from the A2 entry above ("`script_json` is `{}`").
+- **Not built:** nothing reads `resultsTitle` yet. B5 may return it only for a submitted attempt owned by the caller (KNOWN_ISSUES C20).
+- **Deviation from `06a`:** `06a` §2 uses the descriptive wording as the scenario heading. The spec is read-only; this entry is the correction.
+- **Hosted database:** it still holds the old title and was not touched. It must be reseeded with the same `DEMO_AS_OF` before A3 is deployed (C20, C07). The local database was reseeded: 2 units, 26 profiles, 20 chart lines, 11 key items, 12 seeded attempts, the same warning levels.
+
+**Q2. Line #11 (recorded, no change).** "Telemetry / Rhythm / Sinus tachycardia with new PVCs" is the approved demo wording. SRS §6.2 lists Line #11 as "PVC ectopy on telemetry"; `06a` §2.1 has the wording shown. This is a deliberate exception to the spec order (`CLAUDE.md` §2.4 puts the SRS above `06a`). The SRS is read-only for Claude, so this entry is the correction until Sim reconciles SRS §6.2 through the document-change process. A database test now pins the wording.
+
+**Q3. Synthea identifier (approved, not started).** Sim approved replacing the Patient id `synthea-bed12` with a neutral synthetic identifier across the resource, references, seed and tests, and asked for the boundary extensions first. Nothing was edited. They are:
+- `content/fhir/bed12.bundle.json`: the Patient `id` and every `Patient/synthea-bed12` reference (46 lines mention it).
+- `content/charts/bed12.overlay.json` (`syntheaId`, Line #1 `fhirRef`), `content/scenarios/bed12.scenario.json` (`patientSyntheaId`).
+- `tests/unit/chart-import.test.ts` (pins the id), `tests/db/scenarios.test.ts`.
+- A reseed of the local and the hosted database.
+- **Blocker 1:** `docs/06a_fhir_bundles.json` (119 lines) and SRS §6.3 carry the same id. Both are read-only for Claude, and `chart-import.test.ts` requires the content bundle to equal the `06a` bundle exactly. Either Sim changes those two documents, or the test is changed to allow exactly this one id difference. The second weakens a spec-conformance test and needs Sim's explicit yes.
+- **Blocker 2:** the importer upserts patients on `synthea_id`. A new id creates a second patient and leaves the old patient and its 20 chart lines behind. Removing them is a delete on both databases and needs an approved step.
+- **Not in scope unless Sim says so:** the column name `patients.synthea_id` and the script name `scripts/synthea-to-chart.ts`, which are SDD names (CHANGELOG 2026-11-12 A1).
+- No neutral id has been chosen. A proposal for Sim: `synthetic-bed12`.
+
+**Q4. Vitals wording (recorded, no content change).** The existing readings stay. The chart is described as "Vitals and blood-pressure trend": blood pressure is a four-value trend (Line #10); heart rate, respiratory rate, SpO₂ and temperature are single readings (Lines #12, #13). **REQ-FUNC-012 is partial** pending additional approved trend data. No screen carried the phrase "vitals trends", so no UI text changed; the wording is for records, the deck and the form answers (S1 to S3), which must not say "vitals trends". A test pins that Line #10 is the only trend.
+
+**Tests added.** Title: the database and both readers return the neutral title, with no finding word in it; the descriptive title is only in `scenario_secrets`; no pre-submission source file names `resultsTitle`, `scenario_json`, `script_json` or `scenario_secrets`; page metadata is fixed text; no accessibility attribute carries a title; rendered list and chart hold the neutral title only while the chart values stay visible.
+
+**Measured (local Postgres, on `cf75cd4`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 650 passed, 19 files (641 before). `pnpm build`: passed. Browser, local dev server, guest learner: the list card and the chart heading read "Bed 12: Patient hand-off"; browser tab titles are "Learner — ShiftReady" and "Scenario — ShiftReady"; the served HTML of both pages and the chart page's serialized page data hold no "Falling Pressure", "Low Potassium" or `resultsTitle`; no `aria-label`, `title` or `alt` attribute mentions Bed 12; Line #14 still shows "K⁺ 3.1 mEq/L, repeat BMP pending".
+
+**Not run.** Nothing on Vercel or the hosted database. No subagent review of this change.
