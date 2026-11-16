@@ -466,3 +466,35 @@ Commit `cf75cd4`. Sim's decisions on the four questions the A3 spec review raise
 **Measured (local Postgres, on `cf75cd4`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 650 passed, 19 files (641 before). `pnpm build`: passed. Browser, local dev server, guest learner: the list card and the chart heading read "Bed 12: Patient hand-off"; browser tab titles are "Learner — ShiftReady" and "Scenario — ShiftReady"; the served HTML of both pages and the chart page's serialized page data hold no "Falling Pressure", "Low Potassium" or `resultsTitle`; no `aria-label`, `title` or `alt` attribute mentions Bed 12; Line #14 still shows "K⁺ 3.1 mEq/L, repeat BMP pending".
 
 **Not run.** Nothing on Vercel or the hosted database. No subagent review of this change.
+
+## 2026-11-15 — C21: `synthetic-bed12` approved; in-place rename prepared, rename deferred (Sim)
+
+Commit `88e0d13`. Sim's decisions on Nov 15, replacing the open points of Q3 in the entry above. No content, spec, schema or database changed in this commit.
+
+**Decisions (Sim)**
+- **`synthetic-bed12` is the replacement identifier.**
+- **Boundary:** the content and test files listed above, plus the exact matching identifier references in `docs/06a_fhir_bundles.json` and SRS §6.3. **The exact bundle-equality test stays.**
+- **If those two documents cannot be edited, prepare the precise edits and defer the rename until they are applied.**
+- **Prefer an in-place update** of the existing patient over deleting and recreating records. Handle fresh and already-seeded databases. Fail clearly if both identifiers exist.
+- **No automatic deletion in the seed.**
+- `patients.synthea_id` and `scripts/synthea-to-chart.ts` keep their names for this ticket.
+- Test locally first. Hosted changes are a separately reviewed execution step.
+
+**The two documents are inaccessible, so the rename is deferred.** `.claude/settings.json` denies Edit on `docs/03_SRS.md` and `docs/06a_fhir_bundles.json`, and `CLAUDE.md` §6 says not to use the shell to get around deny rules. The precise edits are in `patches/c21-synthetic-bed12-docs.patch`: 49 changed lines (3 in SRS §6.3, 46 in the `bed12` bundle), each differing from its original only in the identifier. It was generated without modifying either file, and `git apply --check` accepts it. Sim applies it with `git apply patches/c21-synthetic-bed12-docs.patch`. The other two beds' ids in the same file (`synthea-bed07`, `synthea-bed21`) are not in the patch: Sim's wording was the exact matching references, and those beds are deferred.
+
+**In-place update is possible (inspected on the local database, read-only).** Everything that depends on the patient points at its internal uuid: 20 chart lines and 1 scenario directly; 11 key items and 132 feedback items through the chart lines; 12 attempts through the scenario. The only constraints on `patients` are its primary key, `unique (synthea_id)`, and the two foreign keys to `patients(id)`. The old identifier is stored in exactly four places: `patients.synthea_id`, `patients.fhir_bundle_json` (46 occurrences), `patients.chart_json` (1), and `chart_lines.fhir_resource_ref` of Line #1. No other table holds it.
+
+**`scripts/rename-patient-id.ts` (new; outside the boundary Sim listed, added as the "targeted migration").** A command, not a file in `db/migrations/`, on purpose: `pnpm db:migrate` would run a migration automatically, before the content has the new id, and the next seed would then create a second patient.
+- One transaction: locks the rows, updates the four places, measures, and commits or rolls back.
+- **Dry run by default**; `--apply` keeps the change. It prints the target's host, port and database, never credentials.
+- Only the old id exists: renamed. Only the new id exists: `already_renamed`, no write, unless old references remain, which is an error. Neither exists (a fresh database): `nothing_to_rename`; the seed then creates the new id. **Both exist: error, nothing changed.**
+- It also refuses when the old id is part of a longer identifier in the stored data, or when one identifier contains the other.
+- It contains no delete. `scripts/seed.ts` is unchanged.
+
+**Not done, by decision or because it is deferred**
+- The content files and the two tests still say `synthea-bed12`. They change after the doc patch is applied.
+- The local database was not renamed. Only a dry run was made against it: "renamed; 46 in the FHIR bundle, 1 in chart_json, 1 chart line reference; 20 chart lines and 1 scenario left alone; still stored elsewhere: nowhere". Applying it now would put the local database ahead of the content, and the next seed would create a second patient.
+- The hosted database was not touched or read.
+- **The seed has no guard** against seeding new-id content onto a database that still holds the old id. A test shows this creates a second patient. A guard that refuses (it would not delete) belongs in `scripts/synthea-to-chart.ts`, which is outside the approved boundary; for now the order in KNOWN_ISSUES C21 is the protection. Sim to say whether to add it.
+
+**Measured (local Postgres, on `88e0d13`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/db/rename-patient-id.test.ts`: 21 passed. `pnpm vitest run`: 671 passed, 20 files (650 before). `pnpm build`: passed. The tests run in throwaway schemas and start from whatever identifier the seed produces, so they hold before and after the content changes. They show: a dry run changes nothing; the rename keeps the patient's uuid, all 20 chart line ids, the 11 key-item links, the 132 feedback-item links and the scenario link, writes only the patient row and Line #1, and leaves the old identifier nowhere in the schema; a second run writes nothing; a reseed with the new identifier lands on the same patient and lines.

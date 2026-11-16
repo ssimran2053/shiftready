@@ -6,20 +6,21 @@
 L3 order from the Deps column: A5 → B1 → B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`, HEAD is the records commit after `cf75cd4`. `origin/main` = `d15985c`; **17 local commits, none pushed**. Check with `git log --oneline origin/main..HEAD`.
+- Branch `main`, HEAD is the records commit after `88e0d13`. `origin/main` = `d15985c`; **19 local commits, none pushed**. Check with `git log --oneline origin/main..HEAD`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
 - Live site `https://shiftready-mauve.vercel.app` runs `d15985c` (no A3, no A4). Hosted guest creation 0 and 0, session hours null, kill switch on, no Anthropic key.
 - Local database: seeded; guest limits open (100, 10, 168 h); kill switch on; one or more local test guests exist.
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `cf75cd4`.
-- [VERIFIED] `pnpm vitest run`: 650 passed, 19 files, on `cf75cd4`.
+- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `88e0d13`.
+- [VERIFIED] `pnpm vitest run`: 671 passed, 20 files, on `88e0d13`.
+- [VERIFIED] `pnpm vitest run tests/db/rename-patient-id.test.ts`: 21 passed, on `88e0d13`. Dry run of the rename on the local database: nothing written.
 - [VERIFIED] `pnpm vitest run tests/db/scenarios.test.ts tests/unit/learner-pages.test.ts`: 73 passed, on `cf75cd4`.
 - [VERIFIED] `pnpm build`: passed with `/learn/scenarios/[id]`, on `cf75cd4`.
 - [VERIFIED] Browser, local dev server, guest learner, on `cf75cd4`: list and chart read "Bed 12: Patient hand-off"; served HTML and serialized page data hold no descriptive title.
 - [VERIFIED] Browser, local dev server, guest learner, on `200842a`: `/learn` shows the banner and the Bed 12 card; chart shows lines #1 to #20 and 14 badges; random and malformed ids 404; no scroll at 375 px.
 - [VERIFIED] Subagent spec review of A3 on `6512c98`; the one confirmed gap (banner missing on the list) fixed in `200842a`. A4 reviewed twice earlier.
-- [BLOCKED] Nov 15 public-access gate (today): needs D2, D3, D10, then Sim reopens hosted guests. Model calls: D7-D9 and an Anthropic key with a cap. The Synthea id replacement (C21) waits on two decisions from Sim.
+- [BLOCKED] Nov 15 public-access gate (today): needs D2, D3, D10, then Sim reopens hosted guests. Model calls: D7-D9 and an Anthropic key with a cap. The Synthea id rename (C21) waits for Sim to apply the doc patch.
 
 ## 4. Modified & Key Files
 - `lib/scenarios.ts:62-117`: `listScenarios`, `readScenarioChart`; `:1-11` the rule on what may be read.
@@ -35,7 +36,8 @@ L3 order from the Deps column: A5 → B1 → B2 → B3 → B4 → B5.
 - **C15:** `normalize` is not idempotent (Sim). Normalize original text once; never normalize a result. **C16:** plain `cant`, `wont` are kept. **C13:** B3 maps matches back to the original text; B1 compares numbers as whole tokens.
 - **C17:** `GET /api/scenarios` is deferred. **F011 is partial** until A5, B4, B5. **F012 is partial**: say "Vitals and blood-pressure trend", never "vitals trends".
 - **C20, title:** before submission the scenario is "Bed 12: Patient hand-off" everywhere (visible text, metadata, labels, page data). The descriptive title is only in `scenario_secrets.script_json.resultsTitle`; B5 may return it for a submitted attempt owned by the caller. `scenario_json` must hold no finding word. **The hosted database still has the old title: reseed it before deploying A3.**
-- **Line #11** stays "Sinus tachycardia with new PVCs" (Sim); SRS §6.2 is Sim's to reconcile. **C21:** replacing the `synthea-bed12` id is approved but not started; it needs Sim's answer on the read-only `06a` bundle and SRS §6.3, and on removing the old patient row. Do not edit `content/` beyond a recorded decision.
+- **Line #11** stays "Sinus tachycardia with new PVCs" (Sim); SRS §6.2 is Sim's to reconcile. Do not edit `content/` beyond a recorded decision.
+- **C21, Synthea id:** `synthetic-bed12` is approved; the rename is prepared and deferred. Sim first runs `git apply patches/c21-synthetic-bed12-docs.patch` (the two spec files are on the Edit deny list; the bundle-equality test stays exact). Then: same id in the three content files and two tests; `pnpm tsx scripts/rename-patient-id.ts --from synthea-bed12 --to synthetic-bed12` (dry run), `--apply`, `pnpm seed`. **Rename before seeding**, or a second patient is created. Hosted is a separately reviewed step. No deletion anywhere.
 - Hosted `DATABASE_URL` stays on port 5432 (C10). Hosted scripts: `pnpm tsx --env-file=.env.hosted scripts/<name>.ts`. `DEMO_AS_OF` on Vercel must equal the seed's (C07).
 - Every route uses `withApi`; every server page `requirePageSession`; model calls only through `runModelAction`.
 - Open: D2, D3, D4, D7-D11. Commit format `CLAUDE.md` §9. Never `git add -A`. Ask Sim before every push.
