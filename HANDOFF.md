@@ -6,19 +6,19 @@
 L3 order from the Deps column: B1 → B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`. A5 code: `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes); HEAD is the records commit after them. **Not pushed.** `origin/main` is at `1117c88`. Confirm with `git status -sb`.
+- Branch `main`. A5 code: `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes), `18790f3` (retry-exception tests); HEAD is the records commit after them. **Not pushed.** `origin/main` is at `1117c88`. Confirm with `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
 - Live site `https://shiftready-mauve.vercel.app` deploys from `main`: it has A3 and A4, not A5. Hosted guest creation is 0 and 0; kill switch on; no Anthropic key.
 - **Hosted database: still the old patient id `synthea-bed12` and the old scenario title** (C21, C20). Not touched.
 - Local database: seeded, `synthetic-bed12`, neutral title, guest limits open. It holds a few test attempts from the A5 browser check (one guest learner).
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `ab47047`.
-- [VERIFIED] `pnpm vitest run`: 770 passed, 23 files, on `ab47047`. `tests/unit/attempts.test.ts`: 55. `tests/db/attempts.test.ts`: 29.
-- [VERIFIED] `pnpm build`: passed with `/api/attempts` and `/api/attempts/[id]/submit`.
-- [VERIFIED] Browser, local dev server, guest learner: start, counter, draft restored after reload, dropped reply then "Try again", conflict then unsent text kept across reload and copied into a new attempt, "Submitted. Scoring is not available yet.", one request on a double click, 375 px, no server errors.
+- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `18790f3`.
+- [VERIFIED] `pnpm vitest run`: 776 passed, 23 files, on `18790f3`. `tests/unit/attempts.test.ts`: 55. `tests/db/attempts.test.ts`: 35.
+- [VERIFIED] `pnpm build`: passed with `/api/attempts` and `/api/attempts/[id]/submit`, on `18790f3`.
+- [VERIFIED] Browser, local dev server, guest learner, on `ab47047`: start, counter, draft restored after reload, dropped reply then "Try again", conflict then unsent text kept across reload and copied into a new attempt, "Submitted. Scoring is not available yet.", one request on a double click, 375 px, no server errors.
 - [VERIFIED] Subagent spec review of A5 on `cf72ff2`; 3 findings fixed in `ab47047`. Not repeated after the fixes.
-- [NOT DONE] Scoring. The Mon Nov 16 risk gate ("typed hand-off scores end to end with a real Claude call") is not met: B1 to B4 are open and there is no Anthropic key.
+- [BLOCKED] Scoring. The Mon Nov 16 risk gate ("typed hand-off scores end to end with a real Claude call") is **missed**: B1 to B4 are open and there is no Anthropic key. A5 being complete is a separate result.
 - [BLOCKED] Public-access gate: D2, D3, D10, the hosted steps in §5, then Sim reopens hosted guests. Model calls: D7-D9 and a key with a cap.
 
 ## 4. Modified & Key Files
@@ -36,7 +36,8 @@ L3 order from the Deps column: B1 → B2 → B3 → B4 → B5.
 - **C23:** no limit on non-model requests or attempt creation. Sim to decide before hosted guests are reopened.
 - **C25:** drafts and unsent text live in `sessionStorage`, keyed by profile id; the notice does not mention it (D10); no logout exists to clear it.
 - **C26:** REQ-FUNC-024 is not applicable to the typed-only build and must not be reported as met. REQ-FUNC-023 by inspection only.
-- **For Sim to confirm from A5:** the panel wording (`components/handoff/labels.ts`, three sentences in `lib/handoff-text.ts`); that re-sending the exact text of a submitted attempt is confirmed even after the scenario is retired or the learner moves (Claude's resolution from the review).
+- **C27 (Sim, Nov 16):** an exact-text retry of the caller's own submitted, non-seed hand-off attempt is confirmed with `{ attemptId, status, scoringStatus }` even after the scenario is retired or the learner moves. It writes nothing, returns no transcript, feedback or evidence, and **must never start or retry scoring, B4 included**. New submissions and scoring need current scenario and unit access.
+- **For Sim to confirm from A5:** the panel wording (`components/handoff/labels.ts`, three sentences in `lib/handoff-text.ts`).
 - **C19, C20:** nothing from secrets, keys, `scenario_json` or feedback reaches the browser before `submitted`; the descriptive title only for a submitted attempt owned by the caller (B5).
 - **C15, C13, C16:** normalize original text once; B1 compares numbers as whole tokens; B3 maps matches back to the original text; plain `cant`, `wont` carry no `not`.
 - **C21 then C20, hosted, a separately reviewed step, before hosted guests are reopened:** rename dry run, `--apply`, then reseed with the same `DEMO_AS_OF` (C07). Commands in KNOWN_ISSUES C21.

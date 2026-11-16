@@ -580,3 +580,23 @@ Commits `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes). REQ-FUN
 **Browser (local dev server, guest learner, Nov 16).** Start; typing with the counter (an emoji counted as 1); a reload restored the draft; a submit whose reply was dropped on purpose showed "We could not confirm your submission. Your text is kept. Try again." with the box read-only, and "Try again" confirmed it; a conflict removed the editor and kept the text as unsent text across a reload; "Copy my text into a new attempt" moved it; after a submit the locked text and "Submitted. Scoring is not available yet." showed and storage was empty; a reload showed "Start hand-off"; the empty and 4,001-character messages appeared and sent no request; a double click on Submit sent one request; no horizontal scroll at 375 px; no server errors; the served page held no key, cue, feedback or descriptive-title text.
 
 **Not run.** Storage being unavailable and a second guest in the same tab were not tried in a browser (unit tests only). Nothing on Vercel or the hosted database: hosted guests are closed, and the hosted rename and reseed (C21, C20) are still open. The review was not repeated after its fixes. Local test attempts from the browser check remain in the local database.
+
+## 2026-11-16 — A5: exact-text retry exception approved (Sim)
+
+Commit `18790f3`. Sim approved, on Nov 16, the rule the A5 entry above marked "for Sim to confirm". **That entry's "Claude's resolution … for Sim to confirm" is replaced by this one.** No behavior changed in this commit: the code already did this since `ab47047`; the commit adds the rule as a comment and six tests.
+
+**The exception, as approved**
+- An exact-text retry of an attempt that is already submitted, owned by the caller, not seeded and of kind `handoff` returns a minimal confirmation, `{ attemptId, status, scoringStatus }`, even if the scenario was retired or the learner changed units.
+- It performs no writes. It returns no chart, transcript, feedback or scoring evidence.
+- **It must not start or retry scoring, including when B4 is added** (KNOWN_ISSUES C27). New submissions and every scoring action still need current scenario and unit access.
+- Expired or revoked sessions, another learner's attempts and unsupported attempt types stay refused. Different text never overwrites the saved submission; it is refused.
+
+**Consequence for the C22 proposal.** The earlier proposal let a same-text resubmit of an A5-era `not_started` attempt claim scoring. With this decision that claim is allowed only on the normal path, where the scenario and unit checks pass. Through the exception path nothing is scored.
+
+**Tests added (`tests/db/attempts.test.ts`, 35 in the file now).** After the scenario is retired: the reply equals the three fields and does not contain the transcript; the attempt row is identical by row version; no `feedback`, `feedback_items`, `audit_log`, `model_usage`, `action_reservations` or `attempts` row is added. Different text (changed, trailing space, other case, empty) is refused and the row is unchanged. Start and a first submission on a retired scenario are refused. Another learner, no cookie, a stale notice and an expired guest are refused. A seeded attempt and an escalation attempt get no confirmation with their exact text, before or after the scenario is retired. With `scoring_status` set to `failed`, `running` or `succeeded`, the retry reports the stored value and changes nothing.
+
+**Measured (local Postgres, on `18790f3`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/db/attempts.test.ts`: 35 passed. `pnpm vitest run`: 776 passed, 23 files. `pnpm build`: passed.
+
+**A5 and the scoring gate are separate results.** A5 (start, edit, submit, lock) is complete. The Mon Nov 16 risk gate, "typed hand-off scores end to end with a real Claude call", is **missed**: B1 to B4 are not built and no Anthropic key exists. Completing A5 does not meet that gate.
+
+**Not run.** No browser check of this path (a scenario cannot be retired from the app). No subagent review of this commit. Nothing on Vercel. Not pushed.
