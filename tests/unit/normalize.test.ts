@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { normalize } from '@/lib/normalize';
+import { normalize, type NormalizedText } from '@/lib/normalize';
 
 // Ticket A4: REQ-FUNC-022, REQ-FUNC-051. Contract: SDD §7.1.
 
@@ -403,6 +403,57 @@ describe('normalize (SDD §7.1)', () => {
       const again = normalize(once);
       expect(once).toBe('3 point 1');
       expect(again).toBe('3.1');
+    });
+
+    // Compile-time checks: `pnpm tsc --noEmit` fails if any line below stops behaving as written.
+    it('NormalizedText: what the type accepts, what it rejects, and where the guard is lost', () => {
+      const plain: string = 'Potassium is 3, point 1';
+      const literal = 'K+ 3.1' as const;
+
+      // Accepted: a string variable, a literal, a template literal, a string expression.
+      const fromString: NormalizedText = normalize(plain);
+      const fromLiteral: NormalizedText = normalize(literal);
+      const fromTemplate: NormalizedText = normalize(`he said ${plain}`);
+      const fromExpression: NormalizedText = normalize(plain.trim() + '!');
+
+      // Compatible with string: assignable to it, and usable wherever a string is.
+      const asString: string = fromString;
+      const tokens: string[] = fromString.split(' ');
+      const found: boolean = fromString.includes(fromLiteral);
+      const takesString = (s: string): number => s.length;
+      expect(takesString(fromString)).toBe(asString.length);
+
+      // Not forgeable by accident: a plain string is not a NormalizedText.
+      // @ts-expect-error a string that did not come from normalize is not NormalizedText
+      const forged: NormalizedText = plain;
+
+      // Rejected: a result, directly or held in a typed variable or an object field.
+      // @ts-expect-error a NormalizedText variable must not be normalized again
+      normalize(fromString);
+      const held: { text: NormalizedText } = { text: fromLiteral };
+      // @ts-expect-error a NormalizedText field must not be normalized again
+      normalize(held.text);
+      // @ts-expect-error a nested call must not compile
+      normalize(normalize(plain));
+
+      // Documented gaps: the brand does not survive these, so tsc stays silent.
+      const sliced: string = fromString.slice(0);
+      const widened: string = fromString;
+      const viaMethod = normalize(sliced);
+      const viaWidening = normalize(widened);
+      const viaTemplate = normalize(`${fromString}`);
+      const viaTypeArgument = normalize<string>(fromString);
+
+      expect(fromString).toBe('potassium is 3 point 1');
+      expect(fromTemplate).toBe('he said potassium is 3 point 1');
+      expect(fromExpression).toBe(fromString);
+      expect(tokens).toEqual(['potassium', 'is', '3', 'point', '1']);
+      expect(found).toBe(false);
+      expect(forged).toBe(plain);
+      // Each gap really does run a second pass, which is why callers must keep the type.
+      for (const second of [viaMethod, viaWidening, viaTemplate, viaTypeArgument]) {
+        expect(second).toBe('potassium is 3.1');
+      }
     });
 
     it('every mix of words and typed digits gives 3.1, alone and inside a sentence', () => {

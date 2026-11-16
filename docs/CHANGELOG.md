@@ -314,6 +314,8 @@ The failures appear when more queries are in flight than connections, so several
 
 ## 2026-11-14 — A4 normalization: choices the SDD does not settle (Sim)
 
+> **Superseded in part (Nov 15).** The entry dated 2026-11-15 below is current. Three things in this entry no longer hold: (1) typed digits do convert (`3 point 1` → `3.1`); (2) `normalize` is **not** idempotent, by Sim's decision; (3) **the "5,000 generated phrases" check cited here is withdrawn as evidence**: its random generator was faulty and barely varied, so it showed almost nothing. The valid generated-phrase evidence is the Nov 15 run on commit `1f5bc79` and later.
+
 Commit `b4cc7cc`. REQ-FUNC-022, REQ-FUNC-051. `lib/normalize.ts`, `tests/unit/normalize.test.ts`. Contract: SDD §7.1. Sim approved the plan on Nov 14 with four corrections (irregular negatives named; number-phrase boundaries and multi-digit decimals defined and tested; fixtures tested against expected canonical forms; the B3 offset rule recorded). No threshold, constant, schema, prompt or clinical content changed. Nothing calls `normalize` yet.
 
 **What it does, in order.** Unicode NFKC and typographic apostrophes to `'`; negatives expanded; lowercase; punctuation removed except a decimal point; spaces collapsed; number words to digits; listed variants mapped. One pure function with no imports, so the browser can use it later.
@@ -334,6 +336,8 @@ Commit `b4cc7cc`. REQ-FUNC-022, REQ-FUNC-051. `lib/normalize.ts`, `tests/unit/no
 **Not run.** No browser check (nothing calls the function). TS-12's "cue met" is tested against the cue groups in the scenario file, not through a live cue matcher, which does not exist in the lean build. The end-of-module subagent spec review (`CLAUDE.md` §7) was not run.
 
 ## 2026-11-14 — A4 follow-up: mixed decimals restored, allowlist documented, spec review (Sim)
+
+> **Superseded in part (Nov 15).** The entry dated 2026-11-15 below is current. Sim did not approve the exception beside "point", and it is removed; idempotence is not kept; the allowlist is 18 words and plain `cant` and `wont` are not expanded. **The generated-phrase tests behind the 224 and 241 test counts in this entry are withdrawn as evidence** (faulty generator, see the Nov 15 entry). The listed cases and the review fixes in this entry still stand.
 
 Commits `5ce9f29` and `075c581`. REQ-FUNC-022, REQ-FUNC-051. Same two files. Sim's instructions after reading the A4 result. **Where this entry and the A4 entry above disagree, this one is current.** No threshold, constant, schema, prompt or clinical content changed.
 
@@ -383,9 +387,18 @@ Commits `8219969` and `1f5bc79`. REQ-FUNC-022, REQ-FUNC-051. Same two files. Sim
 - **Left as is:** the allowlist test checks each of the 18 words and 34 words that must not change, but would not notice a 19th word added to the pattern.
 
 **Two faults in my own earlier work, found this round**
-- **The generated-phrase tests of Nov 14 were weaker than reported.** Their random generator lost precision in plain JS numbers and barely varied; with a 16-word vocabulary it produced no differing case at all. It is replaced by a 32-bit generator, and the test now asserts more than 2,000 distinct results. The "5,000 generated phrases" figures in the two Nov 14 entries above should be read with that in mind.
+- **The generated-phrase tests of Nov 14 were weaker than reported.** Their random generator lost precision in plain JS numbers and barely varied; with a 16-word vocabulary it produced no differing case at all. It is replaced by a 32-bit generator, and the test now asserts more than 2,000 distinct results. **The generated-phrase results reported on Nov 14 (commits `b4cc7cc`, `5ce9f29`, `075c581`) are withdrawn as evidence and replaced by the runs below.** Both Nov 14 entries and their Evidence Log rows now carry a note saying so. The hand-listed cases from those commits were unaffected.
 - **Raw invisible characters were in `lib/normalize.ts`** (commit `075c581`): the editing tool stored `\u` escapes as the characters themselves. They worked but could not be seen. They are now built from named code points; the tests use escapes.
 
 **Measured (local, on `1f5bc79`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/normalize.test.ts`: 275 passed (262 on `8219969`). `pnpm vitest run`: 576 passed, 17 files. `pnpm build`: passed. Tested together: a table of 10 accepted second-pass differences with their first, second and third results; every mark beside "point" in every mix of words and digits; on two sets of 5,000 generated phrases a second pass differs exactly where the first result holds `<integer> point <digit>` or `k plus`, and a third pass never differs.
 
 **Not run.** No browser check (nothing calls the function). The review was not repeated a third time after `1f5bc79`.
+
+**Accepted and closed (Sim, Nov 15).** Sim accepted the result, including the punctuation boundary for `k plus`, and asked for the type checks to be confirmed. Commit `3d6f0d1` adds one test of compile-time cases, checked by `pnpm tsc --noEmit` (exit 0), with no change to `lib/normalize.ts`:
+- **Accepted:** a `string` variable, a string literal, a template literal, a string expression.
+- **Compatible with `string`:** a `NormalizedText` is assignable to `string`, works as an argument to a `string` parameter, and has every string method.
+- **Not forgeable by accident:** a plain `string` is not assignable to `NormalizedText`.
+- **Rejected:** a `NormalizedText` variable, a `NormalizedText` object field, and a nested `normalize(normalize(x))`.
+- **Gaps, each shown to run a second pass:** `.slice()`, widening to `string`, a template literal around a result, and `normalize<string>(x)`. This is why C15 stays a rule for callers and not only a type.
+
+`pnpm vitest run tests/unit/normalize.test.ts`: 276 passed. `pnpm vitest run`: 577 passed, 17 files. `pnpm build`: passed. **A4 is closed.** C15 (normalize original text once) and C16 (plain `cant`, `wont` carry no `not`) stay open in KNOWN_ISSUES for B1, B3 and B4.
