@@ -25,7 +25,7 @@ import {
   SUBMIT_HANDOFF,
   TRY_AGAIN,
 } from './labels';
-import { initialPanelState, panelReducer, submitAction, type HttpOutcome } from './panel-state';
+import { initialPanelState, mergeRecovery, panelReducer, submitAction, type HttpOutcome } from './panel-state';
 
 async function postJson(url: string, body: unknown): Promise<HttpOutcome> {
   try {
@@ -46,6 +46,8 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
   const storage = useRef<StorageLike | null>(null);
   /** False until the stored draft has been read, so an empty initial value is never saved over it. */
   const restored = useRef(false);
+  /** One request at a time, even for two clicks in the same frame, before the button re-renders disabled. */
+  const inFlight = useRef(false);
 
   useEffect(() => {
     storage.current = browserStorage();
@@ -65,9 +67,12 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
   }
 
   async function start(carry: boolean) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     const carried = carry ? state.recovery : null;
     dispatch({ type: 'start' });
     const o = await postJson('/api/attempts', { scenarioId });
+    inFlight.current = false;
     const attemptId = o.kind === 'ok' ? (o.data as { attemptId?: unknown } | null)?.attemptId : null;
     if (typeof attemptId !== 'string') {
       dispatch({ type: 'start_failed', message: o.kind === 'http' && o.message ? o.message : GENERIC_ERROR });
@@ -82,8 +87,8 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
   }
 
   async function submit() {
-    const { attemptId, text } = state;
-    if (!attemptId) return;
+    const { attemptId, text, recovery } = state;
+    if (!attemptId || inFlight.current) return;
     if (state.phase === 'editing') {
       const check = validateHandoffText(text);
       if (!check.ok) {
@@ -91,13 +96,15 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
         return;
       }
     }
+    inFlight.current = true;
     dispatch({ type: 'submit' });
     const action = submitAction(await postJson(`/api/attempts/${attemptId}/submit`, { transcript: text, inputMode: 'typed' }));
+    inFlight.current = false;
     dispatch(action);
     if (action.type === 'submit_ok') persist(clearDraft(storage.current, ids, attemptId));
     if (action.type === 'submit_locked') {
       // Kept across reloads as recovery text, never as the draft of a submitted attempt.
-      persist(saveRecovery(storage.current, ids, text));
+      persist(saveRecovery(storage.current, ids, mergeRecovery(recovery, text)));
       persist(clearDraft(storage.current, ids, attemptId));
     }
     // Rejected or unknown: the draft stays in storage as it is.

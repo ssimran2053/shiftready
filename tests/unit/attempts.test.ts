@@ -7,7 +7,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { clearDraft, clearRecovery, draftKey, openDrafts, recoveryKey, saveDraft, saveRecovery, type StorageLike } from '@/components/handoff/draft';
 import * as labels from '@/components/handoff/labels';
-import { initialPanelState, panelReducer, submitAction, type PanelAction, type PanelState } from '@/components/handoff/panel-state';
+import { initialPanelState, mergeRecovery, panelReducer, submitAction, type PanelAction, type PanelState } from '@/components/handoff/panel-state';
 import { createApi, NOTICE_REQUIRED, type ApiDeps } from '@/lib/api';
 import { startAttemptHandler, startAttemptOptions, submitAttemptHandler, submitAttemptOptions } from '@/lib/attempts';
 import type { Role, Session } from '@/lib/auth';
@@ -279,6 +279,17 @@ describe('panel state', () => {
     expect(s).toMatchObject({ phase: 'locked', recovery: 'unsent', error: labels.ATTEMPT_GONE });
   });
 
+  it('a second refused attempt adds to the unsent text and never replaces it (review finding 1)', () => {
+    const open = run(initialPanelState(A2), { type: 'stored', draft: null, recovery: 'first unsent' });
+    const locked = run(open, { type: 'edit', text: 'second unsent' }, { type: 'submit' }, submitAction({ kind: 'http', status: 409, message: null }));
+    expect(locked).toMatchObject({ phase: 'locked', text: '', recovery: 'first unsent\n\nsecond unsent' });
+    expect(mergeRecovery(null, 'a')).toBe('a');
+    expect(mergeRecovery('a', 'b')).toBe('a\n\nb');
+    expect(mergeRecovery('a', '')).toBe('a');
+    expect(mergeRecovery('a', 'a')).toBe('a');
+    expect(mergeRecovery('', 'b')).toBe('b');
+  });
+
   it('recovery text moves into a new attempt and is then gone', () => {
     const locked = run(editing('unsent'), { type: 'submit' }, submitAction({ kind: 'http', status: 409, message: null }));
     const moved = run(locked, { type: 'start' }, { type: 'started', attemptId: A2, carry: true });
@@ -523,6 +534,9 @@ describe('A5 source', () => {
     expect(panel).toContain('if (restored.current && state.phase ===');
     expect(panel).not.toMatch(/maxLength|\.slice\(|\.substring\(/);
     expect(panel).toContain("readOnly={state.phase !== 'editing'}");
+    // Review finding 1 and 4: the stored recovery text is merged, and a second click sends nothing.
+    expect(panel).toContain('saveRecovery(storage.current, ids, mergeRecovery(recovery, text))');
+    expect(panel).toContain('if (!attemptId || inFlight.current) return;');
   });
 
   it('uses sessionStorage only, never localStorage or a cookie', () => {

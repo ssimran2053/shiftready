@@ -7,6 +7,8 @@
 //
 // One eligibility rule for start, submit and the page read: the caller's own, kind 'handoff', not a
 // seeded attempt, on an approved hand-off scenario of the caller's unit. Anything else is not_found.
+// One exception: re-sending the exact text of an attempt that is already submitted is confirmed even
+// when the scenario is no longer available, because it writes nothing (see submitAttempt).
 // Nothing here reads scenario_secrets, scoring keys, feedback or scenario_json (C19).
 
 import { z } from 'zod';
@@ -90,21 +92,28 @@ export async function submitAttempt(sql: Sql, session: Session, attemptId: strin
   const unitId = learnerUnit(session);
   if (!isUuid(attemptId) || typeof transcript !== 'string') return { status: 'not_found' };
   const out = await sql.begin(async (tx): Promise<SubmitResult> => {
-    const [a] = await tx<{ status: string; scoring_status: string; transcript: string | null; submitted_at: Date | null }[]>`
-      select a.status, a.scoring_status, a.transcript, a.submitted_at
+    const [a] = await tx<{ status: string; scoring_status: string; transcript: string | null; submitted_at: Date | null; available: boolean }[]>`
+      select a.status, a.scoring_status, a.transcript, a.submitted_at,
+             (s.unit_id = ${unitId} and s.status = 'approved' and s.type = 'handoff') as available
         from attempts a
         join scenarios s on s.id = a.scenario_id
        where a.id = ${attemptId} and a.learner_id = ${session.profileId}
          and a.kind = 'handoff' and a.is_synthetic_seed = false
-         and s.unit_id = ${unitId} and s.status = 'approved' and s.type = 'handoff'
          for update of a`;
     if (!a) return { status: 'not_found' };
 
     if (a.status === 'submitted') {
       if (a.transcript === null || a.submitted_at === null) return { status: 'not_found' };
-      if (a.transcript !== transcript) return { status: 'conflict' };
-      return { status: 'ok', attemptId, scoringStatus: a.scoring_status, submittedAt: a.submitted_at, repeated: true };
+      // Confirming a submission that already holds exactly this text writes nothing, so it does not
+      // depend on the scenario still being available: after a lost reply the learner must not be
+      // told that saved text was not submitted (A5 review, finding 2).
+      if (a.transcript === transcript) {
+        return { status: 'ok', attemptId, scoringStatus: a.scoring_status, submittedAt: a.submitted_at, repeated: true };
+      }
+      return a.available ? { status: 'conflict' } : { status: 'not_found' };
     }
+    // Saving needs the scenario to be available to this learner now.
+    if (!a.available) return { status: 'not_found' };
     // The only other state this build supports: open, never scored.
     if (a.status !== 'in_progress' || a.scoring_status !== 'not_started') return { status: 'not_found' };
 

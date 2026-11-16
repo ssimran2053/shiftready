@@ -456,6 +456,25 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       expect(await row(mine)).toMatchObject({ status: 'in_progress', transcript: null });
     });
 
+    it('a saved submission is still confirmed after the scenario is retired or the learner moves (review finding 2)', async () => {
+      for (const change of ['retire', 'move'] as const) {
+        const l = await learner();
+        const s = await scenario({});
+        const id = await newAttempt(l, s);
+        // Committed; the reply is lost.
+        await submitAttempt(sql, l.session, id, 'saved before the change');
+        const was = await row(id);
+        if (change === 'retire') await sql`update scenarios set status = 'retired' where id = ${s}`;
+        else await sql`update profiles set unit_id = ${northId} where id = ${l.id}`;
+        const retry = await submitAs(l, id, 'saved before the change');
+        expect(retry.status, change).toBe(200);
+        expect(await json(retry)).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started' });
+        // Different text is still refused, as not found, and nothing is written either way.
+        expect((await submitAs(l, id, 'other text')).status, change).toBe(404);
+        expect(await row(id)).toEqual(was);
+      }
+    });
+
     it('refuses seeded attempts, other kinds and unsupported states, even for their owner', async () => {
       const l = await learner();
       const insert = async (cols: Record<string, unknown>) =>

@@ -44,6 +44,10 @@ export type PanelAction =
   | { type: 'copy_recovery' }
   | { type: 'discard_recovery' };
 
+/** Unsent text is never replaced: text from a second refused attempt is added below what is already kept. */
+export const mergeRecovery = (existing: string | null, text: string): string =>
+  existing === null || existing === '' ? text : text === '' || text === existing ? existing : `${existing}\n\n${text}`;
+
 export const initialPanelState = (openAttemptId: string | null): PanelState => ({
   phase: openAttemptId ? 'editing' : 'idle',
   before: openAttemptId ? 'editing' : 'idle',
@@ -90,7 +94,7 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
     case 'submit_unknown':
       return s.phase === 'submitting' ? { ...s, phase: 'unconfirmed', error: SUBMIT_UNCONFIRMED } : s;
     case 'submit_locked':
-      return s.phase === 'submitting' ? { ...s, phase: 'locked', recovery: s.text, text: '', error: a.message } : s;
+      return s.phase === 'submitting' ? { ...s, phase: 'locked', recovery: mergeRecovery(s.recovery, s.text), text: '', error: a.message } : s;
     case 'copy_recovery':
       if (s.phase !== 'editing' || s.recovery === null) return s;
       if (s.text.trim() !== '') return { ...s, error: BOX_NOT_EMPTY };
