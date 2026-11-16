@@ -1,12 +1,12 @@
-# Handoff — Mon Nov 16, 2026 (B1 accepted, not pushed; B2 next)
+# Handoff — Mon Nov 16, 2026 (B1 accepted and pushed; B2 next)
 
 ## 1. Current Objective
 **B2**, confidence and tiers (0.92 / 0.70; REQ-FUNC-033, REQ-FUNC-066; `lib/confidence.ts`; depends on B1, done). Verify: `pnpm vitest run tests/unit/confidence.test.ts`. Contract: SDD §7.3 and the last paragraph of §7.4. L3 order: B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`. B1 code: `bf5314b`, `2bbd483`; HEAD is the records commit after them. **10 or more local commits, nothing pushed**; `origin/main` is at `1117c88`. Confirm with `git status -sb`.
+- Branch `main`. B1 code: `bf5314b`, `2bbd483`; HEAD is the records commit after them. **Pushed on Nov 16 at Sim's instruction:** `1117c88..89f8fb9`, then this records commit. Local `main` and `origin/main` should be level; confirm with `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
-- Live site `https://shiftready-mauve.vercel.app` has A3 and A4 only. Hosted guest creation 0 and 0; kill switch on; no Anthropic key.
+- Live site `https://shiftready-mauve.vercel.app` deploys from `main`, so the push sends A5 and B1 to it. **The deploy was not checked** (Vercel status, live pages). Hosted guest creation 0 and 0; kill switch on; no Anthropic key.
 - Hosted database: still `synthea-bed12` and the old title (C21, C20). Local database: seeded, `synthetic-bed12`, guest limits open.
 
 ## 3. State of Play
@@ -41,6 +41,7 @@
 - No failing checks.
 - Schedule: the scoring gate is missed; B2 to B5 remain; freeze is Tue Nov 17; B4 needs Sim's decisions. Fallback: "ship dashboard + back-test only; scoring shown as Partial".
 - Nothing enforces the C28 regression end to end until B3 and B4 exist.
+- A5 is now deployed against a hosted database that still holds the old patient id and title. Nobody can sign in while hosted guests are closed; C21 then C20 must run before they are reopened.
 - Quote-check cost grows with quote length; only the workload above was measured.
 
 ## 7. Dead Ends (Do Not Retry)
