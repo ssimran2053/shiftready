@@ -498,3 +498,20 @@ Commit `88e0d13`. Sim's decisions on Nov 15, replacing the open points of Q3 in 
 - **The seed has no guard** against seeding new-id content onto a database that still holds the old id. A test shows this creates a second patient. A guard that refuses (it would not delete) belongs in `scripts/synthea-to-chart.ts`, which is outside the approved boundary; for now the order in KNOWN_ISSUES C21 is the protection. Sim to say whether to add it.
 
 **Measured (local Postgres, on `88e0d13`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/db/rename-patient-id.test.ts`: 21 passed. `pnpm vitest run`: 671 passed, 20 files (650 before). `pnpm build`: passed. The tests run in throwaway schemas and start from whatever identifier the seed produces, so they hold before and after the content changes. They show: a dry run changes nothing; the rename keeps the patient's uuid, all 20 chart line ids, the 11 key-item links, the 132 feedback-item links and the scenario link, writes only the patient row and Line #1, and leaves the old identifier nowhere in the schema; a second run writes nothing; a reseed with the new identifier lands on the same patient and lines.
+
+## 2026-11-15 — C21 applied locally: Bed 12 patient id is `synthetic-bed12` (Sim)
+
+Commit `98b06a0`. Completes the deferred rename of the entry above. This is a content change and a change to two spec files, both on Sim's instruction. No threshold, constant, warning rule or schema changed.
+
+- **Specs (edited by Sim, not by Claude).** Sim ran `git apply patches/c21-synthetic-bed12-docs.patch`. Read back afterwards: 49 lines changed (3 in SRS §6.3, 46 in the `bed12` bundle of `06a_fhir_bundles.json`), each only in the identifier; neither file holds `synthea-bed12` any more. The patch file is removed from the repo.
+- **Content.** `content/fhir/bed12.bundle.json` (46 lines), `content/charts/bed12.overlay.json` (`syntheaId`, Line #1 `fhirRef`), `content/scenarios/bed12.scenario.json` (`patientSyntheaId`). **The exact bundle-equality test is unchanged and passes.**
+- **Local database, renamed in place.** Dry run, then `--apply`: "renamed; 46 in the FHIR bundle, 1 in chart_json, 1 chart line reference; 20 chart lines and 1 scenario left alone; still stored elsewhere: nowhere". A second run: "NO CHANGE: already_renamed". Then `pnpm seed`: 2 units, 26 profiles, 20 chart lines, 11 key items, 12 seeded attempts, the same warning levels. Read back: one patient, the same internal id as before the rename, `synthea_id = synthetic-bed12`, 20 chart lines, 11 key-item links, 132 feedback-item links, 1 scenario, Line #1 `Patient/synthetic-bed12`, the old identifier stored nowhere. The scenario id in the page address did not change.
+- **Nothing was deleted or recreated.** `scripts/seed.ts` and `scripts/synthea-to-chart.ts` are unchanged.
+- **Small fix to the script:** when nothing is written it now prints "NO CHANGE: <status>" where it printed "APPLIED: already_renamed".
+- **Unchanged by decision:** the column `patients.synthea_id`, the script name `scripts/synthea-to-chart.ts`, and the ids of the two deferred beds in `06a_fhir_bundles.json`. The word "Synthea" still appears in the overlay's `origin` text ("not Synthea output"), which is stored but shown on no screen.
+
+**Open: the hosted database.** It still holds `synthea-bed12` and the old scenario title. It was not touched or read. The reviewed order is in KNOWN_ISSUES C21: dry run, apply, then the reseed, all before A3 is deployed. The seed still has no guard against seeding onto the old id; Sim has not said whether to add one.
+
+**Measured (local Postgres, on `98b06a0`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 673 passed, 20 files (671 before; 2 added). `pnpm build`: passed. Browser, local dev server, guest learner: Line #1's badge reads `FHIR R4 Patient/synthetic-bed12`; neither the list nor the chart page holds "synthea" anywhere in the served HTML; 20 lines, 14 badges, title "Bed 12: Patient hand-off"; the educator dashboard still loads; no server errors.
+
+**Not run.** Nothing on Vercel or the hosted database. No subagent review of this change.
