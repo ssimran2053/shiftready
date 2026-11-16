@@ -104,9 +104,12 @@ export async function submitAttempt(sql: Sql, session: Session, attemptId: strin
 
     if (a.status === 'submitted') {
       if (a.transcript === null || a.submitted_at === null) return { status: 'not_found' };
-      // Confirming a submission that already holds exactly this text writes nothing, so it does not
-      // depend on the scenario still being available: after a lost reply the learner must not be
-      // told that saved text was not submitted (A5 review, finding 2).
+      // Approved exception (Sim, Nov 16): an exact-text retry of the caller's own submitted, non-seed
+      // hand-off attempt is confirmed even if the scenario was retired or the learner changed units,
+      // so a learner whose reply was lost is never told that saved text was not submitted.
+      // This branch writes nothing and returns only the attempt id, its status and scoring status:
+      // no chart, transcript, feedback or scoring evidence. It must never start or retry scoring,
+      // B4 included: a new submission and every scoring action need current scenario and unit access.
       if (a.transcript === transcript) {
         return { status: 'ok', attemptId, scoringStatus: a.scoring_status, submittedAt: a.submitted_at, repeated: true };
       }

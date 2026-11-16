@@ -475,6 +475,103 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       }
     });
 
+    describe('the approved exact-text retry exception (Sim, Nov 16)', () => {
+      const SAVED = 'saved hand-off, reply lost';
+      /** A submitted attempt whose scenario was then retired. */
+      async function retiredAfterSubmit() {
+        const l = await learner();
+        const s = await scenario({});
+        const id = await newAttempt(l, s);
+        await submitAttempt(sql, l.session, id, SAVED);
+        await sql`update scenarios set status = 'retired' where id = ${s}`;
+        return { l, s, id, was: await row(id) };
+      }
+      const sideRows = async () => [await n('feedback'), await n('feedback_items'), await n('audit_log'), await n('model_usage'), await n('action_reservations')];
+
+      it('confirms with the three minimal fields only, writes nothing and starts no scoring', async () => {
+        const { l, id, was } = await retiredAfterSubmit();
+        const side = await sideRows();
+        const attempts = await n('attempts');
+        const res = await submitAs(l, id, SAVED);
+        expect(res.status).toBe(200);
+        const body = await json<Record<string, unknown>>(res);
+        expect(body).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started' });
+        expect(JSON.stringify(body)).not.toContain(SAVED);
+        // Same row version, same scoring status, no new row anywhere.
+        expect(await row(id)).toEqual(was);
+        expect(was.scoring_status).toBe('not_started');
+        expect(await sideRows()).toEqual(side);
+        expect(await n('attempts')).toBe(attempts);
+      });
+
+      it('different text is refused and never overwrites the saved submission', async () => {
+        const { l, id, was } = await retiredAfterSubmit();
+        for (const text of ['changed', `${SAVED} `, SAVED.toUpperCase(), '']) {
+          expect((await submitAs(l, id, text)).status, JSON.stringify(text)).toBe(404);
+        }
+        expect(await row(id)).toEqual(was);
+      });
+
+      it('a new submission and a new attempt still need current scenario access', async () => {
+        const { l, s } = await retiredAfterSubmit();
+        expect((await startAs(l, s)).status).toBe(404);
+        expect(await readOpenAttempt(sql, l.session, s)).toBeNull();
+        const open = await learner();
+        const t = await scenario({});
+        const id = await newAttempt(open, t);
+        await sql`update scenarios set status = 'retired' where id = ${t}`;
+        expect((await submitAs(open, id, SAVED)).status).toBe(404);
+        expect(await row(id)).toMatchObject({ status: 'in_progress', transcript: null });
+      });
+
+      it("another learner, an educator, an expired guest and a stale notice are still refused", async () => {
+        const { l, id, was } = await retiredAfterSubmit();
+        const other = await learner();
+        expect((await submitAs(other, id, SAVED)).status).toBe(404);
+        expect((await submit(post(`/api/attempts/${id}/submit`, { transcript: SAVED, inputMode: 'typed' }), params(id))).status).toBe(401);
+        await sql`update profiles set notice_version = 'older' where id = ${l.id}`;
+        expect((await submitAs(l, id, SAVED)).status).toBe(403);
+        await sql`update profiles set notice_version = ${NOTICE_VERSION} where id = ${l.id}`;
+        expect((await submitAs(l, id, SAVED)).status).toBe(200);
+        // Revoked or expired: the session is refused before anything else.
+        await sql`update guest_profiles set created_at = now() - interval '2 hours', expires_at = now() - interval '1 hour' where profile_id = ${l.id}`;
+        expect((await submitAs(l, id, SAVED)).status).toBe(401);
+        expect(await row(id)).toEqual(was);
+      });
+
+      it('seeded attempts and other attempt types get no confirmation, even with their exact text', async () => {
+        const l = await learner();
+        const s = await scenario({});
+        const insert = async (cols: Record<string, unknown>) =>
+          (await sql<{ id: string }[]>`
+            insert into attempts ${sql({ learner_id: l.id, scenario_id: s, status: 'submitted', transcript: SAVED, submitted_at: new Date(), ...cols })}
+            returning id`)[0]!.id;
+        const seeded = await insert({ kind: 'handoff', is_synthetic_seed: true });
+        const call = await insert({ kind: 'escalation' });
+        for (const retired of [false, true]) {
+          if (retired) await sql`update scenarios set status = 'retired' where id = ${s}`;
+          for (const id of [seeded, call]) {
+            const was = await row(id);
+            expect((await submitAs(l, id, SAVED)).status, `${id} retired=${retired}`).toBe(404);
+            expect(await row(id)).toEqual(was);
+          }
+        }
+      });
+
+      it('holds for a scored attempt too: the reply reports the stored status and changes nothing', async () => {
+        // What B4 must keep true: a retry through this exception never moves scoring_status.
+        const { l, id } = await retiredAfterSubmit();
+        for (const status of ['failed', 'running', 'succeeded']) {
+          await sql`update attempts set scoring_status = ${status} where id = ${id}`;
+          const was = await row(id);
+          const res = await submitAs(l, id, SAVED);
+          expect(res.status).toBe(200);
+          expect(await json(res)).toEqual({ attemptId: id, status: 'submitted', scoringStatus: status });
+          expect(await row(id)).toEqual(was);
+        }
+      });
+    });
+
     it('refuses seeded attempts, other kinds and unsupported states, even for their owner', async () => {
       const l = await learner();
       const insert = async (cols: Record<string, unknown>) =>
