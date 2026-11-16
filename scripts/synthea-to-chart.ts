@@ -167,12 +167,66 @@ export function buildChart(bundle: FhirBundle, overlayInput: unknown): Chart {
 type Sql = ReturnType<typeof postgres>;
 
 /**
+ * Identifiers a patient used to have, by current identifier (KNOWN_ISSUES C21; Sim, Nov 15, 2026).
+ * Bed 12 was "synthea-bed12" until the content was renamed. A database seeded before that still holds
+ * the old identifier until scripts/rename-patient-id.ts is run on it.
+ */
+export const LEGACY_PATIENT_IDS: Readonly<Record<string, readonly string[]>> = {
+  'synthetic-bed12': ['synthea-bed12'],
+};
+
+export class LegacyPatientIdError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LegacyPatientIdError';
+  }
+}
+
+/**
+ * Refuses to go on when the database still holds this patient under a legacy identifier.
+ * Writing the chart then would create a SECOND patient next to the old one, because the upsert
+ * matches on the identifier.
+ *
+ * Read-only: one select. It never renames, deletes or merges. A fresh database and a database that
+ * holds only the current identifier pass. Call it before the first write: scripts/seed.ts does so
+ * before step 1, and writeChart does so again for the importer CLI.
+ */
+export async function assertNoLegacyPatient(
+  sql: Sql,
+  syntheaId: string,
+  legacyIds: Readonly<Record<string, readonly string[]>> = LEGACY_PATIENT_IDS,
+): Promise<void> {
+  const legacy = legacyIds[syntheaId] ?? [];
+  if (legacy.length === 0) return;
+  const rows = await sql<{ synthea_id: string }[]>`
+    select synthea_id from patients where synthea_id in ${sql([syntheaId, ...legacy])}`;
+  const found = legacy.filter((old) => rows.some((r) => r.synthea_id === old));
+  if (found.length === 0) return;
+  const old = found[0]!;
+  if (rows.some((r) => r.synthea_id === syntheaId)) {
+    throw new LegacyPatientIdError(
+      `Both "${old}" and "${syntheaId}" exist in this database. Nothing was written. ` +
+        'They must be resolved by hand: neither this check nor scripts/rename-patient-id.ts will rename, merge or delete either one.',
+    );
+  }
+  throw new LegacyPatientIdError(
+    `This database still holds the patient as "${old}"; the content now calls it "${syntheaId}". Nothing was written. ` +
+      'Rename it in place first, then seed again: ' +
+      `(1) dry run: pnpm tsx scripts/rename-patient-id.ts --from ${old} --to ${syntheaId} ` +
+      '(2) read the report (target, counts) ' +
+      '(3) the same command with --apply. ' +
+      'For a hosted database add --env-file=.env.hosted after "tsx" and treat step 3 as a separately reviewed step.',
+  );
+}
+
+/**
  * Upserts the patient and its chart lines in one transaction. Idempotent. Returns the patient id.
  * Lines are upserted on (patient_id, line_no) so their ids stay stable: scoring_key_items and
  * feedback_items reference chart_lines, and a delete-and-reinsert would break a reseed (A2).
  */
 export async function writeChart(sql: Sql, chart: Chart): Promise<string> {
   const p = chart.patient;
+  await assertNoLegacyPatient(sql, p.synthea_id);
   return sql.begin(async (tx) => {
     const [row] = await tx<{ id: string }[]>`
       insert into patients (synthea_id, display_name, fhir_bundle_json, chart_json, is_synthetic)

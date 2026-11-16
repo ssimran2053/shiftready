@@ -15,7 +15,7 @@ import { computeAndStoreUnitWarnings } from '@/lib/warning/load';
 import { CUE_FAMILIES } from '@/lib/warning/types';
 import { generateIncidents, loadPlan, writeIncidents } from './incidents';
 import { loadLocalEnv, requireDatabaseUrl } from './migrate';
-import { loadChartFiles, writeChart } from './synthea-to-chart';
+import { assertNoLegacyPatient, loadChartFiles, writeChart } from './synthea-to-chart';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CONTENT = path.join(ROOT, 'content');
@@ -197,6 +197,8 @@ export async function seed(sql: Sql, opts: { asOf: Date }): Promise<SeedSummary>
   const chart = loadChartFiles(path.join(CONTENT, 'fhir', 'bed12.bundle.json'), path.join(CONTENT, 'charts', 'bed12.overlay.json'));
   if (chart.patient.synthea_id !== scenario.scenario.patientSyntheaId) throw new Error('Scenario patient does not match the chart');
   const profiles = seedProfiles();
+  // Before the first write: refuse if this database still holds the patient under a legacy id (C21). Read-only.
+  await assertNoLegacyPatient(sql, chart.patient.synthea_id);
 
   // 1. Units
   const units: Record<string, string> = {};
