@@ -4,10 +4,17 @@
  * Contract: docs/04_SDD_and_Architecture.md §7.2, docs/05a §5.1, TS-05.
  * Pure: no database, no model call, no Node API.
  *
- * WHAT A VERIFIED QUOTE MEANS. It proves that the wording occurs in the
- * learner's hand-off. It does not prove that the model's verdict is right,
- * and it says nothing about the words around the match ("not" directly in
- * front of it, a later "scratch that"). B3 and B4 must keep that distinction.
+ * WHAT A VERIFIED QUOTE MEANS (KNOWN_ISSUES C28).
+ * - `exact`: the quote's normalized tokens occur in the hand-off, in a row.
+ * - `fuzzy`: some stretch of the hand-off is similar enough to the quote
+ *   under the matching rules below. It does NOT establish that the quoted
+ *   wording occurs: up to 14% of the characters (10% with a number) may
+ *   differ, and they may be whole words.
+ * Neither proves that the model's verdict is right. Agreement of numbers and
+ * negation markers INSIDE the matched window does not establish agreement
+ * with the context: "not" directly in front of the match, a later "scratch
+ * that". B3 must address the surrounding negation, correction and retraction
+ * context before B4 can award credit.
  *
  * Choices the SDD does not settle (approved by Sim, Nov 16; CHANGELOG B1):
  * - Step 1 matches whole tokens, not raw characters, so "3.1" is not found
@@ -37,7 +44,8 @@
  * characters it loses fit inside the allowed distance; that window holds no
  * marker. The marker is then directly outside the matched span, which is the
  * same position as "not" in front of an exact match: the surrounding context
- * is B3 work. An edge rule was tried during B1 and removed (CHANGELOG B1): it
+ * is B3 work, and "is stable ..." against "is not stable ..." is a required
+ * regression case for B3 and B4 (C28). An edge rule was tried during B1 and removed (CHANGELOG B1): it
  * needed an invented reach and still had a hole.
  *
  * NORMALIZE ONCE (KNOWN_ISSUES C15). `normalize` runs on the transcript and on
@@ -56,15 +64,17 @@ export const QUOTE_WINDOW_MAX_RATIO = 1.2;
 
 /**
  * Initial marker set, as normalized tokens: the seven words of SDD §6.3
- * (not, no, never, denies, unsure, unknown, without); added in B1 and not in
- * any spec: none, neither, nor, denied, deny, denying, negative, unable, and
- * plain "cant" / "wont", which `normalize` keeps as typed (C16). Contractions
+ * (not, no, never, denies, unsure, unknown, without), and a documented
+ * extension of eight approved by Sim on Nov 16: none, neither, nor, denied,
+ * deny, denying, negative, unable. Plain "cant" and "wont" are NOT markers
+ * (Sim, Nov 16): both are ordinary words, `normalize` keeps them as typed,
+ * and their ambiguity stays with C16 for downstream handling. Contractions
  * ("isn't", "can't") already carry a separate "not" after normalization.
  */
 export const NEGATION_MARKERS: ReadonlySet<string> = new Set([
   'not', 'no', 'never', 'none', 'neither', 'nor', 'without',
   'denies', 'denied', 'deny', 'denying', 'negative',
-  'unsure', 'unknown', 'unable', 'cant', 'wont',
+  'unsure', 'unknown', 'unable',
 ]);
 
 /** A token range in the normalized transcript: `tokenStart` inclusive, `tokenEnd` exclusive. */

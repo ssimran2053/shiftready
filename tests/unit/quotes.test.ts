@@ -236,18 +236,27 @@ describe('step 2: negation consistency', () => {
     );
   });
 
-  it('treats plain "wont" and "cant" as markers (C16)', () => {
-    expectFailure(
+  it('plain "wont" and "cant" are not markers: their ambiguity stays with C16', () => {
+    // Three and two characters of distance, nothing else. Downstream handling (C16), not B1.
+    expectVerified(
       checkQuote(
         'after dinner tonight he wont take his evening medications and refuses the morning dose',
         'after dinner tonight he will take his evening medications and refuses the morning dose',
       ),
-      'negation_mismatch',
+      'fuzzy',
     );
-    expectFailure(
+    expectVerified(
       checkQuote(
         'since this morning she cant keep down any of her oral medications or fluids',
         'since this morning she can keep down any of her oral medications or fluids',
+      ),
+      'fuzzy',
+    );
+    // With the apostrophe, normalize gives "will not" and the marker is compared.
+    expectFailure(
+      checkQuote(
+        "after dinner tonight he won't take his evening medications and refuses the morning dose",
+        'after dinner tonight he will take his evening medications and refuses the morning dose',
       ),
       'negation_mismatch',
     );
@@ -267,10 +276,14 @@ describe('step 2: negation consistency', () => {
   it('pins the initial marker set', () => {
     expect([...NEGATION_MARKERS].sort()).toEqual(
       [
-        'cant', 'denied', 'denies', 'deny', 'denying', 'negative', 'neither', 'never', 'no', 'none',
-        'nor', 'not', 'unable', 'unknown', 'unsure', 'without', 'wont',
+        // SDD §6.3
+        'not', 'no', 'never', 'denies', 'unsure', 'unknown', 'without',
+        // extension approved by Sim, Nov 16
+        'none', 'neither', 'nor', 'denied', 'deny', 'denying', 'negative', 'unable',
       ].sort(),
     );
+    expect(NEGATION_MARKERS.has('cant')).toBe(false);
+    expect(NEGATION_MARKERS.has('wont')).toBe(false);
   });
 
   it.each([...NEGATION_MARKERS])('recognizes "%s": a quote that drops it is rejected', (marker) => {
@@ -294,7 +307,9 @@ describe('step 2: negation consistency', () => {
 describe('LIMIT: a marker or number just outside a fuzzy window is not seen (context is B3 work)', () => {
   const resting = 'stable and he is resting comfortably in bed with family at the bedside this evening';
 
-  it('a long quote verifies against the window that begins just after "not"', () => {
+  it('REGRESSION CASE for B3 and B4 (C28): a long quote verifies against the window that begins just after "not"', () => {
+    // A fuzzy result means "similar enough", not "this wording occurs". B3
+    // must read the context before B4 can award credit for this item.
     // The quote says "is stable"; the hand-off says "is not stable". The
     // window from "stable" on holds no marker and is 3 characters short: 83
     // of 86. B1 reports where the wording was found; "not" is the token
@@ -304,17 +319,6 @@ describe('LIMIT: a marker or number just outside a fuzzy window is not seen (con
     expect(result.match).toEqual({ tokenStart: 4, tokenEnd: 19 });
     expect(result.similarity).toBeCloseTo(83 / 86, 10);
     expect(prepareTranscript(transcript).tokens[result.match.tokenStart - 1]).toBe('not');
-  });
-
-  it('the same for "wont" at the start of a long quote', () => {
-    const result = expectVerified(
-      checkQuote(
-        'he wont take his evening medications and refuses the morning dose as well',
-        'he will take his evening medications and refuses the morning dose as well',
-      ),
-      'fuzzy',
-    );
-    expect(result.match).toEqual({ tokenStart: 2, tokenEnd: 13 });
   });
 
   it('a marker hidden behind a repeated word', () => {
