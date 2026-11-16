@@ -33,7 +33,7 @@ const LINES: ChartLineView[] = overlay.lines.map((l) => ({
   loincCode: LOINC[l.lineNo] ?? null,
 }));
 const ID = '11111111-1111-4111-8111-111111111111';
-const SCENARIO: ScenarioSummary = { id: ID, title: 'Bed 12: Falling Pressure and Low Potassium', type: 'handoff', patientName: 'Bed 12, synthetic patient' };
+const SCENARIO: ScenarioSummary = { id: ID, title: 'Bed 12: Patient hand-off', type: 'handoff', patientName: 'Bed 12, synthetic patient' };
 
 const chartHtml = (lines: readonly ChartLineView[] = LINES) =>
   renderToStaticMarkup(createElement(ChartView, { patientName: 'Bed 12, synthetic patient', lines }));
@@ -156,6 +156,76 @@ describe('ScenarioList', () => {
     const SECRET = 'ZZ-forbidden-marker-91bc';
     const html = listHtml([{ ...SCENARIO, scenarioJson: { hint: SECRET }, cueJson: SECRET, status: SECRET } as unknown as ScenarioSummary]);
     expect(html).not.toContain(SECRET);
+  });
+});
+
+// Content decision (Sim, Nov 15, 2026): before submission the scenario is called "Bed 12: Patient hand-off".
+// The descriptive title names the findings and may appear only on the results page.
+describe('scenario title before submission', () => {
+  const NEUTRAL = 'Bed 12: Patient hand-off';
+  const DESCRIPTIVE = 'Bed 12: Falling Pressure and Low Potassium';
+  const content = JSON.parse(readFileSync(path.join(ROOT, 'content/scenarios/bed12.scenario.json'), 'utf8')) as {
+    scenario: { title: string; scenarioJson: Record<string, unknown> };
+    secrets: { scriptJson: { resultsTitle?: string; resultsTitleRule?: string } };
+  };
+  const read = (file: string) => readFileSync(path.join(ROOT, file), 'utf8');
+  /** Everything that renders or feeds a learner screen before submission. */
+  const PRE_SUBMISSION_FILES = [
+    'app/(learner)/learn/page.tsx',
+    'app/(learner)/learn/scenarios/[id]/page.tsx',
+    'components/chart/ChartView.tsx',
+    'components/learner/ScenarioList.tsx',
+    'components/learner/labels.ts',
+    'lib/scenarios.ts',
+    'lib/page-session.ts',
+    'app/layout.tsx',
+  ];
+
+  it('the seeded title is neutral and names no finding', () => {
+    expect(content.scenario.title).toBe(NEUTRAL);
+    expect(content.scenario.title).not.toMatch(/potassium|pressure|falling|low|hypo/i);
+  });
+
+  it('the descriptive title is kept with the secrets, for the results page, with its rule beside it', () => {
+    expect(content.secrets.scriptJson.resultsTitle).toBe(DESCRIPTIVE);
+    expect(content.secrets.scriptJson.resultsTitleRule).toMatch(/only after the attempt is submitted/);
+    // Not in scenarioJson, which is display data and must hold no finding word.
+    expect(JSON.stringify(content.scenario.scenarioJson)).not.toMatch(/resultsTitle|Falling Pressure|potassium/i);
+  });
+
+  it('no pre-submission file can reach the descriptive title', () => {
+    for (const file of PRE_SUBMISSION_FILES) {
+      const source = read(file);
+      const code = source.split('\n').filter((line) => !line.trim().startsWith('//')).join('\n');
+      expect(code, file).not.toMatch(/resultsTitle|scenario_json|scenarioJson|script_json|scriptJson|scenario_secrets/);
+      expect(source, file).not.toMatch(/Falling Pressure|Low Potassium/);
+    }
+  });
+
+  it('page metadata is fixed text, never built from the scenario', () => {
+    const list = read('app/(learner)/learn/page.tsx');
+    const scenario = read('app/(learner)/learn/scenarios/[id]/page.tsx');
+    expect(list).toContain("export const metadata = { title: 'Learner — ShiftReady' };");
+    expect(scenario).toContain("export const metadata = { title: 'Scenario — ShiftReady' };");
+    for (const source of [list, scenario]) expect(source).not.toMatch(/generateMetadata|openGraph|description:/);
+  });
+
+  it('no accessibility label or attribute carries a scenario title', () => {
+    for (const file of PRE_SUBMISSION_FILES.filter((f) => f.endsWith('.tsx'))) {
+      expect(read(file), file).not.toMatch(/aria-label=|aria-description|title=\{|alt=\{/);
+    }
+    // The title appears in the rendered list exactly once, as visible heading text.
+    const html = listHtml([SCENARIO]);
+    expect(html.split(NEUTRAL).length - 1).toBe(1);
+    expect(html).toContain(`<h3>${NEUTRAL}</h3>`);
+  });
+
+  it('rendered list and chart hold the neutral title only, and the chart values stay visible', () => {
+    const html = listHtml([SCENARIO]) + chartHtml();
+    expect(html).toContain(NEUTRAL);
+    expect(html).not.toMatch(/Falling Pressure|Low Potassium/);
+    expect(text(html)).toContain('K⁺ 3.1 mEq/L, repeat BMP pending');
+    expect(text(html)).toContain('118/70, 104/64, 96/60, 90/58');
   });
 });
 

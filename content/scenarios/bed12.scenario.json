@@ -3,7 +3,7 @@
   "slug": "bed12",
   "scenario": {
     "type": "handoff",
-    "title": "Bed 12: Falling Pressure and Low Potassium",
+    "title": "Bed 12: Patient hand-off",
     "unitName": "4-West Med-Surg",
     "patientSyntheaId": "synthea-bed12",
     "version": "1.0",
@@ -19,7 +19,10 @@
       "potassium": [["potassium", "k", "k plus", "serum potassium"], ["3.1"]],
       "bp": [["blood pressure", "bp", "systolic", "pressure"], ["90", "88", "84", "dropping", "down", "low", "hypotensive"]]
     },
-    "scriptJson": {},
+    "scriptJson": {
+      "resultsTitle": "Bed 12: Falling Pressure and Low Potassium",
+      "resultsTitleRule": "Server-only. Show resultsTitle only after the attempt is submitted (results page). Before submission every screen uses scenario.title, because the descriptive title names the findings the learner must identify. Sim, Nov 15, 2026; docs/CHANGELOG.md."
+    },
     "allowedNumbers": ["12", "4", "3.1", "90", "58", "88", "54", "84", "50", "108", "122"]
   },
   "key": {

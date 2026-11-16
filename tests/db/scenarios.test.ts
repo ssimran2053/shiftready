@@ -21,7 +21,10 @@ type Sql = ReturnType<typeof postgres>;
 const SCHEMA = `a3_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
 const AS_OF = new Date('2026-11-19T18:00:00-08:00');
 const SECRET = 'a3-test-secret-0123456789abcdef0123456789abcdef';
-const BED12_TITLE = 'Bed 12: Falling Pressure and Low Potassium';
+/** The neutral title shown before submission (Sim, Nov 15). */
+const BED12_TITLE = 'Bed 12: Patient hand-off';
+/** The descriptive title. Stored for the results page; must never come back from the pre-submission readers. */
+const BED12_RESULTS_TITLE = 'Bed 12: Falling Pressure and Low Potassium';
 
 /** A marker no real content can contain. */
 const marker = (name: string) => `ZZ-${name}-${randomUUID()}`;
@@ -201,6 +204,31 @@ describe.skipIf(!url)('A3 scenario readers', () => {
       });
     });
 
+    it('uses the neutral title before submission; the descriptive one is stored only with the scenario secrets', async () => {
+      const [row] = await sql<{ title: string; results_title: string | null; display: string }[]>`
+        select s.title, x.script_json->>'resultsTitle' as results_title, s.scenario_json::text as display
+          from scenarios s join scenario_secrets x on x.scenario_id = s.id where s.id = ${bed12Id}`;
+      expect(row!.title).toBe(BED12_TITLE);
+      expect(row!.results_title).toBe(BED12_RESULTS_TITLE);
+      // scenario_json is display data: it holds neither title nor any finding word.
+      expect(row!.display).not.toMatch(/resultsTitle|Falling Pressure|potassium/i);
+
+      const list = await listScenarios(sql, westLearner);
+      const read = await readScenarioChart(sql, westLearner, bed12Id);
+      if (read.status !== 'ok') throw new Error('expected the Bed 12 chart');
+      // Neither title a learner sees names a finding.
+      for (const title of [list.scenarios[0]!.title, read.chart.title]) {
+        expect(title).toBe(BED12_TITLE);
+        expect(title).not.toMatch(/potassium|pressure|falling|low|hypo|\bk\b|bp\b/i);
+      }
+      // The descriptive title is in neither result, in any field.
+      const out = JSON.stringify([list, read]);
+      for (const phrase of [BED12_RESULTS_TITLE, 'Falling Pressure', 'Low Potassium']) expect(out, phrase).not.toContain(phrase);
+      // The chart values themselves stay visible: the learner finds the evidence there.
+      expect(read.chart.lines.find((l) => l.lineNo === 14)!.value).toBe('K⁺ 3.1 mEq/L, repeat BMP pending');
+      expect(read.chart.lines.find((l) => l.lineNo === 10)!.value).toBe('118/70, 104/64, 96/60, 90/58');
+    });
+
     it('returns 20 chart lines numbered 1 to 20 in order (F013)', async () => {
       const read = await readScenarioChart(sql, westLearner, bed12Id);
       if (read.status !== 'ok') throw new Error('expected the Bed 12 chart');
@@ -223,6 +251,26 @@ describe.skipIf(!url)('A3 scenario readers', () => {
       });
       expect(line(5).fhirRef).toBeNull();
       expect(line(5).loincCode).toBeNull();
+    });
+
+    it('Line #11 keeps the approved demo wording (Sim, Nov 15; SRS §6.2 says "PVC ectopy on telemetry")', async () => {
+      const read = await readScenarioChart(sql, westLearner, bed12Id);
+      if (read.status !== 'ok') throw new Error('expected the Bed 12 chart');
+      expect(read.chart.lines.find((l) => l.lineNo === 11)).toEqual({
+        lineNo: 11, section: 'Telemetry', label: 'Rhythm', value: 'Sinus tachycardia with new PVCs', fhirRef: null, loincCode: null,
+      });
+    });
+
+    it('shows vitals and a blood-pressure trend: BP is the only trend, the other vitals are single readings (F012 partial)', async () => {
+      const read = await readScenarioChart(sql, westLearner, bed12Id);
+      if (read.status !== 'ok') throw new Error('expected the Bed 12 chart');
+      const vitals = read.chart.lines.filter((l) => l.section === 'Vitals').map((l) => [l.lineNo, l.label, l.value]);
+      expect(vitals).toEqual([
+        [10, 'Blood pressure trend', '118/70, 104/64, 96/60, 90/58'],
+        [12, 'HR and RR', 'HR 108, RR 22'],
+        [13, 'SpO₂ and temperature', '94% on room air, 36.9 °C'],
+      ]);
+      expect(read.chart.lines.filter((l) => /trend/i.test(l.label)).map((l) => l.lineNo)).toEqual([10]);
     });
 
     it('covers every part of the chart that F012 names', async () => {
