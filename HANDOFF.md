@@ -1,60 +1,67 @@
-# Handoff — Sun Nov 15, 2026 (A3, A4 and C21 closed; pushed; A5 next)
+# Handoff — Mon Nov 16, 2026 (A5 closed, not pushed; B1 next)
 
 ## 1. Current Objective
-**A5**, typed hand-off attempt, submit, lock (REQ-FUNC-018, 019, 020, 021, 023, 024, 037; `app/api/attempts/`, `components/handoff/`; depends on A3 and A4, both done). Verify: `pnpm vitest run tests/unit/attempts.test.ts`.
+**B1**, two-step quote check (0.86, or 0.90 with numbers; REQ-FUNC-031, 032, 131; `lib/scoring/quotes.ts`; depends on A4, done). Verify: `pnpm vitest run tests/unit/quotes.test.ts`.
 
-L3 order from the Deps column: A5 → B1 → B2 → B3 → B4 → B5.
+L3 order from the Deps column: B1 → B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`. Last code commit `cdda43d`; HEAD is this handoff commit. **Pushed to `origin/main` on Nov 15 at Sim's request.** Confirm with `git status -sb` (expect no "ahead").
+- Branch `main`. A5 code: `e6eb47a` (server), `cf72ff2` (panel), `ab47047` (review fixes); HEAD is the records commit after them. **Not pushed.** `origin/main` is at `1117c88`. Confirm with `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
-- Live site `https://shiftready-mauve.vercel.app` deploys from `main`, so it now builds A3 and A4. Hosted guest creation is 0 and 0, so no visitor can sign in; kill switch on; no Anthropic key.
-- **Hosted database: still the old patient id `synthea-bed12` and the old scenario title.** Not touched (C21, C20).
-- Local database: seeded, patient id `synthetic-bed12`, neutral title; guest limits open; local test guests exist.
+- Live site `https://shiftready-mauve.vercel.app` deploys from `main`: it has A3 and A4, not A5. Hosted guest creation is 0 and 0; kill switch on; no Anthropic key.
+- **Hosted database: still the old patient id `synthea-bed12` and the old scenario title** (C21, C20). Not touched.
+- Local database: seeded, `synthetic-bed12`, neutral title, guest limits open. It holds a few test attempts from the A5 browser check (one guest learner).
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `a175943`.
-- [VERIFIED] `pnpm vitest run`: 686 passed, 21 files, on `a175943`.
-- [VERIFIED] `pnpm build`: passed with `/learn/scenarios/[id]`, on `a175943`.
-- [VERIFIED] `pnpm vitest run tests/db/seed-legacy-guard.test.ts`: 13 passed, on `cdda43d`. `tests/db/rename-patient-id.test.ts`: 21 passed, on `98b06a0`.
-- [VERIFIED] Browser, local dev server, guest learner, on `98b06a0`: list and chart read "Bed 12: Patient hand-off"; lines #1 to #20; Line #1 badge `FHIR R4 Patient/synthetic-bed12`; no "synthea" and no descriptive title in the served pages.
-- [VERIFIED] Subagent spec review: A4 twice, A3 once (on `6512c98`). Not repeated for the content decisions or C21.
-- [BLOCKED] Nov 15 public-access gate (today): needs D2, D3, D10 and the hosted steps in §5, then Sim reopens hosted guests. Model calls: D7-D9 and an Anthropic key with a cap.
+- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `ab47047`.
+- [VERIFIED] `pnpm vitest run`: 770 passed, 23 files, on `ab47047`. `tests/unit/attempts.test.ts`: 55. `tests/db/attempts.test.ts`: 29.
+- [VERIFIED] `pnpm build`: passed with `/api/attempts` and `/api/attempts/[id]/submit`.
+- [VERIFIED] Browser, local dev server, guest learner: start, counter, draft restored after reload, dropped reply then "Try again", conflict then unsent text kept across reload and copied into a new attempt, "Submitted. Scoring is not available yet.", one request on a double click, 375 px, no server errors.
+- [VERIFIED] Subagent spec review of A5 on `cf72ff2`; 3 findings fixed in `ab47047`. Not repeated after the fixes.
+- [NOT DONE] Scoring. The Mon Nov 16 risk gate ("typed hand-off scores end to end with a real Claude call") is not met: B1 to B4 are open and there is no Anthropic key.
+- [BLOCKED] Public-access gate: D2, D3, D10, the hosted steps in §5, then Sim reopens hosted guests. Model calls: D7-D9 and a key with a cap.
 
 ## 4. Modified & Key Files
-- `lib/scenarios.ts:62-117`: `listScenarios`, `readScenarioChart`; what a learner may read before submitting.
-- `app/(learner)/learn/page.tsx`, `app/(learner)/learn/scenarios/[id]/page.tsx`: A5's panel replaces the "Hand-off" section of the second.
-- `components/chart/ChartView.tsx`, `components/learner/ScenarioList.tsx`, `components/learner/labels.ts`.
-- `scripts/rename-patient-id.ts:96`: `renamePatientId`. `scripts/synthea-to-chart.ts:174-220`: `LEGACY_PATIENT_IDS`, `assertNoLegacyPatient`. `scripts/seed.ts:201`: the guard call.
-- `content/scenarios/bed12.scenario.json`: neutral `title`; `secrets.scriptJson.resultsTitle`.
-- `lib/normalize.ts:1-49`, `:219-263`. `lib/auth.ts:222-240`: `attemptOwner`, `getOwnedAttempt`.
-- Tests: `tests/db/scenarios.test.ts` (`FORBIDDEN` markers, `*_KEYS`), `tests/unit/learner-pages.test.ts`, `tests/db/seed-legacy-guard.test.ts`.
+- `lib/attempts.ts`: `startAttempt`, `submitAttempt`, `readOpenAttempt`, route options and handlers. B4 extends `submitAttemptHandler` and the reply type.
+- `lib/handoff-text.ts`: `HANDOFF_MAX_CHARS`, `handoffLength`, `validateHandoffText`.
+- `app/api/attempts/route.ts`, `app/api/attempts/[id]/submit/route.ts`: one `withApi` line each.
+- `components/handoff/`: `HandoffPanel.tsx`, `panel-state.ts` (reducer, `submitAction`, `mergeRecovery`), `draft.ts` (sessionStorage rules), `labels.ts`.
+- `app/(learner)/learn/scenarios/[id]/page.tsx`: renders the panel with `readOpenAttempt`.
+- `lib/normalize.ts`, `lib/auth.ts` (`attemptOwner`, `getOwnedAttempt`), `lib/api.ts`, `lib/audit.ts` (`runModelAction`).
+- Tests: `tests/unit/attempts.test.ts`, `tests/db/attempts.test.ts` (throwaway schema; `createApi` with the real options and handlers).
 
 ## 5. Active Decisions & Constraints
-- **C21 and C20, hosted database, a separately reviewed step, in this order, before hosted guests are reopened:** (1) `pnpm tsx --env-file=.env.hosted scripts/rename-patient-id.ts --from synthea-bed12 --to synthetic-bed12` (dry run; expect 46, 1, 1); (2) the same with `--apply`; (3) hosted reseed with the same `DEMO_AS_OF` (C07). Until then the live learner pages would show the old title and a "synthea" badge to anyone who could sign in. The seed refuses a database with the old id. The guard is read-only by Sim's rule: no automatic rename, deletion or merge.
-- **C19, attempt-first:** nothing from `scenario_secrets`, the key, `scenario_json`, attempts or feedback reaches the browser before `submitted`. A field added to `lib/scenarios.ts` needs an allowlist entry and a marker.
-- **C20, title:** before submission the scenario is "Bed 12: Patient hand-off" in text, metadata, labels and page data. The descriptive title is only in `scenario_secrets.script_json.resultsTitle`; B5 may return it for a submitted attempt owned by the caller. `scenario_json` holds no finding word.
-- **C18:** a learner sees only their own attempts; seeded and other learners' attempts exist.
-- **A5:** guest POSTs need `guestMutation`, and the `owner` rule still applies. Voice is cut: typed only, no audio. Ask before returning cue hashes from `POST /api/attempts`.
-- **C15:** `normalize` is not idempotent (Sim); normalize original text once. **C16:** plain `cant`, `wont` kept. **C13:** B3 maps matches back to the original text; B1 compares numbers as whole tokens.
-- **Partial:** F011 until A5, B4, B5. F012: say "Vitals and blood-pressure trend". Line #11 stays "Sinus tachycardia with new PVCs"; SRS §6.2 is Sim's to reconcile. **C17:** `GET /api/scenarios` deferred.
+- **C22:** A5 leaves submitted attempts at `scoring_status = 'not_started'`; the submit reply is `{ attemptId, status, scoringStatus }`. B4 restores SDD `SubmitRes` and decides how those attempts get scored (proposal in KNOWN_ISSUES, not approved).
+- **C24:** 4,000 characters is a demo default, counted in code points with a line break as 1. Not a token budget; B4 measures its own bounds (C03).
+- **C23:** no limit on non-model requests or attempt creation. Sim to decide before hosted guests are reopened.
+- **C25:** drafts and unsent text live in `sessionStorage`, keyed by profile id; the notice does not mention it (D10); no logout exists to clear it.
+- **C26:** REQ-FUNC-024 is not applicable to the typed-only build and must not be reported as met. REQ-FUNC-023 by inspection only.
+- **For Sim to confirm from A5:** the panel wording (`components/handoff/labels.ts`, three sentences in `lib/handoff-text.ts`); that re-sending the exact text of a submitted attempt is confirmed even after the scenario is retired or the learner moves (Claude's resolution from the review).
+- **C19, C20:** nothing from secrets, keys, `scenario_json` or feedback reaches the browser before `submitted`; the descriptive title only for a submitted attempt owned by the caller (B5).
+- **C15, C13, C16:** normalize original text once; B1 compares numbers as whole tokens; B3 maps matches back to the original text; plain `cant`, `wont` carry no `not`.
+- **C21 then C20, hosted, a separately reviewed step, before hosted guests are reopened:** rename dry run, `--apply`, then reseed with the same `DEMO_AS_OF` (C07). Commands in KNOWN_ISSUES C21.
+- **C18:** `RecentAttempts` deferred to B5; own attempts only.
 - Hosted `DATABASE_URL` stays on port 5432 (C10). Every route uses `withApi`; every server page `requirePageSession`; model calls only through `runModelAction`.
-- Open: D2, D3, D4, D7-D11. Commit format `CLAUDE.md` §9. Never `git add -A`. Ask Sim before every push.
+- Open: D2, D3, D4, D7-D11. Commit format `CLAUDE.md` §9, with a blank line after the subject. Never `git add -A`. Ask Sim before every push.
 
 ## 6. Risks & Failing Checks
-- No failing checks. Not tried in a browser: an unapproved scenario id, an educator-only cookie. The new learner pages have not been exercised on Vercel (no guest can sign in).
-- Reopening hosted guests before the §5 steps would show the descriptive title to learners.
-- Schedule: scoring gate is Mon Nov 16, and A5, B1 to B4 are all still to do; freeze Tue Nov 17; submit Thu Nov 19.
+- No failing checks.
+- Schedule: today's scoring gate is missed. B1, B2, B3, B4 and B5 remain, the freeze is Tue Nov 17, and B4 needs decisions only Sim can make (key, cap, D7-D9). The gate's fallback is "ship dashboard + back-test only; scoring shown as Partial".
+- No test drives the panel component itself; its rules are tested as pure functions and in the browser. Storage unavailable and a second guest in one tab were not tried in a browser.
+- No database constraint enforces one open attempt per learner and scenario (advisory lock only).
+- Pushing A5 deploys it to the live site, where nobody can sign in while hosted guests are closed.
 
 ## 7. Dead Ends (Do Not Retry)
+- A source check that greps `lib/attempts.ts` with its comments: the header names the tables it must not read. Strip comments first.
+- Importing the route files in a database test: they bind `db()`, which points at the real local schema, not the throwaway one. Use `createApi` with the exported options and handlers.
+- `maxLength` on the hand-off box: it truncates a paste silently, which Sim ruled out.
+- A commit message without a blank line after the subject: git folds the file lines into the subject.
 - Making `normalize` idempotent, or expanding plain `cant`/`wont` without a context rule: rejected by Sim.
-- The descriptive title in `scenario_json`: an A2 test rightly forbids finding words there.
-- A leak test that searches for real key text; use planted markers.
-- The rename as a file in `db/migrations/`: it would run before the content changes. A guard only inside `writeChart`: the seed writes units and profiles first.
+- The descriptive title in `scenario_json`. A leak test that searches for real key text; use planted markers.
 - Editing `docs/03_SRS.md` or `docs/06a_*`: on the Edit deny list; prepare a patch for Sim.
 - A named export other than route config in a `page.tsx` breaks the build.
-- In Edit and Write, a `\u` escape is stored as the raw character. A Write is refused when the file changed on disk since the last Read: check the result before committing. Never write a commit id into a record before the commit exists.
+- In Edit and Write, a `\u` escape is stored as the raw character: build such characters with `String.fromCharCode` or `fromCodePoint`. Never write a commit id into a record before the commit exists.
 - Supabase transaction pooler (6543). The Bash hook blocks heredocs with SQL writes. Do not read `.env.local` or `.env.hosted*`. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket A5 in Plan Mode and wait for my approval."
+In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @docs/CHANGELOG.md and @HANDOFF.md. Verify git status and run `pnpm vitest run`. Then plan ticket B1 in Plan Mode and wait for my approval."
