@@ -394,7 +394,7 @@ Commits `8219969` and `1f5bc79`. REQ-FUNC-022, REQ-FUNC-051. Same two files. Sim
 
 **Not run.** No browser check (nothing calls the function). The review was not repeated a third time after `1f5bc79`.
 
-**Accepted and closed (Sim, Nov 15).** Sim accepted the result, including the punctuation boundary for `k plus`, and asked for the type checks to be confirmed. Commit `3d6f0d1` adds one test of compile-time cases, checked by `pnpm tsc --noEmit` (exit 0), with no change to `lib/normalize.ts`:
+**Accepted and closed (Sim, Nov 15).** Sim accepted the result, including the punctuation boundary for `k plus`, and asked for the type checks to be confirmed. Commit `76d8367` adds one test of compile-time cases, checked by `pnpm tsc --noEmit` (exit 0), with no change to `lib/normalize.ts`:
 - **Accepted:** a `string` variable, a string literal, a template literal, a string expression.
 - **Compatible with `string`:** a `NormalizedText` is assignable to `string`, works as an argument to a `string` parameter, and has every string method.
 - **Not forgeable by accident:** a plain `string` is not assignable to `NormalizedText`.
