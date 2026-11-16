@@ -653,3 +653,60 @@ Commit `2bbd483`. REQ-FUNC-031, 032. Same two files. Sim's decisions on Nov 16 a
 **Measured (local, on `2bbd483`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/quotes.test.ts`: 79 passed (82 before: two marker cases and one trimming case for "wont" removed). `pnpm vitest run`: 855 passed, 24 files. `pnpm build`: passed. Timing on this revision: 523 to 853 ms over three runs on this machine for the tested workload (11 fuzzy quotes of about 200 characters against a 4,000-character hand-off). It is a measurement of that workload, not a guaranteed maximum; longer quotes cost more. This replaces the 643 ms figure above, which was taken before the final code.
 
 **Not run.** No subagent review of this change. No browser check. Not pushed. The Nov 16 scoring gate stays missed.
+
+## 2026-11-16 — B2 confidence and review tiers (Sim)
+
+Commit `f2491bc`. REQ-FUNC-033, REQ-FUNC-066. `lib/confidence.ts`, `tests/unit/confidence.test.ts`. Contract: SDD §7.3 and the last paragraph of §7.4, C28. Sim approved the plan on Nov 16 with four clarifications and four corrections. No constant, schema, prompt or clinical content changed; `lib/scoring/quotes.ts` was not edited; no new dependency. Nothing calls the module until B4, and no model call is made.
+
+**C_item is an uncalibrated routing heuristic. A tier from B2 is provisional and awards no credit** (KNOWN_ISSUES C29).
+
+**Sim's clarifications of SDD §7.3 and REQ-FUNC-066 (the specs settle none of these)**
+- **"Near the quote"** is inside B1's normalized token range `[tokenStart, tokenEnd)`. A keyword or phrase counts only as a whole-token match fully contained in that range, read from the hand-off tokens, not from the model's quote. Keywords never rescue a failed quote or clear a review requirement. B3 keeps its separate duty for surrounding negation, corrections and retractions.
+- **Exact and fuzzy verified quotes are both eligible for `auto_approved`,** as REQ-FUNC-066 says. A context-review hold overrides confidence and forces `priority_review`; an existing hold is preserved. B2's classification is provisional until B3's context checks finish. A missing hold flag is not proof that context passed. **Integration requirement: in B4, incomplete, failed or unavailable context checks must prevent a final `auto_approved`, and B3/B4 must include C28's window-trimming regression.**
+- **A failed quote** takes its confidence from the missed-item absence formula, after B1's downgrade. `bestTextSimilarity` is never read. `quoteFailed`, `needsReview` and `priority_review` stay whatever the number. The number is rule-based confidence in the downgraded result, not confidence that the rejected quote was valid, and a failed quote alone does not prove the learner omitted the item.
+- **No usable keyword:** coverage 0; similarity 0 on the absence basis and the verified similarity on the quote basis; no division by the keyword count; `needsReview` and `priority_review` forced with the reason `missing_keywords`. This overrides the formula in one case: a covered item with an exact quote and high certainty computes exactly 0.70, which the number alone would place in `standard_sample`.
+
+**Sim's corrections to the plan**
+- **No rounding before tier selection.** The first plan rounded to six decimals, which could lift a value just below 0.92 into `auto_approved`. Nothing is rounded and no tolerance is used.
+- **Missing-keyword status comes from the computation,** from the prepared keyword list, never from a caller's flag.
+- **Inconsistent input is rejected** with `InconsistentScoringInputError`: a covered or partial item without a verified quote and without B1's downgrade; a failed quote without `quoteFailed` and `needsReview`; `missed` with a verified quote; a similarity or confidence that is not finite or outside [0, 1]; a match range that is not finite integers with `0 ≤ tokenStart < tokenEnd ≤ token count`; an unknown certainty or verdict.
+- **Claims about exact arithmetic are limited to tested cases** (below).
+
+**What was built**
+- `prepareKeywords`: each key keyword normalized once from its original string (C15), duplicates and empty results dropped.
+- `computeConfidence({ prepared, keywords, item, certainty })`: takes one result of B1's `verifyItemQuotes` and accepts only the three shapes B1 produces. Quote basis: B1's similarity, and the share of keywords inside the match. Absence basis: similarity 1.0 if no keyword is anywhere in the hand-off, otherwise 0.0, and the share absent.
+- `confidenceBand(confidence)`: plain `>=` and `<` against `CONF_AUTO` and `CONF_REVIEW`.
+- `assignTier({ result, verdict, existingHold, context })`: `context` is `passed`, `held` or `not_checked` and has no default. Order: any hold (`quote_failed`, `missing_keywords`, `existing_hold`, `context_hold`) or `low_confidence` gives `priority_review`; then `auto_approved` only for `covered`, a verified quote, at or above 0.92 and `context = passed`; otherwise `standard_sample`, with the cap named (`missed_no_quote_cap`, `partial_cap`, `blocked_cap`, `context_not_checked`).
+
+**Readings applied by Claude (Sim saw them in the plan)**
+- `partial` capped at `standard_sample` is a ceiling: a partial below 0.70 is `priority_review`.
+- Every `priority_review` result has `needsReview = true`, so it matches E4's pending-review definition and REQ-FUNC-078.
+- "Held policy answer" in REQ-FUNC-066 is not built: policy Q&A is cut.
+
+**Numbers.** Weights are read from the locked constants as whole thousandths and the proxy as whole tenths (the module refuses to load if one is not), so for a similarity of exactly 0 or 1 the sum is integer arithmetic and one division. Tested: for similarity 0 or 1, 1 to 30 keywords, every count and the three certainties (2,970 cases), the result is on the mathematically exact side of both thresholds, and every exact tie equals the constant. Observed, not guaranteed: a fuzzy 0.96 with all keywords and medium certainty equals 0.92 for 1 to 8 keywords. Beyond these cases ordinary double precision applies; a fuzzy value within about 1e-15 of a threshold is not resolved.
+
+**End-of-module subagent spec review (read-only, by hand; nothing was run by the reviewer).** Clean on: the formula in both branches, constants, division by zero, NaN and range checks, whole-token containment, duplicate keywords, an empty hand-off, verdict and basis rules, reason order, boundaries, caps. Findings, each confirmed by reading the code; the fixes are in `f2491bc` and the reviewer's inputs are now tests. They were not run against the earlier, uncommitted code.
+- **Fixed: a hold could be cleared through a copied result.** `assignTier` checked a result's flags against each other, so a copy with `quoteFailed` and `needsReview` set to false, or with `missingKeywords` false and a keyword count of 1, was accepted and tiered `standard_sample` or `auto_approved`. `assignTier` now accepts only the object `computeConfidence` returned; any copy is rejected. The test "a caller cannot switch the flag off" had passed for a narrower reason than its name said.
+- **Fixed:** `ConfidenceResult.needsReview` is now true for missing keywords, not only in the tier result.
+- **Fixed:** a `missed` item with no quote check and `needsReview = true` (a shape B1 never produces) is rejected. A hand-made keyword list with an empty phrase is rejected.
+- **Reworded:** the fuzzy-tie test now says it is an observation for eight cases.
+- **Left as is, by design:** the C28 test pins that B2 alone approves the window-trimming case when context is wrongly given as `passed`. It must change when B3 lands.
+- The review was not repeated after the fixes.
+
+**Changed from the approved plan.** The plan listed a type test for the missing-keyword flag; it is a runtime rejection instead. `confidenceBand` is a separate exported function so boundaries can be tested on a number without a way to pass hold flags. `ConfidenceResult` also carries `keywordsCounted`, `keywordsTotal` and `certainty`.
+
+**Measured (local, on `f2491bc`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/confidence.test.ts`: 82 passed. `pnpm vitest run`: 937 passed, 25 files (855 before). `pnpm build`: passed, same 14 routes. The four SDD §7.3 example rows give 1.00 (capped), 0.29, 0.94 and 0.73.
+
+**Measured: tiers for the seeded Bed 12 items (nothing tuned).** The 31 seeded items a model could return (the 2 blocked items are B3's), scored through B1 and B2 with the `05a` §2.1 keywords, context given as `passed`. The seed has no certainty, so each was run at all three. These are rule outputs on synthetic seed text, not model results.
+
+| Certainty | `auto_approved` | `standard_sample` | `priority_review` |
+|---|---:|---:|---:|
+| high | 8 | 23 | 0 |
+| medium | 6 | 25 | 0 |
+| low | 0 | 25 | 6 |
+
+Observed: H2 (2 of 5 keywords in the quote) and H3 (1 of 3) never reach `auto_approved` at any certainty, because their keyword lists are synonyms; H1 and H8 (all keywords in the quote) do at high and medium. H3, H5 and the partial H4 fall to `priority_review` at low certainty. H2 at low and H5 at medium compute exactly 0.70 and stay `standard_sample`. Whether the keyword lists should change is a content decision for Sim; none was changed.
+
+**The Nov 16 scoring gate stays missed.** B3 and B4 are open and no Anthropic key exists.
+
+**Not run.** No browser check (nothing calls the module). Nothing on Vercel. Not pushed.
