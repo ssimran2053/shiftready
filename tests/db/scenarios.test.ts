@@ -41,6 +41,20 @@ const FORBIDDEN = {
   ownTranscript: marker('own-transcript'),
   ownDecisions: marker('own-decisions'),
   otherTranscript: marker('other-transcript'),
+  attemptRoute: marker('attempt-route'),
+  attemptSttSource: marker('attempt-stt-source'),
+  attemptCallLog: marker('attempt-call-log'),
+  attemptCallResult: marker('attempt-call-result'),
+  attemptKeyHash: marker('attempt-key-hash'),
+  feedbackModel: marker('feedback-model'),
+  feedbackKeyVersion: marker('feedback-key-version'),
+  feedbackCoverage: marker('feedback-coverage'),
+  feedbackCexComments: marker('feedback-cex-comments'),
+  feedbackItemEvidence: marker('feedback-item-evidence'),
+  feedbackItemComment: marker('feedback-item-comment'),
+  educatorReviewNote: marker('educator-review-note'),
+  otherLearnerName: marker('other-learner-name'),
+  educatorName: marker('educator-name'),
   draftTitle: marker('draft-title'),
   retiredTitle: marker('retired-title'),
   otherPatientLine: marker('other-patient-line'),
@@ -101,10 +115,12 @@ describe.skipIf(!url)('A3 scenario readers', () => {
     markerUnitId = (await sql<{ id: string }[]>`insert into units (name) values (${ALLOWED.unitName}) returning id`)[0]!.id;
     const learnerId = randomUUID();
     const otherLearnerId = randomUUID();
+    const educatorId = randomUUID();
     await sql`
       insert into profiles (id, display_name, role, unit_id, notice_accepted_at, notice_version)
       values (${learnerId}, 'A3 marker learner', 'learner', ${markerUnitId}, now(), ${NOTICE_VERSION}),
-             (${otherLearnerId}, 'A3 other marker learner', 'learner', ${markerUnitId}, now(), ${NOTICE_VERSION})`;
+             (${otherLearnerId}, ${FORBIDDEN.otherLearnerName}, 'learner', ${markerUnitId}, now(), ${NOTICE_VERSION}),
+             (${educatorId}, ${FORBIDDEN.educatorName}, 'educator', ${markerUnitId}, now(), ${NOTICE_VERSION})`;
     markerLearner = { profileId: learnerId, role: 'learner', unitId: markerUnitId, isGuest: false, noticeAccepted: true, expiresAt: null };
 
     const patientId = (await sql<{ id: string }[]>`
@@ -140,14 +156,34 @@ describe.skipIf(!url)('A3 scenario readers', () => {
     const keyId = (await sql<{ id: string }[]>`
       insert into scoring_keys (scenario_id, purpose, version, status)
       values (${approvedId}, 'handoff', ${FORBIDDEN.keyVersion}, 'approved') returning id`)[0]!.id;
-    await sql`
+    const keyItemId = (await sql<{ id: string }[]>`
       insert into scoring_key_items (key_id, label, sbar_section, chart_line_id, critical, ncjmm_step, cex_domain, aacn_code, cue_family, keywords)
       values (${keyId}, ${FORBIDDEN.keyItemLabel}, 'A', ${lineIds.find((l) => l.line_no === 1)!.id}, true, 'recognize_cues', 'content',
-              ${FORBIDDEN.keyItemAacn}, 'deterioration_recognition', ${sql`array[${FORBIDDEN.keyItemKeyword}]::text[]`})`;
+              ${FORBIDDEN.keyItemAacn}, 'deterioration_recognition', ${sql`array[${FORBIDDEN.keyItemKeyword}]::text[]`})
+      returning id`)[0]!.id;
     await sql`
       insert into attempts (learner_id, scenario_id, kind, status, transcript, decisions_json)
-      values (${learnerId}, ${approvedId}, 'handoff', 'in_progress', ${FORBIDDEN.ownTranscript}, ${sql.json({ note: FORBIDDEN.ownDecisions })}),
-             (${otherLearnerId}, ${approvedId}, 'handoff', 'submitted', ${FORBIDDEN.otherTranscript}, '{}'::jsonb)`;
+      values (${learnerId}, ${approvedId}, 'handoff', 'in_progress', ${FORBIDDEN.ownTranscript}, ${sql.json({ note: FORBIDDEN.ownDecisions })})`;
+    // Another learner's submitted and scored attempt on the same scenario, with every text field marked.
+    const scoredId = (await sql<{ id: string }[]>`
+      insert into attempts (learner_id, scenario_id, kind, status, scoring_status, transcript, route_option, stt_source,
+                            call_log_json, call_result_json, key_hash, submitted_at)
+      values (${otherLearnerId}, ${approvedId}, 'handoff', 'submitted', 'succeeded', ${FORBIDDEN.otherTranscript},
+              ${FORBIDDEN.attemptRoute}, ${FORBIDDEN.attemptSttSource}, ${sql.json({ log: FORBIDDEN.attemptCallLog })},
+              ${sql.json({ result: FORBIDDEN.attemptCallResult })}, ${FORBIDDEN.attemptKeyHash}, now())
+      returning id`)[0]!.id;
+    const feedbackId = (await sql<{ id: string }[]>`
+      insert into feedback (attempt_id, model, prompt_version, key_version, coverage_json, cex_comments_json)
+      values (${scoredId}, ${FORBIDDEN.feedbackModel}, 'test', ${FORBIDDEN.feedbackKeyVersion},
+              ${sql.json({ note: FORBIDDEN.feedbackCoverage })}, ${sql.json([FORBIDDEN.feedbackCexComments])})
+      returning id`)[0]!.id;
+    const feedbackItemId = (await sql<{ id: string }[]>`
+      insert into feedback_items (feedback_id, key_item_id, verdict, evidence, comment, confidence, triage_tier)
+      values (${feedbackId}, ${keyItemId}, 'missed', ${FORBIDDEN.feedbackItemEvidence}, ${FORBIDDEN.feedbackItemComment}, 0.5, 'standard_sample')
+      returning id`)[0]!.id;
+    await sql`
+      insert into educator_reviews (feedback_item_id, educator_id, note)
+      values (${feedbackItemId}, ${educatorId}, ${FORBIDDEN.educatorReviewNote})`;
   }, 60_000);
 
   afterAll(async () => {
@@ -277,7 +313,12 @@ describe.skipIf(!url)('A3 scenario readers', () => {
           (select count(*) from scoring_key_items where label || aacn_code || keywords::text like ${`%${FORBIDDEN[name]}%`}) +
           (select count(*) from patients where synthea_id || fhir_bundle_json::text || chart_json::text like ${`%${FORBIDDEN[name]}%`}) +
           (select count(*) from scenarios where title || scenario_json::text like ${`%${FORBIDDEN[name]}%`}) +
-          (select count(*) from attempts where coalesce(transcript, '') || decisions_json::text like ${`%${FORBIDDEN[name]}%`}) +
+          (select count(*) from attempts where concat_ws(' ', transcript, decisions_json::text, route_option, stt_source,
+                                                         call_log_json::text, call_result_json::text, key_hash) like ${`%${FORBIDDEN[name]}%`}) +
+          (select count(*) from feedback where concat_ws(' ', model, key_version, coverage_json::text, cex_comments_json::text) like ${`%${FORBIDDEN[name]}%`}) +
+          (select count(*) from feedback_items where concat_ws(' ', evidence, comment) like ${`%${FORBIDDEN[name]}%`}) +
+          (select count(*) from educator_reviews where note = ${FORBIDDEN[name]}) +
+          (select count(*) from profiles where display_name = ${FORBIDDEN[name]}) +
           (select count(*) from chart_lines where value = ${FORBIDDEN[name]})
         )::int as n`;
       expect(stored[0]!.n).toBeGreaterThan(0);
@@ -285,10 +326,30 @@ describe.skipIf(!url)('A3 scenario readers', () => {
       expect(chart).not.toContain(FORBIDDEN[name]);
     });
 
-    it('returns no attempt, seeded or the learner\'s own (RecentAttempts is deferred to A5/B5)', async () => {
-      expect((await sql<{ n: number }[]>`select count(*)::int as n from attempts where is_synthetic_seed`)[0]!.n).toBe(12);
-      const west = JSON.stringify([await listScenarios(sql, westLearner), await readScenarioChart(sql, westLearner, bed12Id)]);
-      for (const word of ['attempt', 'transcript', 'feedback', 'verdict', 'quote']) expect(west.toLowerCase(), word).not.toContain(word);
+    it('returns no attempt: not the seeded ones, not another learner\'s, not the learner\'s own (RecentAttempts is deferred to A5/B5)', async () => {
+      // Attempts exist for both scenarios, so their absence below means something.
+      expect((await sql<{ n: number }[]>`select count(*)::int as n from attempts where is_synthetic_seed and scenario_id = ${bed12Id}`)[0]!.n).toBeGreaterThan(0);
+      expect((await sql<{ n: number }[]>`select count(*)::int as n from attempts where learner_id = ${markerLearner.profileId}`)[0]!.n).toBe(1);
+      expect((await sql<{ n: number }[]>`select count(*)::int as n from attempts where scenario_id = ${approvedId}`)[0]!.n).toBe(2);
+      const results = [
+        await listScenarios(sql, westLearner), await readScenarioChart(sql, westLearner, bed12Id),
+        await listScenarios(sql, markerLearner), await readScenarioChart(sql, markerLearner, approvedId),
+      ];
+      const fieldNames = new Set<string>();
+      const walk = (v: unknown): void => {
+        if (Array.isArray(v)) v.forEach(walk);
+        else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { fieldNames.add(k); walk(x); }
+      };
+      results.forEach(walk);
+      expect([...fieldNames].sort()).toEqual([...new Set([...LIST_KEYS, ...SUMMARY_KEYS, ...CHART_KEYS, ...LINE_KEYS, 'chart', 'status'])].sort());
+    });
+
+    it('stores a LOINC code for each Observation-backed line of Bed 12, and none for the others', async () => {
+      const read = await readScenarioChart(sql, westLearner, bed12Id);
+      if (read.status !== 'ok') throw new Error('expected the Bed 12 chart');
+      const withCode = Object.fromEntries(read.chart.lines.filter((l) => l.loincCode !== null).map((l) => [l.lineNo, l.loincCode]));
+      expect(withCode).toEqual({ 10: '8480-6', 12: '8867-4', 13: '59408-5', 14: '2823-3', 15: '19123-9', 16: '2160-0', 17: '3094-0' });
+      for (const l of read.chart.lines) if (l.loincCode !== null) expect(l.fhirRef, `#${l.lineNo}`).toMatch(/^Observation\//);
     });
 
     it('orders chart lines by line number, whatever the insert order', async () => {

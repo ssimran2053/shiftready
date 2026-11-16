@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { NO_SCENARIOS, OPEN_CHART, scenarioHref } from '@/components/learner/labels';
 import { NotReviewedBadge } from '@/components/shared/NotReviewedBadge';
+import { SyntheticBanner } from '@/components/shared/SyntheticBanner';
 import type { ScenarioSummary } from '@/lib/scenarios';
 
 export function ScenarioList({ unitName, scenarios }: { unitName: string; scenarios: readonly ScenarioSummary[] }) {
@@ -13,6 +14,8 @@ export function ScenarioList({ unitName, scenarios }: { unitName: string; scenar
           <h2 id="scenario-list-title">Scenarios</h2>
         </div>
       </div>
+      {/* Each card names a patient, so the banner belongs on this screen too (REQ-FUNC-007). */}
+      {scenarios.length > 0 ? <SyntheticBanner /> : null}
       {scenarios.length === 0 ? (
         <p className="muted-text">{NO_SCENARIOS}</p>
       ) : (

@@ -16,14 +16,21 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const overlay = JSON.parse(readFileSync(path.join(ROOT, 'content/charts/bed12.overlay.json'), 'utf8')) as {
   lines: { lineNo: number; section: string; label: string; value: string; fhirRef?: string }[];
 };
-/** The 20 seeded lines in the reader's shape. LOINC as the importer stores it for line #14. */
+/**
+ * LOINC codes as the importer stores them: one for every line whose source is an Observation with a
+ * LOINC coding. tests/db/scenarios.test.ts checks the same seven against the seeded database.
+ */
+const LOINC: Record<number, string> = {
+  10: '8480-6', 12: '8867-4', 13: '59408-5', 14: '2823-3', 15: '19123-9', 16: '2160-0', 17: '3094-0',
+};
+/** The 20 seeded lines in the reader's shape. */
 const LINES: ChartLineView[] = overlay.lines.map((l) => ({
   lineNo: l.lineNo,
   section: l.section,
   label: l.label,
   value: l.value,
   fhirRef: l.fhirRef ?? null,
-  loincCode: l.lineNo === 14 ? '2823-3' : null,
+  loincCode: LOINC[l.lineNo] ?? null,
 }));
 const ID = '11111111-1111-4111-8111-111111111111';
 const SCENARIO: ScenarioSummary = { id: ID, title: 'Bed 12: Falling Pressure and Low Potassium', type: 'handoff', patientName: 'Bed 12, synthetic patient' };
@@ -78,6 +85,9 @@ describe('ChartView', () => {
     const html = chartHtml();
     expect(html).toContain('<span class="fhir-badge">FHIR R4 Observation/obs-k-31 | LOINC 2823-3</span>');
     expect(html).toContain('<span class="fhir-badge">FHIR R4 MedicationRequest/med-bed12-1</span>');
+    // Every Observation line carries its own code; a line without one has no LOINC part.
+    expect(html).toContain('<span class="fhir-badge">FHIR R4 Observation/obs-bed12-sbp-4 | LOINC 8480-6</span>');
+    expect((html.match(/\| LOINC /g) ?? []).length).toBe(Object.keys(LOINC).length);
   });
 
   it('shows a badge on exactly the lines that have a FHIR source', () => {
@@ -129,10 +139,17 @@ describe('ScenarioList', () => {
     expect(html).not.toMatch(/<button|<form/);
   });
 
-  it('says so plainly when there is no scenario', () => {
+  it('shows the exact synthetic-data banner, once, because each card names a patient (F007)', () => {
+    const html = listHtml([SCENARIO, { ...SCENARIO, id: '22222222-2222-4222-8222-222222222222' }]);
+    expect(html.split(SYNTHETIC_BANNER_TEXT).length - 1).toBe(1);
+    expect(html.indexOf(SYNTHETIC_BANNER_TEXT)).toBeLessThan(html.indexOf(SCENARIO.patientName));
+  });
+
+  it('says so plainly when there is no scenario, and shows no patient banner with no patient', () => {
     const html = listHtml([]);
     expect(html).toContain(NO_SCENARIOS);
     expect(html).not.toContain('href=');
+    expect(html).not.toContain(SYNTHETIC_BANNER_TEXT);
   });
 
   it('renders only the allowed fields', () => {
