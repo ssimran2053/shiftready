@@ -6,7 +6,7 @@
 L3 order from the Deps column: A5 → B1 → B2 → B3 → B4 → B5.
 
 ## 2. Repository State
-- Branch `main`, HEAD is the records commit after `cdda43d`. `origin/main` = `d15985c`; **23 local commits, none pushed**. Check with `git log --oneline origin/main..HEAD`.
+- Branch `main`, HEAD is a records commit; the last code commit is `cdda43d`. `origin/main` = `d15985c`; **24 local commits, none pushed**. Check with `git log --oneline origin/main..HEAD`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
 - Live site `https://shiftready-mauve.vercel.app` runs `d15985c` (no A3, no A4). Hosted guest creation 0 and 0, session hours null, kill switch on, no Anthropic key.
 - Local database: seeded; guest limits open (100, 10, 168 h); kill switch on; one or more local test guests exist.
@@ -38,7 +38,7 @@ L3 order from the Deps column: A5 → B1 → B2 → B3 → B4 → B5.
 - **C17:** `GET /api/scenarios` is deferred. **F011 is partial** until A5, B4, B5. **F012 is partial**: say "Vitals and blood-pressure trend", never "vitals trends".
 - **C20, title:** before submission the scenario is "Bed 12: Patient hand-off" everywhere (visible text, metadata, labels, page data). The descriptive title is only in `scenario_secrets.script_json.resultsTitle`; B5 may return it for a submitted attempt owned by the caller. `scenario_json` must hold no finding word. **The hosted database still has the old title: reseed it before deploying A3.**
 - **Line #11** stays "Sinus tachycardia with new PVCs" (Sim); SRS §6.2 is Sim's to reconcile. Do not edit `content/` beyond a recorded decision.
-- **C21, patient id:** Bed 12 is `synthetic-bed12` in the specs, content, tests and the local database (renamed in place, nothing deleted). **The hosted database still has `synthea-bed12` and the old title.** Before deploying A3, as a reviewed step: `pnpm tsx --env-file=.env.hosted scripts/rename-patient-id.ts --from synthea-bed12 --to synthetic-bed12` (dry run), then `--apply`, then the hosted reseed. **Rename before seeding.** The seed and `writeChart` now refuse a database that still holds the old id (`assertNoLegacyPatient`, read-only) and print these steps.
+- **C21, patient id:** Bed 12 is `synthetic-bed12` in the specs, content, tests and the local database (renamed in place, nothing deleted). **The hosted database still has `synthea-bed12` and the old title.** Before deploying A3, as a reviewed step: `pnpm tsx --env-file=.env.hosted scripts/rename-patient-id.ts --from synthea-bed12 --to synthetic-bed12` (dry run), then `--apply`, then the hosted reseed. **Rename before seeding.** The seed and `writeChart` now refuse a database that still holds the old id (`assertNoLegacyPatient`, read-only by Sim's rule: no automatic rename, deletion or merge) and print these steps.
 - Hosted `DATABASE_URL` stays on port 5432 (C10). Hosted scripts: `pnpm tsx --env-file=.env.hosted scripts/<name>.ts`. `DEMO_AS_OF` on Vercel must equal the seed's (C07).
 - Every route uses `withApi`; every server page `requirePageSession`; model calls only through `runModelAction`.
 - Open: D2, D3, D4, D7-D11. Commit format `CLAUDE.md` §9. Never `git add -A`. Ask Sim before every push.
