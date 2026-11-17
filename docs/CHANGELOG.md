@@ -725,3 +725,55 @@ Commit `77f834d`. REQ-FUNC-033, REQ-FUNC-066. Same two files; the change to `lib
 
 **Not run.** No subagent review of this change. Not pushed. The Nov 16 scoring gate stays missed.
 
+
+## 2026-11-16 — B3 causal rules, context holds, acuity inversion (Sim)
+
+Commit `3a5bf16`. REQ-FUNC-028, 029, 030, 131. `lib/scoring/causal.ts`, `tests/unit/causal.test.ts`. Contract: SDD §7.4 and §6.3, `05a` §2 and §4, KNOWN_ISSUES C13, C15, C16, C28, C29. Sim approved the plan on Nov 16 with two rule decisions, three corrections and four final clarifications. No constant, threshold, schema, prompt or clinical content changed; `lib/normalize.ts`, `lib/scoring/quotes.ts` and `lib/confidence.ts` were not edited; no new dependency. Nothing calls the module until B4, and no model call is made.
+
+**C28 is partially mitigated, with known gaps. B3 reads listed words in listed places; it does not read meaning.** A hold sends an item to `priority_review` and keeps it out of credited coverage. It never changes the verdict and never erases evidence.
+
+**Sim's decisions (the specs settle none of these)**
+- **Context scope.** Preceding negation markers and later correction words in the same sentence; retraction phrases in the next sentence. Sentences come from the submitted text with its punctuation.
+- **Plain `cant` and `wont` (C16)** are hold-only triggers in B3, before the match in the same sentence or inside it, with the reason `ambiguous_negation`. `normalize` and B1 are unchanged. This is mitigation through review; it does not resolve what the words mean.
+- **Unresolved context holds credit.** A verified quote whose span cannot be mapped or evaluated keeps `context = 'not_checked'` as the diagnostic and is forced to review (passed to B2 as `existingHold`).
+- **A blocked child keeps its own holds** (failed quote, missing keywords, context hold, unresolved context), OR-ed with inherited ones, while it takes the parent's confidence object.
+- **Offsets must be shown to be B1's selected occurrence.** UTF-16 indices, start inclusive, end exclusive.
+- **Coverage categories are mutually exclusive** and sum to the total; `criticalGaps` is defined explicitly.
+- **Parents are completed before children;** the original B2 confidence objects are kept (C29).
+- **The acuity rule stays as specified;** nothing in `content/` is tuned.
+
+**What was built** (`resolveHandoffItems({ transcript, keyItems, modelItems })`, pure)
+- **Order:** B1 quote check, span mapping, context check, causal rules, B2 confidence and tier with each parent finished first, then acuity inversion and coverage.
+- **Span mapping (C13).** A span is accepted only when the text before it normalizes to exactly `tokens[0, tokenStart)`, the span to `tokens[tokenStart, tokenEnd)` and the text after it to `tokens[tokenEnd, …)`, each a substring of the submitted text normalized once (C15). Equality of the span's text alone is never used and no other occurrence is substituted. The tightest span is reported. The search is bounded: a binary search over word starts, then positions next to a non-word character in a small window that is widened when needed. No valid cut gives `mapping_unavailable` (the edge falls inside "cannot", "can't", "isnt", `10²`); cuts that do not form one run give `mapping_ambiguous`.
+- **Sentence boundaries.** After a run of `.`, `!` or `?` (and closing quotes or brackets) when whitespace or the end follows; after every line break. A decimal point is not a boundary. Two or more dots are a pause, not an end. Abbreviations are not recognized. Text without full stops is one sentence. A quote spanning sentences uses the first sentence before it and the last after it.
+- **Context reasons.** `preceding_negation` (B1's 15 markers); `ambiguous_negation`; `later_correction` (exactly `actually`, `sorry`, `i mean`); `next_sentence_retraction` and `later_retraction` (exactly `wrong patient`, `wrong chart`, `scratch that`, `disregard`, `that was wrong`); `repeated_quote_conflict` (for an exact match every other occurrence is mapped and checked on its own; the reported span stays B1's); `too_many_repeats`; `mapping_unavailable`, `mapping_ambiguous`, `context_error`.
+- **Causal rules.** A parent that is `missed` or blocked makes each child `blocked_by_unrecognized_cue`, evidence dropped, tiered on the parent's original confidence object. A parent with `needsReview` passes a hold to every descendant. `analysisOmitted` is set on a `missed` `analyze_cues` child of a `covered` or `partial` parent.
+- **Acuity inversion.** Some `routine` item's span starts before some `urgent` item's span in the submitted text; `intro` never takes part.
+- **Coverage.** `underReview` if the item needs review, else `blocked`, else `covered`, `partial` or `missed`. `criticalGaps`: critical, `missed`, not under review.
+
+**Expected false holds (recorded at Sim's request).** An honest item that shares a sentence with an earlier "no" or "not" ("He has no chest pain and his potassium is 3.1"); everything after a marker in a hand-off typed without full stops; "actually" as filler; "as is his wont". Each goes to review and keeps its verdict.
+
+**Known gaps, each pinned by a test.** Abbreviations end a sentence, so a marker before "Dr." is missed. "!", "?" or a line break in the middle of a sentence ends the scope. A fuzzy match exposes only B1's window, so a negated near-copy elsewhere is not seen. Negation outside the 15-word list and a correction word inside the quote are not seen. Details in KNOWN_ISSUES C30.
+
+**Choices by Claude, for Sim to confirm (C30).** A retraction phrase later in the same sentence also holds (a hand-off without full stops has no next sentence). Two or more dots are not a sentence end. A child of a blocked parent is blocked. `analysisOmitted` is also set when the child's quote failed or the parent is held. Acuity inversion uses only covered or partial items with a mapped span and context `passed`. Under review takes precedence over blocked in coverage. Four work bounds decide when a search gives up and holds: `CUT_WINDOW_CHUNKS` 3, `MAX_WIDENINGS` 4, `MAX_CUT_CANDIDATES` 400, `MAX_OTHER_OCCURRENCES` 8; they are local to `causal.ts`, pinned by a test, and are not credit thresholds.
+
+**Recorded conflict, nothing tuned: the acuity rule against SBAR order.** `05a` §2 makes the Background items H3, H8, H9 `routine` and the Assessment items `urgent`. A hand-off in strict S-B-A-R order therefore says a routine item before an urgent one and is flagged (pinned test). The three seeded hand-offs are not flagged, because they put Background late. Whether the classes or the rule should change is a content decision for Sim.
+
+**Found by my own probe after the first passing run.** With a fixed window, a number phrase longer than the window ("one hundred and twenty three point one five") was `mapping_unavailable`, and a long run of punctuation gave a span that was proven but not the tightest. The window now widens; both cases are tests. A generated test (600 texts, more than 8,000 mapped token ranges) checks the three-part proof and tightness of every mapped span and finds no `ambiguous` result.
+
+**End-of-module subagent spec review (read-only, by hand; nothing was run by the reviewer).**
+- Clean: parents before children in any key order, hold inheritance at any depth, a blocked child's own holds, no copy of a confidence object, structure checks, the coverage sum, `criticalGaps`, both C28 cases, the repeated-quote loop. No input was found where a span maps to a position other than B1's.
+- **Fixed, with a test:** "He is not... stable …" passed, because the ellipsis ended the sentence. Two or more dots are now a pause.
+- **Kept and pinned as a gap:** a line break in the middle of a sentence (line breaks as boundaries were in the approved plan; hand-offs typed as S/B/A/R lines depend on them), and "!" or "?" in the middle of a sentence.
+- Already fixed before the report arrived: the non-tight span after a punctuation run.
+- **Test names corrected** where they claimed more than they checked. Added: `analysisOmitted` on a failed-quote miss. The source test now refuses any decimal literal in the module.
+- **Not tested:** `mapping_ambiguous` and `context_error`; no input reaches them, and they are guards.
+- The review was not repeated after the fixes.
+
+**Measured (local, on `3a5bf16`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/causal.test.ts`: 107 passed. `pnpm vitest run`: 1,045 passed, 26 files (938 before). `pnpm build`: passed, same 14 routes. Timing, three runs on this machine, for a 4,000-character hand-off built from repeated seeded text with 11 items, four quotes of about 200 characters, two of them fuzzy, and every exact quote occurring several times: B1 alone 149 to 163 ms; B1, B3 and B2 together 251 to 283 ms. A measurement of that workload, not a guaranteed maximum.
+
+**Measured: the three seeded hand-offs through B1, B3 and B2 (certainty high, nothing tuned).** Every seeded quote maps to its own text; no context hold; no inversion. `h4_missed`: 8 covered, 1 missed, 2 blocked, 1 critical gap; tiers 2 `auto_approved`, 9 `standard_sample`. `h4_partial`: 10 covered, 1 partial; 2 and 9. `h4_covered`: 11 covered; 4 and 7. Rule outputs on synthetic seed text, not model results.
+
+**The Nov 16 scoring gate stays missed.** B4 is open and no Anthropic key exists.
+
+**Not run.** No browser check (nothing calls the module). Nothing on Vercel. Not pushed.
