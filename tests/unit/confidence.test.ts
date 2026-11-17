@@ -457,6 +457,39 @@ describe('failed quotes use the absence formula and stay held', () => {
     expect(Object.isFrozen(result)).toBe(true);
   });
 
+  it('the original result cannot have its hold flags changed (frozen at runtime)', () => {
+    const { result } = score('He is resting comfortably this evening', ['potassium', 'bmp'], 'covered', invented, 'high');
+    const writable = result as { -readonly [K in keyof ConfidenceResult]: ConfidenceResult[K] };
+    expect(Object.isFrozen(result)).toBe(true);
+    // Every field is a primitive, so a frozen object has nothing left to change.
+    for (const value of Object.values(result)) expect(typeof value).not.toBe('object');
+    expect(() => { writable.quoteFailed = false; }).toThrow(TypeError);
+    expect(() => { writable.needsReview = false; }).toThrow(TypeError);
+    expect(() => { writable.missingKeywords = false; }).toThrow(TypeError);
+    expect(() => { writable.confidence = 0; }).toThrow(TypeError);
+    expect(() => { writable.basis = 'quote'; }).toThrow(TypeError);
+    expect(() => Object.defineProperty(result, 'needsReview', { value: false })).toThrow(TypeError);
+    expect(() => Object.assign(result, { quoteFailed: false, needsReview: false })).toThrow(TypeError);
+    expect(Reflect.set(result, 'quoteFailed', false)).toBe(false);
+    expect(Reflect.deleteProperty(result, 'needsReview')).toBe(false);
+    expect(result).toMatchObject({ quoteFailed: true, needsReview: true, confidence: 1, basis: 'absence' });
+    expect(tier(result, 'missed')).toEqual({ tier: 'priority_review', needsReview: true, reasons: ['quote_failed'] });
+
+    // The same for a missing-keyword hold on a verified item.
+    const held = computeConfidence({ prepared: prepareTranscript('potassium is low'), keywords: prepareKeywords([]), item: verifiedItem('covered', 1, 0, 3), certainty: 'high' });
+    const heldWritable = held as { -readonly [K in keyof ConfidenceResult]: ConfidenceResult[K] };
+    expect(() => { heldWritable.missingKeywords = false; }).toThrow(TypeError);
+    expect(() => { heldWritable.needsReview = false; }).toThrow(TypeError);
+    expect(() => { heldWritable.keywordsTotal = 1; }).toThrow(TypeError);
+    expect(() => { heldWritable.confidence = 1; }).toThrow(TypeError);
+    expect(tier(held, 'covered').tier).toBe('priority_review');
+
+    // A tier result is frozen too.
+    const out = tier(result, 'missed');
+    expect(Object.isFrozen(out)).toBe(true);
+    expect(Object.isFrozen(out.reasons)).toBe(true);
+  });
+
   it('the downgraded item cannot be tiered as covered or partial', () => {
     const { result } = score('He is resting comfortably this evening', ['potassium'], 'covered', invented, 'high');
     expectRejected(() => tier(result, 'covered'));

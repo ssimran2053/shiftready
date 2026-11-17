@@ -41,8 +41,13 @@
  * applies: a value within about 1e-15 of a threshold is not resolved.
  *
  * PROVENANCE. `assignTier` accepts only the very object `computeConfidence`
- * returned. A copy, with or without changed fields, is rejected, so a hold
- * flag cannot be switched off between the two calls.
+ * returned. That object is frozen and holds only primitive values, so it
+ * cannot be changed at runtime, and a copy, with or without changed fields, is
+ * rejected. A hold flag therefore cannot be switched off between the two
+ * calls. B3 AND B4 MUST KEEP THE ORIGINAL RESULT OBJECT: a result that was
+ * spread, rebuilt, serialized (JSON, a database row, a queue) or produced by
+ * another loaded copy of this module cannot be passed back to `assignTier`.
+ * Compute and tier within one request, then store the outputs.
  *
  * Callers pass original key keywords to `prepareKeywords` and the result of
  * B1's `prepareTranscript`; nothing here normalizes text twice (C15).
