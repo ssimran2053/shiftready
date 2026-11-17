@@ -47,6 +47,9 @@
  *   sentence.
  * - Two or more dots in a row ("...") are a pause, not an end: "He is not...
  *   stable" stays one sentence, so the marker is seen.
+ *   A conservative demo rule (Sim, Nov 16). It causes extra holds: a real
+ *   sentence end typed as dots ("No chest pain... Potassium is 3.1") keeps
+ *   the marker in scope and holds the item.
  * - KNOWN GAPS, pinned in the tests: "!" or "?" in the middle of a sentence
  *   ("not! stable") and a line break in the middle of a sentence ("is not" /
  *   new line / "stable") end the scope, and a marker before them is missed.
@@ -92,8 +95,12 @@
  * - A blocked child keeps its own holds: its failed quote, missing keywords,
  *   context hold or unresolved context are OR-ed with the inherited hold.
  * - A parent with `needsReview` passes a hold to every descendant.
- * - `analysisOmitted`: an `analyze_cues` child that is `missed` under a
- *   parent that is `covered` or `partial`.
+ * - `analysisOmitted` (Sim, Nov 16) marks a CONFIRMED omission only: an
+ *   `analyze_cues` child the model itself called `missed`, not under review,
+ *   under a parent that is `covered` or `partial` and not under review. It is
+ *   not set when the child is `missed` only because its quote failed, or
+ *   while the child or the parent is held: that result is unresolved, and the
+ *   review reasons (`ownHolds`, `inheritedHold`, `tierReasons`) say why.
  *
  * 5. ACUITY INVERSION (REQ-FUNC-030): some `routine` item's span starts
  * before some `urgent` item's span. `intro` items never take part. Only
@@ -127,13 +134,52 @@ import {
   type QuoteCheckedItem,
 } from '@/lib/scoring/quotes';
 
-/** Words on each side of the estimated position in which cuts are tried first. Search bounds, not thresholds. */
+/*
+ * WORK BOUNDS. They limit how much searching is done. None is a credit
+ * threshold: reaching one never accepts a mapping and never passes a context
+ * check. Every exhaustion ends in a review hold (tested at each boundary).
+ */
+
+/**
+ * Purpose: size of the first search window around the position the binary
+ * search estimates for a cut.
+ * Unit: whitespace-separated words of the submitted text, on each side.
+ * Rationale: a cut lies in the gap between two words, so a few words are
+ * enough for ordinary text; only number phrases and punctuation runs need more.
+ * Exhaustion: none by itself. A window with no cut is widened (MAX_WIDENINGS);
+ * a window whose run of cuts touches its edge is extended (MAX_CUT_CANDIDATES).
+ */
 export const CUT_WINDOW_CHUNKS = 3;
-/** How often the window is widened by CUT_WINDOW_CHUNKS when it holds no cut (a long number phrase). */
+
+/**
+ * Purpose: how often a window that holds no cut is widened.
+ * Unit: widenings, each adding CUT_WINDOW_CHUNKS words on each side, so the
+ * search reaches 3 + 4 x 3 = 15 words from the estimate.
+ * Rationale: a whole number in words is at most five words ("one hundred
+ * and twenty three") and becomes one token; only a spoken fraction with many
+ * digits ("three point one one one ...") reaches past 15 words.
+ * Exhaustion: `mapping_unavailable`; the item is held with `not_checked`.
+ */
 export const MAX_WIDENINGS = 4;
-/** Positions tried for one cut before giving up (a very long run of punctuation). Then `mapping_unavailable`. */
+
+/**
+ * Purpose: cap on the work for one cut.
+ * Unit: positions tried for that cut (each costs two normalizations of the
+ * hand-off).
+ * Rationale: a gap between two words is a handful of positions; hundreds
+ * mean a pathological run of punctuation, and a 4,000-character hand-off
+ * must stay fast.
+ * Exhaustion: `mapping_unavailable`; the item is held with `not_checked`.
+ */
 export const MAX_CUT_CANDIDATES = 400;
-/** Other occurrences of an exact quote that are checked one by one; beyond this the item is held. A work bound. */
+
+/**
+ * Purpose: cap on the separate context checks for a repeated exact quote.
+ * Unit: occurrences of the quote's tokens other than B1's selected one.
+ * Rationale: each occurrence needs its own mapping; a quote said more than
+ * nine times in one hand-off is short and generic, and a person should read it.
+ * Exhaustion: `too_many_repeats`; the item is held with context `held`.
+ */
 export const MAX_OTHER_OCCURRENCES = 8;
 
 /** C16: ordinary words that may also be negatives typed without the apostrophe. Hold only. */
@@ -734,9 +780,14 @@ export function resolveHandoffItems(input: {
       tier: tier.tier,
       needsReview: tier.needsReview,
       tierReasons: tier.reasons,
+      // A confirmed omission only: the model itself said `missed`, and neither
+      // this item nor its parent is under review (`tier.needsReview` includes
+      // the inherited hold).
       analysisOmitted:
         !blocked &&
         verdict === 'missed' &&
+        checked.modelVerdict === 'missed' &&
+        !tier.needsReview &&
         key.ncjmmStep === 'analyze_cues' &&
         parent !== null &&
         (parent.item.verdict === 'covered' || parent.item.verdict === 'partial'),

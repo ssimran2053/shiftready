@@ -478,6 +478,11 @@ describe('context check: preceding negation in the same sentence', () => {
     expectHeld(item, 'preceding_negation');
   });
 
+  it('EXPECTED FALSE HOLD: a real sentence end typed as dots keeps the marker in scope', () => {
+    expectHeld(one('No chest pain... Potassium is 3.1.', 'Potassium is 3.1'), 'preceding_negation');
+    expectPassed(one('No chest pain. Potassium is 3.1.', 'Potassium is 3.1'));
+  });
+
   it('KNOWN GAP: "!" or "?" or a line break in the middle of a sentence ends the scope', () => {
     const quote = 'stable and resting comfortably in bed this evening';
     expectPassed(one(`He is not! ${quote}`, quote, ['stable']));
@@ -712,6 +717,104 @@ describe('failing closed: a verified quote that cannot be mapped is held, with n
   });
 });
 
+describe('work bounds: exhaustion is a review hold, never an accepted mapping or a passed context', () => {
+  function mapOf(text: string, tokenStart: number, tokenEnd: number) {
+    return createSpanMapper(text, prepareTranscript(text).tokens).mapSpan(tokenStart, tokenEnd);
+  }
+  function expectForcedReview(item: ResolvedItem, reason: string): void {
+    expect(item.context).toBe('not_checked');
+    expect(item.contextReasons).toEqual([reason]);
+    expect(item.ownHolds).toEqual(['context_unresolved']);
+    expect(item.evidenceCharStart).toBeNull();
+    expect(item.evidenceCharEnd).toBeNull();
+    expect(item.tier).toBe('priority_review');
+    expect(item.needsReview).toBe(true);
+    expect(item.verdict).toBe('covered');
+    expect(item.evidence).not.toBeNull();
+  }
+
+  it('CUT_WINDOW_CHUNKS has no exhaustion of its own: a cut outside the first window is found by widening', () => {
+    // The cut after the number is 8 words from the estimate, beyond the first 3.
+    const text = 'x one hundred and twenty three point one five potassium is low';
+    expect(prepareTranscript(text).tokens).toEqual(['x', '123.15', 'potassium', 'is', 'low']);
+    const item = one(text, 'potassium is low');
+    expectPassed(item);
+    expect(text.slice(item.evidenceCharStart!, item.evidenceCharEnd!)).toBe('potassium is low');
+  });
+
+  it('MAX_WIDENINGS at the boundary: 15 words from the estimate is reached, 16 is not', () => {
+    expect(CUT_WINDOW_CHUNKS * (1 + MAX_WIDENINGS)).toBe(15);
+    const spoken = (digits: number): string => `x three point${' one'.repeat(digits)} y`;
+    // Last value inside the reach.
+    expect(prepareTranscript(spoken(14)).tokens).toHaveLength(3);
+    const inside = mapOf(spoken(14), 2, 3);
+    expect(inside.status).toBe('mapped');
+    expect(inside.status === 'mapped' && spoken(14).slice(inside.charStart, inside.charEnd)).toBe('y');
+    // First value beyond it: unavailable, for the token after the number and for the number itself.
+    expect(mapOf(spoken(15), 2, 3)).toEqual({ status: 'unavailable' });
+    expect(mapOf(spoken(15), 1, 2)).toEqual({ status: 'unavailable' });
+    expect(mapOf(spoken(40), 2, 3)).toEqual({ status: 'unavailable' });
+  });
+
+  it('MAX_WIDENINGS through the pipeline: inside the reach passes, beyond it is held', () => {
+    const handoff = (digits: number): string => `x three point${' one'.repeat(digits)} potassium is low`;
+    expectPassed(one(handoff(14), 'potassium is low'));
+    for (const digits of [15, 16, 40]) {
+      for (const certainty of ['high', 'medium', 'low'] as const) {
+        expectForcedReview(one(handoff(digits), 'potassium is low', ['potassium'], 'covered', certainty), 'mapping_unavailable');
+      }
+    }
+  });
+
+  it('MAX_CUT_CANDIDATES at the boundary: the last run that fits is mapped tightly, one more position is unavailable', () => {
+    const dotted = (dots: number): string => `stable${' .'.repeat(dots)} end`;
+    // 198 dots: 398 positions in the gap and the 2 ends of the text, 400 in all.
+    const fits = mapOf(dotted(198), 1, 2);
+    expect(fits.status).toBe('mapped');
+    expect(fits.status === 'mapped' && dotted(198).slice(fits.charStart, fits.charEnd)).toBe('end');
+    expect(mapOf(dotted(198), 0, 1)).toEqual({ status: 'mapped', charStart: 0, charEnd: 6 });
+    expect(mapOf(dotted(199), 1, 2)).toEqual({ status: 'unavailable' });
+    expect(mapOf(dotted(199), 0, 1)).toEqual({ status: 'unavailable' });
+    expect(mapOf(dotted(MAX_CUT_CANDIDATES), 1, 2)).toEqual({ status: 'unavailable' });
+  });
+
+  it('MAX_CUT_CANDIDATES through the pipeline: a short run passes, an exhausted one is held', () => {
+    const handoff = (dots: number): string => `stable${' .'.repeat(dots)} potassium is low`;
+    expectPassed(one(handoff(50), 'potassium is low'));
+    for (const dots of [250, 400, 1500]) {
+      expectForcedReview(one(handoff(dots), 'potassium is low'), 'mapping_unavailable');
+    }
+  });
+
+  it('MAX_OTHER_OCCURRENCES at the boundary: 8 others are each checked, 9 are held', () => {
+    const repeated = (others: number): string => 'Bed 12. '.repeat(others + 1);
+    const atBound = one(repeated(MAX_OTHER_OCCURRENCES), 'Bed 12', ['bed 12']);
+    expectPassed(atBound);
+    expect(atBound.tier).toBe('auto_approved');
+    const over = one(repeated(MAX_OTHER_OCCURRENCES + 1), 'Bed 12', ['bed 12']);
+    expectHeld(over, 'too_many_repeats');
+    expect(over.contextReasons).toEqual(['too_many_repeats']);
+    expect(over.tier).not.toBe('auto_approved');
+    // At the bound the others really are checked: one held occurrence holds the item.
+    const oneBad = `${repeated(MAX_OTHER_OCCURRENCES - 1)}Not bed 12.`;
+    expectHeld(one(oneBad, 'Bed 12', ['bed 12']), 'repeated_quote_conflict');
+  });
+
+  it('an exhausted item takes no part in acuity inversion and is not credited', () => {
+    const keys = [key('R', { urgencyClass: 'routine', keywords: ['fall'] }), key('U', { keywords: ['potassium'] })];
+    const text = `He is a fall risk${' .'.repeat(400)} potassium is low`;
+    const out = run(text, keys, {
+      R: { verdict: 'covered', evidence: 'He is a fall risk' },
+      U: { verdict: 'covered', evidence: 'potassium is low' },
+    });
+    expect(byId(out, 'U').context).toBe('not_checked');
+    expect(byId(out, 'U').needsReview).toBe(true);
+    expect(out.acuityInversionFlagged).toBe(false);
+    expect(out.coverage.covered + out.coverage.partial).toBeLessThanOrEqual(1);
+    expect(out.coverage.underReview).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe('causal rules (SDD §7.4) on the Bed 12 key', () => {
   it('the key: H5 and H11 under H4, H7 and H10 under H2', () => {
     expect(BED12.filter((k) => k.parentId !== null).map((k) => `${k.id}<${k.parentId}`)).toEqual(['H5<H4', 'H7<H2', 'H10<H2', 'H11<H4']);
@@ -811,17 +914,75 @@ describe('causal rules (SDD §7.4) on the Bed 12 key', () => {
     expect(out.items.filter((item) => item.analysisOmitted).map((item) => item.keyItemId)).toEqual(['H5']);
   });
 
-  it('a child whose own quote failed is a held miss: analysisOmitted is set, and it is under review, not a counted gap', () => {
+  it('UNRESOLVED, not a confirmed omission: a child that is missed only because its quote failed', () => {
     const { transcript, said } = seededSaid('h4_covered');
     const text = transcript.replace('With the low potassium on a loop diuretic he is at risk for a dysrhythmia. ', '');
     const out = run(text, BED12, { ...said, H5: { verdict: 'covered', evidence: 'With the low potassium on a loop diuretic he is at risk for a dysrhythmia' } });
     const h5 = byId(out, 'H5');
+    expect(byId(out, 'H4').verdict).toBe('covered');
+    expect(h5.modelVerdict).toBe('covered');
     expect(h5.verdict).toBe('missed');
+    expect(h5.analysisOmitted).toBe(false);
+    // The review reasons are kept.
     expect(h5.ownHolds).toEqual(['quote_failed']);
-    expect(h5.analysisOmitted).toBe(true);
+    expect(h5.tierReasons).toContain('quote_failed');
     expect(h5.needsReview).toBe(true);
     expect(out.coverage.criticalGaps).toBe(0);
     expect(out.coverage.underReview).toBe(1);
+  });
+
+  it('UNRESOLVED: the parent is under review, so a model-missed child is not asserted as an omission', () => {
+    const { transcript, said } = seededSaid('h4_covered');
+    const text = transcript
+      .replace('With the low potassium on a loop diuretic he is at risk for a dysrhythmia. ', '')
+      .replace('His potassium is 3.1', 'I am not sure but his potassium is 3.1');
+    const out = run(text, BED12, {
+      ...said,
+      H4: { verdict: 'covered', evidence: 'his potassium is 3.1 and the repeat BMP is still pending' },
+      H5: { verdict: 'missed' },
+    });
+    expect(byId(out, 'H4').verdict).toBe('covered');
+    expect(byId(out, 'H4').needsReview).toBe(true);
+    const h5 = byId(out, 'H5');
+    expect(h5.verdict).toBe('missed');
+    expect(h5.modelVerdict).toBe('missed');
+    expect(h5.analysisOmitted).toBe(false);
+    expect(h5.inheritedHold).toBe(true);
+    expect(h5.tierReasons).toContain('existing_hold');
+    expect(h5.needsReview).toBe(true);
+    // Without the marker in front of H4, the same miss is a confirmed omission.
+    const clean = run(text.replace('I am not sure but his', 'His'), BED12, {
+      ...said,
+      H4: { verdict: 'covered', evidence: 'His potassium is 3.1 and the repeat BMP is still pending' },
+      H5: { verdict: 'missed' },
+    });
+    expect(byId(clean, 'H5').analysisOmitted).toBe(true);
+    expect(byId(clean, 'H5').needsReview).toBe(false);
+  });
+
+  it('UNRESOLVED: the child itself is under review (model says missed while its keywords are present)', () => {
+    const { transcript, said } = seededSaid('h4_covered');
+    const out = run(transcript, BED12, { ...said, H5: { verdict: 'missed', certainty: 'medium' } });
+    const h5 = byId(out, 'H5');
+    expect(h5.verdict).toBe('missed');
+    expect(h5.tierReasons).toContain('low_confidence');
+    expect(h5.needsReview).toBe(true);
+    expect(h5.analysisOmitted).toBe(false);
+  });
+
+  it('no item is ever both analysisOmitted and under review', () => {
+    for (const name of Object.keys(seed.variants)) {
+      const { transcript, said } = seededSaid(name);
+      for (const certainty of ['high', 'medium', 'low'] as const) {
+        const withMiss: Said = { ...said, H5: { verdict: 'missed', certainty } };
+        for (const item of run(transcript, BED12, withMiss).items) {
+          if (item.analysisOmitted) {
+            expect(item.needsReview).toBe(false);
+            expect(item.modelVerdict).toBe('missed');
+          }
+        }
+      }
+    }
   });
 
   it('analysisOmitted also under a partial parent, and never for a blocked child or a root item', () => {
