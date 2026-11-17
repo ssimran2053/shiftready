@@ -4,18 +4,19 @@
 **B4**, score route, `prompts/handoff-score.v2.md`, storage, one retry, audit row (REQ-FUNC-025 to 027, 129, REQ-NONFUNC-005; `lib/scoring.ts`, `prompts/`, `app/api/attempts/[id]/submit/`; depends on B2, B3, A5, all done). Verify: `pnpm vitest run tests/unit/score-route.test.ts`. Contract: SDD §7, §7.5, §14, C22, C24, C27, C28, C29, C30. L3 order: B4 → B5. **Feature freeze is Tue Nov 17.**
 
 ## 2. Repository State
-- Branch `main`. B3 code: `3a5bf16`; HEAD is the records commit after it. **Not pushed** (6 local commits). `origin/main` is at `f609c97`. Confirm with `git status -sb`.
+- Branch `main`. B3 code: `3a5bf16`, `bf8d7b9`; HEAD is the records commit after them. **Not pushed** (8 local commits). `origin/main` is at `f609c97`. Confirm with `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
 - Live site `https://shiftready-mauve.vercel.app` deploys from `main` and holds A5 and B1. **That deploy was not checked.** Hosted guest creation 0 and 0; kill switch on; no Anthropic key.
 - Hosted database: still `synthea-bed12` and the old title (C21, C20). Local database: seeded, `synthetic-bed12`, guest limits open.
 
 ## 3. State of Play
-- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `3a5bf16`.
-- [VERIFIED] `pnpm vitest run`: 1,045 passed, 26 files, on `3a5bf16`. `pnpm vitest run tests/unit/causal.test.ts`: 107 passed.
-- [VERIFIED] `pnpm build`: passed, same 14 routes, on `3a5bf16`.
+- [VERIFIED] `pnpm tsc --noEmit`: exit 0, on `bf8d7b9`.
+- [VERIFIED] `pnpm vitest run`: 1,056 passed, 26 files, on `bf8d7b9`. `pnpm vitest run tests/unit/causal.test.ts`: 118 passed.
+- [VERIFIED] `pnpm build`: passed, same 14 routes, on `bf8d7b9`.
+- [VERIFIED] Each work bound at its boundary: exhaustion gives `priority_review`, never a mapping or a `passed` context.
 - [VERIFIED] Both C28 cases end `priority_review` through B1, B3 and B2, verdict and evidence kept, counted as under review.
 - [VERIFIED] Timing, three runs: 251 to 283 ms for B1, B3 and B2 on a 4,000-character hand-off with repeats and long quotes. Measured, not a guaranteed maximum.
-- [VERIFIED] Subagent spec review of B3 (by reading): one defect fixed with a test (an ellipsis ended the sentence). Not repeated after the fixes.
+- [VERIFIED] Subagent spec review of B3 (by reading): one defect fixed with a test (an ellipsis ended the sentence). Not repeated after the fixes; none on `bf8d7b9`.
 - [PARTIAL] C28: mitigated by review holds, with known gaps (C30). Contextual meaning is not solved.
 - [BLOCKED] Scoring. The Nov 16 gate is **missed**: B4 is open, no Anthropic key. A5, B1, B2, B3 are separate results.
 - [BLOCKED] Public access: D2, D3, D10, the hosted C21 then C20 steps, then Sim reopens guests. Model calls: D7-D9 and a key with a cap.
@@ -33,7 +34,8 @@
 - **`CausalInputError`** (not exactly one result per key item, unknown id) is B4's retry trigger (SDD §7.5).
 - **C28 regression must be repeated on B4's stored rows.** Strings in C28 and in `tests/unit/causal.test.ts`.
 - **Offsets are UTF-16, start inclusive, end exclusive** (`evidenceCharStart` → `feedback_items.evidence_char_start`; there is no end column, so B5 derives the end or B4 asks Sim).
-- **C30 awaits Sim:** six choices by Claude, four work bounds, and the acuity rule against SBAR order (a strict S-B-A-R hand-off is flagged). Nothing in `content/` was tuned.
+- **`analysisOmitted` is a confirmed omission only (Sim, Nov 16):** model-missed `analyze_cues` child, not under review, parent covered or partial and not under review. A failed quote or a held child or parent is unresolved; the review reasons carry it.
+- **Approved by Sim (C30):** same-sentence retraction, dots as a pause, blocked descendants, acuity participants, under review before blocked. **Awaiting Sim:** the four work bounds (documented in `causal.ts` and C30, tested at their boundaries) and the acuity rule against SBAR order (a strict S-B-A-R hand-off is flagged). Nothing in `content/` was tuned.
 - **C16:** mitigated through review only. **C15:** normalize original text once; B3 normalizes only substrings of the submitted text.
 - **C22, C27:** A5 leaves attempts at `not_started`; B4 decides how they are scored. The exact-text retry must never start scoring.
 - **C24, C03, C11:** B4 measures its own token bounds and needs a key with a cap. Confidence is stored without rounding across a threshold.

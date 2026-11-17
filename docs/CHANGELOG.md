@@ -777,3 +777,35 @@ Commit `3a5bf16`. REQ-FUNC-028, 029, 030, 131. `lib/scoring/causal.ts`, `tests/u
 **The Nov 16 scoring gate stays missed.** B4 is open and no Anthropic key exists.
 
 **Not run.** No browser check (nothing calls the module). Nothing on Vercel. Not pushed.
+
+## 2026-11-16 — B3: Sim's second review; `analysisOmitted` narrowed; work bounds documented (Sim)
+
+Commit `bf8d7b9`. REQ-FUNC-029, REQ-FUNC-131. Same two files. Sim's decisions on Nov 16 after reading the B3 result. **Where this entry and the B3 entry above disagree, this one is current.** No constant, threshold, schema, prompt or clinical content changed; B1, B2 and `normalize` were not edited.
+
+**Decisions already approved before this review (for the record).** The same-sentence scope and the next-sentence retraction rule; plain `cant` and `wont` as hold-only triggers; a hold never changes a verdict or erases evidence; unresolved mapping or context forces review while `not_checked` stays the diagnostic; a blocked child keeps its own holds; offsets shown to be B1's selected occurrence, UTF-16, end exclusive; exclusive coverage categories and the explicit `criticalGaps`; parents completed before children on the original B2 objects; line breaks as sentence boundaries (in the approved plan); the acuity rule as specified.
+
+**Approved in this review**
+- A retraction phrase later in the same sentence also holds.
+- Two or more dots do not end a sentence: a conservative demo rule. **It adds holds** when a real sentence end is typed as dots ("No chest pain... Potassium is 3.1" is held; with a full stop it passes). Test added.
+- Descendants of a blocked parent are blocked (covered by the agreed descendant rule).
+- Acuity inversion uses covered or partial items with a mapped span and context `passed`, within the documented rule. **The SBAR conflict stays recorded** (C30).
+- Under review takes precedence over blocked in coverage (already explicitly agreed).
+
+**Revised: `analysisOmitted` marks a confirmed omission only.** Unverified or unresolved evidence does not establish an omission. The flag is now set only when the `analyze_cues` child was called `missed` by the model itself, is not under review, and its parent is `covered` or `partial` and not under review. It is no longer set when the child is `missed` because its quote failed, when the child is held for another reason (for example the model says `missed` while the item's keywords are present), or when the parent is held. The review reasons (`ownHolds`, `inheritedHold`, `tierReasons`) are kept in each case. Tests cover the three unresolved cases, the confirmed case beside each, and that no item is ever both `analysisOmitted` and under review.
+
+**Not yet approved: the four work bounds.** Sim asked what each limits and what happens when it is reached. None is a credit threshold: reaching one never accepts a mapping and never passes a context check.
+
+| Constant | Value and unit | Purpose | Rationale | When it is reached |
+|---|---|---|---|---|
+| `CUT_WINDOW_CHUNKS` | 3 words on each side | First search window around the estimated position of a cut | A cut lies in the gap between two words; a few words suffice for ordinary text | Nothing by itself: an empty window is widened, and a window whose run of cuts touches its edge is extended |
+| `MAX_WIDENINGS` | 4 widenings of 3 words (15 words from the estimate) | How far an empty window grows | A whole number in words is at most five words; only a long spoken fraction goes further | `mapping_unavailable`: context `not_checked`, review forced |
+| `MAX_CUT_CANDIDATES` | 400 positions tried for one cut | Cap on the work for one cut (each position costs two normalizations) | A gap is a handful of positions; hundreds mean a pathological punctuation run | `mapping_unavailable`: context `not_checked`, review forced |
+| `MAX_OTHER_OCCURRENCES` | 8 other occurrences of an exact quote | Cap on the separate context checks for a repeated quote | A quote said more than nine times is short and generic; a person should read it | `too_many_repeats`: context `held`, review forced |
+
+**Boundary tests (measured).** 14 spoken fraction digits map and 15 are `mapping_unavailable`. 198 punctuation marks between two words (400 positions) map to the tightest span and 199 are `mapping_unavailable`. 8 other occurrences are each checked (one held occurrence among them holds the item) and 9 give `too_many_repeats`. Through the whole pipeline every exhausted item ends `priority_review` at each certainty, with no offsets, the verdict and evidence kept, not counted as covered and not used for acuity inversion.
+
+**Unchanged.** C28 stays partially mitigated; the gaps in C30 stand (abbreviations; "!", "?" or a line break mid-sentence; a repeated fuzzy quote; negation outside the 15 words). `mapping_ambiguous` and `context_error` are still guards no test reaches.
+
+**Measured (local, on `bf8d7b9`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/causal.test.ts`: 118 passed (107 before). `pnpm vitest run`: 1,056 passed, 26 files. `pnpm build`: passed. Timing on this revision, one run: 265 ms for B1, B3 and B2 on the 4,000-character workload.
+
+**Not run.** No subagent review of this change. No browser check. Not pushed. The Nov 16 scoring gate stays missed.
