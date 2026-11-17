@@ -710,3 +710,18 @@ Observed: H2 (2 of 5 keywords in the quote) and H3 (1 of 3) never reach `auto_ap
 **The Nov 16 scoring gate stays missed.** B3 and B4 are open and no Anthropic key exists.
 
 **Not run.** No browser check (nothing calls the module). Nothing on Vercel. Not pushed.
+
+## 2026-11-16 — B2 closed: the original result is immutable; retention rule (Sim)
+
+Commit `77f834d`. REQ-FUNC-033, REQ-FUNC-066. Same two files; the change to `lib/confidence.ts` is a comment only. Sim's instructions on Nov 16 after reading the B2 result.
+
+- **Confirmed: the result of `computeConfidence` is immutable at runtime.** It is frozen and every field is a primitive. New regression test, on the original object and not a copy: assigning `quoteFailed`, `needsReview`, `missingKeywords`, `confidence`, `basis` or `keywordsTotal` throws; `Object.defineProperty` and `Object.assign` throw; `Reflect.set` and `Reflect.deleteProperty` return false; afterwards the values are unchanged and the tier is still `priority_review`. Covered for a failed-quote hold and a missing-keyword hold. The tier result and its reasons list are frozen too. (Before this commit only `Object.isFrozen` was asserted.)
+- **Retention rule for B3 and B4 (KNOWN_ISSUES C29).** They must keep the original result object. A result that was spread, rebuilt, serialized (JSON, a database row, a queue) or made by another loaded copy of the module cannot be passed back to `assignTier`; it is refused with an error and no tier. Compute and tier within one request, then store the outputs.
+- **Keyword lists stay unchanged** (Sim). The measured tier distribution in the entry above stands as an observation.
+- **C28 is resolved through B3/B4 integration tests,** not in B2. B2's test showing `auto_approved` when context is incorrectly declared `passed` stays.
+- **B2 is closed.**
+
+**Measured (local, on `77f834d`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/confidence.test.ts`: 83 passed. `pnpm vitest run`: 938 passed, 25 files. `pnpm build`: passed.
+
+**Not run.** No subagent review of this change. Not pushed. The Nov 16 scoring gate stays missed.
+
