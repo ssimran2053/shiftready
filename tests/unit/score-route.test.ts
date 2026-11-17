@@ -1,0 +1,376 @@
+// Ticket B4 (REQ-FUNC-025, 026, 027, 129, 131; REQ-NONFUNC-005). Unit tests for lib/scoring.ts with fake
+// providers and fake database dependencies: no network, no key, no database.
+
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+
+const sdkCtor = vi.hoisted(() => vi.fn());
+vi.mock('@anthropic-ai/sdk', () => ({
+  default: class FakeAnthropic {
+    messages = { countTokens: vi.fn(), create: vi.fn() };
+    constructor(opts: unknown) {
+      sdkCtor(opts);
+    }
+  },
+}));
+
+import { ModelActionError, ProviderError, runModelAction, type ModelActionDeps } from '@/lib/audit';
+import type { Sql } from '@/lib/db';
+import { resolveHandoffItems, type CausalKeyItem } from '@/lib/scoring/causal';
+import {
+  buildCountRequest,
+  buildScoringRequest,
+  createSdkClient,
+  fakeClient,
+  freezeRun,
+  handleResponse,
+  HandoffScore,
+  marginPpm,
+  plannedInputTokens,
+  readScoringBounds,
+  restoreTarget,
+  runMetadata,
+  scoringProviderMode,
+  ScoringConfigError,
+  SCORING_ATTEMPTS,
+  SCORING_PIPELINE_VERSION,
+  SCORING_PROVIDER_TIMEOUT_MS,
+  SCORING_SDK_VERSION,
+  sddCoverage,
+  usageOf,
+  validateOffsets,
+  StoreValidationError,
+  type KeySnapshotItem,
+  type RawResponse,
+  type ScoringBounds,
+} from '@/lib/scoring';
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const read = (f: string) => readFileSync(path.join(ROOT, f), 'utf8');
+
+const BOUNDS: ScoringBounds = { model: 'claude-sonnet-5-5', maxInputTokens: 30_000, maxOutputTokens: 16_000, attempts: 2, marginPpm: 100_000 };
+const ENV_OK = { SCORING_MODEL: 'claude-sonnet-5-5', SCORING_MAX_INPUT_TOKENS: '30000', SCORING_MAX_OUTPUT_TOKENS: '16000', SCORING_INPUT_MARGIN: '0.10' };
+
+const P = randomUUID();
+const C = randomUUID();
+const R = randomUUID();
+const snap = (id: string, o: Partial<KeySnapshotItem> = {}): KeySnapshotItem => ({
+  id, parentId: null, urgencyClass: 'routine', ncjmmStep: 'recognize_cues', critical: false, keywords: [], label: `item ${id.slice(0, 4)}`,
+  sbarSection: 'A', chartLineId: null, chartLine: null, ...o,
+});
+const ITEMS: KeySnapshotItem[] = [
+  snap(P, { keywords: ['potassium'], urgencyClass: 'urgent', critical: true }),
+  snap(C, { parentId: P, keywords: ['weak'], ncjmmStep: 'analyze_cues' }),
+  snap(R, { keywords: ['allergy'], sbarSection: 'B' }),
+];
+const frozen = (o: { fake?: boolean; items?: KeySnapshotItem[] } = {}) =>
+  freezeRun({ runId: randomUUID(), keyId: randomUUID(), keyVersion: '1.0', items: o.items ?? ITEMS, promptText: 'PROMPT', bounds: BOUNDS, env: {}, fake: o.fake ?? false });
+const keyItems = (f = frozen()): CausalKeyItem[] => f.keySnapshot.map((i) => ({ id: i.id, parentId: i.parentId, urgencyClass: i.urgencyClass, ncjmmStep: i.ncjmmStep, critical: i.critical, keywords: i.keywords }));
+
+const TRANSCRIPT = 'Potassium is 3.1 this morning. He says his legs feel weak. No known allergy.';
+const goodOutput = () => ({
+  items: [
+    { keyItemId: P, verdict: 'covered', evidence: 'Potassium is 3.1 this morning.', comment: 'ok', certainty: 'high' },
+    { keyItemId: C, verdict: 'covered', evidence: 'He says his legs feel weak.', comment: 'ok', certainty: 'high' },
+    { keyItemId: R, verdict: 'missed', evidence: '', comment: 'ok', certainty: 'high' },
+  ],
+  sbarOrderComment: 'fine',
+  cexComments: [],
+});
+const response = (text: string, stop = 'end_turn'): RawResponse => ({
+  stop_reason: stop,
+  content: [{ type: 'thinking' }, { type: 'text', text }],
+  usage: { input_tokens: 100, output_tokens: 50 },
+});
+
+describe('request builder (SDD §7.5, CLAUDE.md §6)', () => {
+  it('sends none of the banned settings, in the generation and the count body', () => {
+    const f = frozen();
+    for (const body of [buildScoringRequest(f, TRANSCRIPT), buildCountRequest(f, TRANSCRIPT)] as Record<string, unknown>[]) {
+      for (const k of ['temperature', 'top_p', 'top_k', 'tool_choice', 'tools', 'fallbacks', 'thinking', 'betas', 'stop_sequences']) expect(body).not.toHaveProperty(k);
+      const msgs = body.messages as { role: string }[];
+      expect(msgs.map((m) => m.role)).toEqual(['user']);
+    }
+  });
+
+  it('pins the model, max_tokens, effort and the structured-output format', () => {
+    const body = buildScoringRequest(frozen(), TRANSCRIPT);
+    expect(body.model).toBe('claude-sonnet-5-5');
+    expect(body.max_tokens).toBe(16_000);
+    expect(body.output_config.effort).toBe('medium');
+    expect(body.output_config.format).toMatchObject({ type: 'json_schema' });
+    expect(body.system).toBe('PROMPT');
+    expect(buildCountRequest(frozen(), TRANSCRIPT)).not.toHaveProperty('max_tokens');
+  });
+
+  it('puts the transcript and key items inside tags, verbatim, without keywords, criticality or urgency', () => {
+    const content = buildScoringRequest(frozen(), TRANSCRIPT).messages[0]!.content;
+    expect(content).toContain(`<transcript>\n${TRANSCRIPT}\n</transcript>`);
+    const keyBlock = /<key_items>\n([\s\S]*)\n<\/key_items>/.exec(content)![1]!;
+    const sent = JSON.parse(keyBlock) as Record<string, unknown>[];
+    expect(sent.map((i) => i.id)).toEqual([P, C, R]);
+    for (const i of sent) expect(Object.keys(i).sort()).toEqual(['chartLine', 'id', 'label', 'ncjmmStep', 'parentId', 'sbarSection']);
+  });
+
+  it('the SDK client is built with retries off and the provider timeout', () => {
+    sdkCtor.mockClear();
+    createSdkClient('test-key');
+    expect(sdkCtor).toHaveBeenCalledTimes(1);
+    expect(sdkCtor).toHaveBeenCalledWith({ apiKey: 'test-key', maxRetries: 0, timeout: SCORING_PROVIDER_TIMEOUT_MS });
+    expect(SCORING_PROVIDER_TIMEOUT_MS).toBe(30_000);
+    expect(SCORING_ATTEMPTS).toBe(2);
+  });
+
+  it('the source never names a banned setting or a refusal fallback in lib/scoring.ts code', () => {
+    const src = read('lib/scoring.ts').replace(/^\s*\/\/.*$/gm, '');
+    expect(src).not.toMatch(/\b(temperature|top_p|top_k|tool_choice|fallbacks|budget_tokens|server-side-fallback)\b/);
+    expect(src).not.toMatch(/role:\s*'assistant'/);
+  });
+
+  it('run metadata carries the identities, and `fake: true` only for fake runs', () => {
+    const real = runMetadata(frozen());
+    expect(real).toMatchObject({ schema: 1, model: 'claude-sonnet-5-5', sdkVersion: '1.7.0', effort: 'medium', thinking: 'adaptive', maxTokens: 16_000, promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.1', buildId: 'local' });
+    expect(real).not.toHaveProperty('fake');
+    expect(runMetadata(frozen({ fake: true }))).toMatchObject({ fake: true });
+  });
+
+  it('the frozen run is immutable and hashes identify its inputs', () => {
+    const f = frozen();
+    expect(Object.isFrozen(f)).toBe(true);
+    expect(Object.isFrozen(f.keySnapshot)).toBe(true);
+    expect(Object.isFrozen(f.keySnapshot[0])).toBe(true);
+    expect(f.promptHash).toBe(createHash('sha256').update('PROMPT').digest('hex'));
+    expect(frozen().keyHash).toBe(f.keyHash);
+    expect(frozen({ items: [ITEMS[0]!] }).keyHash).not.toBe(f.keyHash);
+    expect(freezeRun({ runId: 'x', keyId: 'k', keyVersion: '1', items: ITEMS, promptText: 'P', bounds: BOUNDS, env: { VERCEL_GIT_COMMIT_SHA: 'abc123' }, fake: false }).buildId).toBe('abc123');
+  });
+});
+
+describe('configuration', () => {
+  it('fake provider: refused in production and any Vercel environment, unknown values refused', () => {
+    expect(scoringProviderMode({})).toBe('real');
+    expect(scoringProviderMode({ SCORING_FAKE_PROVIDER: '' })).toBe('real');
+    expect(scoringProviderMode({ SCORING_FAKE_PROVIDER: 'ok', NODE_ENV: 'development' })).toBe('fake_ok');
+    expect(scoringProviderMode({ SCORING_FAKE_PROVIDER: 'fail', NODE_ENV: 'test' })).toBe('fake_fail');
+    for (const env of [
+      { SCORING_FAKE_PROVIDER: 'ok', NODE_ENV: 'production' },
+      { SCORING_FAKE_PROVIDER: 'ok', VERCEL: '1' },
+      { SCORING_FAKE_PROVIDER: 'ok', VERCEL: '' },
+      { SCORING_FAKE_PROVIDER: 'fail', VERCEL_ENV: 'preview' },
+      { SCORING_FAKE_PROVIDER: 'ok', VERCEL_ENV: 'development' },
+      { SCORING_FAKE_PROVIDER: 'yes' },
+      { SCORING_FAKE_PROVIDER: 'OK' },
+      { SCORING_FAKE_PROVIDER: 'real' },
+    ]) {
+      expect(() => scoringProviderMode(env)).toThrow(ScoringConfigError);
+    }
+  });
+
+  it('bounds: all four values required; model must be claude-sonnet-5-5', () => {
+    expect(readScoringBounds(ENV_OK)).toEqual({ model: 'claude-sonnet-5-5', maxInputTokens: 30_000, maxOutputTokens: 16_000, attempts: 2, marginPpm: 100_000 });
+    expect(readScoringBounds({})).toBeNull();
+    for (const k of Object.keys(ENV_OK)) expect(readScoringBounds({ ...ENV_OK, [k]: undefined })).toBeNull();
+    expect(readScoringBounds({ ...ENV_OK, SCORING_MODEL: 'claude-opus-5-5' })).toBeNull();
+    for (const bad of ['0', '-1', '1.5', '1e4', ' 300', 'abc', '9007199254740993']) expect(readScoringBounds({ ...ENV_OK, SCORING_MAX_INPUT_TOKENS: bad })).toBeNull();
+  });
+
+  it('margin: a decimal from 0 to 1 with at most six places', () => {
+    expect(marginPpm('0')).toBe(0);
+    expect(marginPpm('0.10')).toBe(100_000);
+    expect(marginPpm('0.000001')).toBe(1);
+    expect(marginPpm('1')).toBe(1_000_000);
+    expect(marginPpm('1.0')).toBe(1_000_000);
+    for (const bad of ['1.000001', '1.5', '2', '.1', '0.1234567', '-0.1', '10%', '', undefined]) expect(marginPpm(bad)).toBeNull();
+  });
+
+  it('planned input is ceil(count × (1 + margin)), exactly', () => {
+    expect(plannedInputTokens(1000, 100_000)).toBe(1100);
+    expect(plannedInputTokens(999, 100_000)).toBe(1099); // 1098.9
+    expect(plannedInputTokens(10, 100_000)).toBe(11);
+    expect(plannedInputTokens(7, 0)).toBe(7);
+    expect(plannedInputTokens(1, 1)).toBe(2); // 1.000001
+    expect(plannedInputTokens(27_273, 100_000)).toBe(30_001); // above a 30,000 bound: refused before reservation
+    expect(plannedInputTokens(27_272, 100_000)).toBe(30_000); // at the bound: allowed
+    expect(() => plannedInputTokens(-1, 0)).toThrow();
+    expect(() => plannedInputTokens(1.5, 0)).toThrow();
+  });
+
+  it('restoration targets: not_started stays, failed stays, a reclaimed stale running becomes failed', () => {
+    expect(restoreTarget('not_started')).toBe('not_started');
+    expect(restoreTarget('failed')).toBe('failed');
+    expect(restoreTarget('running')).toBe('failed');
+  });
+
+  it('offsets are validated: 0 ≤ start < end ≤ transcript length, both or neither', () => {
+    expect(() => validateOffsets(null, null, 'abc')).not.toThrow();
+    expect(() => validateOffsets(0, 3, 'abc')).not.toThrow();
+    for (const [s, e] of [[0, 4], [-1, 2], [2, 2], [3, 1], [0, null], [null, 2], [0.5, 2]] as [number | null, number | null][]) {
+      expect(() => validateOffsets(s, e, 'abc')).toThrow(StoreValidationError);
+    }
+  });
+});
+
+describe('response handling: B3 exactly once per response', () => {
+  it('a valid response is parsed, thinking skipped, B3 run once, and its own object returned', () => {
+    const spy = vi.fn(resolveHandoffItems);
+    const r = handleResponse(response(JSON.stringify(goodOutput())), TRANSCRIPT, keyItems(), spy);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(r.resolved).toBe(spy.mock.results[0]!.value);
+    expect(Object.isFrozen(r.resolved)).toBe(true);
+  });
+
+  it.each([
+    ['refusal', response(JSON.stringify(goodOutput()), 'refusal')],
+    ['max_tokens', response(JSON.stringify(goodOutput()), 'max_tokens')],
+    ['invalid_json', response('{not json')],
+    ['schema_failure', response(JSON.stringify({ items: [] }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), items: [{ ...goodOutput().items[0], verdict: 'blocked_by_unrecognized_cue' }] }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), items: [{ ...goodOutput().items[0], comment: 'x'.repeat(201) }] }))],
+    ['causal_input', response(JSON.stringify({ ...goodOutput(), items: goodOutput().items.slice(0, 2) }))],
+    ['causal_input', response(JSON.stringify({ ...goodOutput(), items: [...goodOutput().items, goodOutput().items[0]] }))],
+    ['causal_input', response(JSON.stringify({ ...goodOutput(), items: [...goodOutput().items.slice(0, 2), { ...goodOutput().items[2], keyItemId: randomUUID() }] }))],
+  ])('%s is a ProviderError that carries usage', (reason, raw) => {
+    const spy = vi.fn(resolveHandoffItems);
+    let err: unknown;
+    try {
+      handleResponse(raw, TRANSCRIPT, keyItems(), spy);
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(ProviderError);
+    expect((err as ProviderError).message).toBe(reason);
+    expect((err as ProviderError).usage).toEqual({ inputTokens: 100, outputTokens: 50 });
+    expect((err as ProviderError).final).toBe(false);
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it('usage counts every billed input category', () => {
+    expect(usageOf({ stop_reason: 'end_turn', content: [], usage: { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 3, cache_read_input_tokens: 2 } })).toEqual({ inputTokens: 15, outputTokens: 5 });
+  });
+
+  // runModelAction with its database steps replaced: the retry contract with real response handling.
+  const fakeSql = {} as Sql;
+  const deps = (): Partial<ModelActionDeps> => ({
+    reserve: async () => 'action-1',
+    startAttempt: vi.fn(async () => 1),
+    writeAudit: vi.fn(async () => {}),
+    cost: async () => 1n,
+    settle: async () => 'settled' as const,
+    log: () => {},
+    env: {},
+  });
+  const spec = { actorId: randomUUID(), flow: 'handoff_score', bounds: { model: 'claude-sonnet-5-5', maxInputTokens: 100, maxOutputTokens: 100, attempts: 2 }, inputTokens: 50, runMetadata: { ...runMetadata(frozen()), maxTokens: 100 } };
+
+  it.each(['refusal', 'max_tokens', 'schema', 'causal'])('a %s failure then a valid response: one retry, success on attempt 2', async (kind) => {
+    const bad: Record<string, RawResponse> = {
+      refusal: response('{}', 'refusal'),
+      max_tokens: response('{', 'max_tokens'),
+      schema: response(JSON.stringify({ items: 'x' })),
+      causal: response(JSON.stringify({ ...goodOutput(), items: goodOutput().items.slice(1) })),
+    };
+    const spy = vi.fn(resolveHandoffItems);
+    const kept = new Map<number, unknown>();
+    const d = deps();
+    const r = await runModelAction(fakeSql, spec, async (attempt) => {
+      const raw = attempt === 1 ? bad[kind]! : response(JSON.stringify(goodOutput()));
+      const parsed = handleResponse(raw, TRANSCRIPT, keyItems(), spy);
+      kept.set(attempt, parsed.resolved);
+      return { output: parsed.output, usage: usageOf(raw) };
+    }, d);
+    expect(r.attempts).toBe(2);
+    expect(d.writeAudit).toHaveBeenCalledTimes(2);
+    expect(kept.get(r.attempts)).toBe(spy.mock.results[spy.mock.results.length - 1]!.value);
+  });
+
+  it('two failures give provider_failed after exactly two calls', async () => {
+    const d = deps();
+    const gen = vi.fn(async () => response('{oops'));
+    const err = await runModelAction(fakeSql, spec, async () => {
+      const raw = await gen();
+      handleResponse(raw, TRANSCRIPT, keyItems());
+      return { output: null };
+    }, d).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ModelActionError);
+    expect(err).toMatchObject({ reason: 'provider_failed' });
+    expect(gen).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('coverage counts (never pass/fail)', () => {
+  it('the four verdict categories plus underReview equal total', () => {
+    const outputs = [
+      goodOutput(),
+      { ...goodOutput(), items: goodOutput().items.map((i) => ({ ...i, verdict: 'missed', evidence: '' })) },
+      // A failed quote (held) and a held child.
+      { ...goodOutput(), items: [{ ...goodOutput().items[0]!, evidence: 'Sodium is 140 today.' }, goodOutput().items[1]!, goodOutput().items[2]!] },
+      // C28-style negation hold on the parent.
+      { ...goodOutput(), items: [{ ...goodOutput().items[0]!, evidence: 'Potassium is 3.1 this morning.' }, goodOutput().items[1]!, goodOutput().items[2]!] },
+    ];
+    const transcripts = [TRANSCRIPT, TRANSCRIPT, TRANSCRIPT, 'Not sure that Potassium is 3.1 this morning. He says his legs feel weak.'];
+    outputs.forEach((o, i) => {
+      const r = handleResponse(response(JSON.stringify(o)), transcripts[i]!, keyItems());
+      const c = r.resolved.coverage;
+      expect(c.covered + c.partial + c.missed + c.blocked + c.underReview).toBe(c.total);
+      expect(c.total).toBe(3);
+      const sdd = sddCoverage(c);
+      expect(Object.keys(sdd).sort()).toEqual(['blocked', 'covered', 'criticalGaps', 'missed', 'partial', 'total']);
+      expect(r.resolved.items.filter((x) => x.needsReview)).toHaveLength(c.underReview);
+    });
+  });
+});
+
+describe('fake provider', () => {
+  it('ok: deterministic, labeled, valid against the schema, quotes copied exactly from the hand-off', async () => {
+    const f = frozen({ fake: true });
+    const client = fakeClient('fake_ok', f, TRANSCRIPT);
+    expect(client.fake).toBe(true);
+    const n = await client.countTokens(buildCountRequest(f, TRANSCRIPT));
+    expect(Number.isSafeInteger(n) && n > 0).toBe(true);
+    const raw = await client.generate(buildScoringRequest(f, TRANSCRIPT));
+    const text = raw.content.map((b) => b.text ?? '').join('');
+    const out = HandoffScore.parse(JSON.parse(text));
+    for (const i of out.items) if (i.verdict !== 'missed') expect(TRANSCRIPT).toContain(i.evidence);
+    expect(out.items.map((i) => i.verdict)).toEqual(['covered', 'covered', 'covered']);
+    expect(text).toContain('Fake scoring (local test, no model call).');
+    expect(await client.generate(buildScoringRequest(f, TRANSCRIPT))).toEqual(raw);
+  });
+
+  it('fail: every response fails validation', async () => {
+    const f = frozen({ fake: true });
+    const raw = await fakeClient('fake_fail', f, TRANSCRIPT).generate(buildScoringRequest(f, TRANSCRIPT));
+    expect(() => handleResponse(raw, TRANSCRIPT, keyItems(f))).toThrow(ProviderError);
+  });
+
+  it('building a fake client never constructs the SDK client', () => {
+    sdkCtor.mockClear();
+    const f = frozen({ fake: true });
+    fakeClient('fake_ok', f, TRANSCRIPT);
+    fakeClient('fake_fail', f, TRANSCRIPT);
+    expect(sdkCtor).not.toHaveBeenCalled();
+  });
+});
+
+describe('pipeline identity', () => {
+  // lib/ai/anthropic.ts is pinned too (the SDK seam). A change to any pinned file fails here until the pins and SCORING_PIPELINE_VERSION are updated together.
+  const PINS: Record<string, string> = {
+    'lib/normalize.ts': '2c7954c5497087801efc46c0f41f14876a743ca047aa7d862d2933df67fc8230',
+    'lib/scoring/quotes.ts': '49e98834bc6cc8f1256d4aaa254b397974a78fb6ef66874d368154bde92ed7b0',
+    'lib/confidence.ts': '8988b78f5a0e3bbedde3ef4d29e82ed6b58464c5cfb8ff4516f5be1f74a7794d',
+    'lib/scoring/causal.ts': '17c40c520eb4b45fd390fd53fcc9ef16436b4637a5c200b0139a062c8c0aff2f',
+    'lib/scoring.ts': 'dcb45646d41064708e8fdb9178cc451b1e7a561a2ad8644ab37051ce8e647c4e',
+    'prompts/handoff-score.v2.md': '6d7c7155e8b6dff0d53aea6e8f7145687161a7170ac4e5c023ecf02ff18eee71',
+    'lib/ai/anthropic.ts': 'bf01aaf7e544d4ba9f0df9db672b08c3654282a293c79a279e18676a98331e9e',
+  };
+  it(`pipeline version ${SCORING_PIPELINE_VERSION} matches the pinned source hashes`, () => {
+    expect(SCORING_PIPELINE_VERSION).toBe('b4.1');
+    const actual = Object.fromEntries(Object.keys(PINS).map((f) => [f, createHash('sha256').update(read(f)).digest('hex')]));
+    expect(actual).toEqual(PINS);
+  });
+
+  it('the recorded SDK version is the one package.json pins', () => {
+    const pkg = JSON.parse(read('package.json')) as { dependencies: Record<string, string> };
+    expect(pkg.dependencies['@anthropic-ai/sdk']).toBe(SCORING_SDK_VERSION);
+  });
+});
