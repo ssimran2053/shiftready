@@ -12,7 +12,9 @@ import { logPreflight, ModelActionError, ProviderError, runModelAction, type Aud
 import { createSubmitHandler, startAttemptHandler, startAttemptOptions, submitAttemptOptions } from '@/lib/attempts';
 import { loadSession, NOTICE_VERSION, signSession } from '@/lib/auth';
 import { resolveHandoffItems } from '@/lib/scoring/causal';
+import { readScoringReply, retryRoute } from '@/components/handoff/panel-state';
 import {
+  authorizeScoring,
   createRescoreHandler,
   fakeClient,
   rescoreOptions,
@@ -368,7 +370,7 @@ describe.skipIf(!url)('B4 scoring runs (submit, rescore, recovery, storage)', ()
       expect(gen.request_id).not.toBe(pre.request_id);
       const sj = f!.scoring_json;
       expect(sj).toMatchObject({ schema: 1, runId: a.scoring_run_id, actionId: gen.request_id, preflightAuditId: pre.id, attemptsUsed: 1,
-        promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.1', buildId: 'local', keyVersion: '1.0', fake: false, sbarOrderComment: 'order' });
+        promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.2', buildId: 'local', keyVersion: '1.0', fake: false, sbarOrderComment: 'order' });
       expect((sj.coverage as Record<string, number>).underReview).toBe(body.underReviewCount);
       expect(sj.inputs).toMatchObject({ promptText: expect.stringContaining('<transcript>') });
       expect((sj.inputs as { keySnapshot: unknown[] }).keySnapshot).toHaveLength(11);
@@ -518,11 +520,18 @@ describe.skipIf(!url)('B4 scoring runs (submit, rescore, recovery, storage)', ()
       await setLimits({ kill: true });
       const c = counting();
       const r = routes({ client: c.factory });
-      expect(await json(await r.rescore(l, id))).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'failed', scoringNotice: 'paused' });
+      const paused = await json(await r.rescore(l, id));
+      expect(paused).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'failed', scoringNotice: 'paused' });
+      // The panel's route function, fed the real replies: /rescore at each failed step.
+      expect(retryRoute(readScoringReply(paused)!)).toBe('rescore');
       expect(c.calls).toEqual({ count: 0, gen: 0 });
       await setLimits({});
       const body = await json(await r.rescore(l, id));
       expect(body.scoringStatus).toBe('succeeded');
+      expect(retryRoute(readScoringReply(body)!)).toBeNull();
+      const notStarted = await routes({ client: counting().factory, env: { ...ENV, MODEL_KILL_SWITCH: 'true' } });
+      const id2 = await notStarted.start(l);
+      expect(retryRoute(readScoringReply(await json(await notStarted.submit(l, id2)))!)).toBe('submit');
       expect(await feedbackOf(id)).toHaveLength(1);
     });
 
@@ -585,6 +594,33 @@ describe.skipIf(!url)('B4 scoring runs (submit, rescore, recovery, storage)', ()
       r = routes({ client: atBound.factory });
       id = await submitted(l);
       expect((await json(await r.submit(l, id))).scoringStatus).toBe('succeeded');
+    });
+
+    it('review fix: an unexpected error after the claim, before any provider request, restores the starting state', async () => {
+      await setLimits({});
+      const l = await learner();
+      const r = routes({ client: () => { throw new Error('client construction broke'); } });
+      const id = await r.start(l);
+      expect(await json(await r.submit(l, id))).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started', scoringNotice: 'unavailable' });
+      expect((await attempt(id)).scoring_status).toBe('not_started');
+      const f = await submitted(l, TEXT, 'failed');
+      expect(await json(await r.rescore(l, f))).toEqual({ attemptId: f, status: 'submitted', scoringStatus: 'failed', scoringNotice: 'unavailable' });
+    });
+
+    it('review fix: a database error at reservation or at the first attempt marker sends nothing and restores (not failed)', async () => {
+      await setLimits({});
+      const l = await learner();
+      for (const modelAction of [
+        { reserve: async () => { throw new Error('connection reset'); } },
+        { startAttempt: async () => { throw new Error('connection reset'); } },
+      ]) {
+        const c = counting();
+        const r = routes({ client: c.factory, modelAction });
+        const id = await r.start(l);
+        expect(await json(await r.submit(l, id))).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started', scoringNotice: 'unavailable' });
+        expect(c.calls).toEqual({ count: 1, gen: 0 });
+        expect(await feedbackOf(id)).toHaveLength(0);
+      }
     });
 
     it('a store failure: failed, no feedback, result withheld', async () => {
@@ -747,6 +783,64 @@ describe.skipIf(!url)('B4 scoring runs (submit, rescore, recovery, storage)', ()
       const exp = await at(expired, bed12Id, 'failed');
       await sql`update guest_profiles set expires_at = now() - interval '1 second', created_at = now() - interval '2 hours' where profile_id = ${expired.id}`;
       expect((await r.rescore(expired, exp)).status).toBe(401);
+      expect(c.calls).toEqual({ count: 0, gen: 0 });
+    });
+
+    it('authorizeScoring itself refuses a session without the current notice, an expired guest, an educator and a missing unit', async () => {
+      const l = await learner();
+      const id = await at(l, bed12Id, 'failed');
+      const base = { profileId: l.id, role: 'learner' as const, unitId: westId, isGuest: true, noticeAccepted: true, expiresAt: new Date(Date.now() + 60_000) };
+      const check = (session: typeof base | Record<string, unknown>) => sql.begin((tx) => authorizeScoring(tx, session as never, id));
+      expect(await check(base)).toMatchObject({ id, scoringStatus: 'failed' });
+      expect(await check({ ...base, noticeAccepted: false })).toBeNull();
+      expect(await check({ ...base, expiresAt: new Date(Date.now() - 1) })).toBeNull();
+      expect(await check({ ...base, role: 'educator' })).toBeNull();
+      expect(await check({ ...base, unitId: null })).toBeNull();
+      expect(await check({ ...base, unitId: northId })).toBeNull();
+      expect(await check({ ...base, profileId: randomUUID() })).toBeNull();
+    });
+
+    it('reclaim and stored-result read refuse: another learner, a seeded attempt, an escalation attempt', async () => {
+      await setLimits({});
+      const c = counting();
+      const r = routes({ client: c.factory });
+      const owner = await learner();
+      const other = await learner();
+      const staleRun = async (id: string) => sql`update attempts set scoring_run_id = ${randomUUID()}, scoring_claimed_at = now() - interval '1 hour' where id = ${id}`;
+      const theirs = await at(owner, bed12Id, 'running');
+      await staleRun(theirs);
+      const seeded = await at(owner, bed12Id, 'running', { seed: true });
+      await staleRun(seeded);
+      const escalation = await at(owner, bed12Id, 'running', { kind: 'escalation' });
+      await staleRun(escalation);
+      const before = await Promise.all([theirs, seeded, escalation].map(attempt));
+      expect((await r.submit(other, theirs)).status).toBe(404);
+      expect((await r.rescore(other, theirs)).status).toBe(404);
+      for (const id of [seeded, escalation]) {
+        expect((await r.submit(owner, id)).status).toBe(404);
+        expect((await r.rescore(owner, id)).status).toBe(404);
+      }
+      expect(await Promise.all([theirs, seeded, escalation].map(attempt))).toEqual(before);
+      // Stored result of someone else's scored attempt.
+      const scoredId = await r.start(owner);
+      expect((await json(await r.submit(owner, scoredId))).scoringStatus).toBe('succeeded');
+      for (const res of [await r.submit(other, scoredId), await r.rescore(other, scoredId)]) {
+        expect(res.status).toBe(404);
+        expect(await res.text()).not.toMatch(/coverage|feedbackId/);
+      }
+      expect(c.calls).toEqual({ count: 1, gen: 1 });
+    });
+
+    it('before submission nothing is scored or exposed: rescore on an open attempt is a conflict with no counts', async () => {
+      await setLimits({});
+      const c = counting();
+      const r = routes({ client: c.factory });
+      const l = await learner();
+      const open = await r.start(l);
+      const res = await r.rescore(l, open);
+      expect(res.status).toBe(409);
+      expect(await res.text()).not.toMatch(/coverage|feedbackId|keywords|evidence/);
+      expect(await feedbackOf(open)).toHaveLength(0);
       expect(c.calls).toEqual({ count: 0, gen: 0 });
     });
 

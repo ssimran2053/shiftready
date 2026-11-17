@@ -132,7 +132,7 @@ describe('request builder (SDD §7.5, CLAUDE.md §6)', () => {
 
   it('run metadata carries the identities, and `fake: true` only for fake runs', () => {
     const real = runMetadata(frozen());
-    expect(real).toMatchObject({ schema: 1, model: 'claude-sonnet-5-5', sdkVersion: '1.7.0', effort: 'medium', thinking: 'adaptive', maxTokens: 16_000, promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.1', buildId: 'local' });
+    expect(real).toMatchObject({ schema: 1, model: 'claude-sonnet-5-5', sdkVersion: '1.7.0', effort: 'medium', thinking: 'adaptive', maxTokens: 16_000, promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.2', buildId: 'local' });
     expect(real).not.toHaveProperty('fake');
     expect(runMetadata(frozen({ fake: true }))).toMatchObject({ fake: true });
   });
@@ -360,12 +360,12 @@ describe('pipeline identity', () => {
     'lib/scoring/quotes.ts': '49e98834bc6cc8f1256d4aaa254b397974a78fb6ef66874d368154bde92ed7b0',
     'lib/confidence.ts': '8988b78f5a0e3bbedde3ef4d29e82ed6b58464c5cfb8ff4516f5be1f74a7794d',
     'lib/scoring/causal.ts': '17c40c520eb4b45fd390fd53fcc9ef16436b4637a5c200b0139a062c8c0aff2f',
-    'lib/scoring.ts': 'dcb45646d41064708e8fdb9178cc451b1e7a561a2ad8644ab37051ce8e647c4e',
+    'lib/scoring.ts': '637487c050439363fe3d5fddc27a6323b8510c7a79dde8ee2726bd70c219cf43',
     'prompts/handoff-score.v2.md': '6d7c7155e8b6dff0d53aea6e8f7145687161a7170ac4e5c023ecf02ff18eee71',
     'lib/ai/anthropic.ts': 'bf01aaf7e544d4ba9f0df9db672b08c3654282a293c79a279e18676a98331e9e',
   };
   it(`pipeline version ${SCORING_PIPELINE_VERSION} matches the pinned source hashes`, () => {
-    expect(SCORING_PIPELINE_VERSION).toBe('b4.1');
+    expect(SCORING_PIPELINE_VERSION).toBe('b4.2');
     const actual = Object.fromEntries(Object.keys(PINS).map((f) => [f, createHash('sha256').update(read(f)).digest('hex')]));
     expect(actual).toEqual(PINS);
   });
@@ -423,7 +423,7 @@ describe('hand-off panel: scoring replies (components/handoff)', async () => {
     expect(ps.scoringMessage(null)).toBe(labels.SAVED);
     expect(labels.NOTICE_RATE_LIMITED).toContain("You've reached the practice limit for this hour. Try again later.");
     expect(labels.NOTICE_TOO_LONG).toMatch(/saved/);
-    for (const m of [labels.SAVED, labels.SCORING_RUNNING, labels.NOTICE_PAUSED, labels.NOTICE_RATE_LIMITED, labels.NOTICE_UNAVAILABLE, labels.NOTICE_TOO_LONG, labels.NOTICE_NOT_SCORED, labels.SCORE_UNCONFIRMED]) {
+    for (const m of [labels.SAVED, labels.SCORING_RUNNING, labels.NOTICE_PAUSED, labels.NOTICE_RATE_LIMITED, labels.NOTICE_UNAVAILABLE, labels.NOTICE_TOO_LONG, labels.NOTICE_NOT_SCORED, labels.SCORE_UNCONFIRMED, labels.SCORE_REFUSED]) {
       expect(m).not.toMatch(/not (been )?(saved|submitted)|was not submitted|\bpass|\bfail|score:/i);
     }
     expect(ps.retryLabel(view('running'))).toBe(labels.CHECK_AGAIN);
@@ -451,7 +451,15 @@ describe('hand-off panel: scoring replies (components/handoff)', async () => {
     expect(ps.panelReducer(s, { type: 'start' })).toBe(s);
     const lost = ps.panelReducer(s, ps.checkAction({ kind: 'network' }));
     expect(lost).toMatchObject({ checking: false, error: labels.SCORE_UNCONFIRMED, view: { scoringStatus: 'failed' } });
-    expect(ps.checkAction({ kind: 'http', status: 409, message: 'x' })).toEqual({ type: 'check_unknown' });
+    expect(ps.checkAction({ kind: 'http', status: 503, message: 'x' })).toEqual({ type: 'check_unknown' });
+    expect(ps.checkAction({ kind: 'http', status: 409, message: 'x' })).toEqual({ type: 'check_refused' });
+    expect(ps.checkAction({ kind: 'http', status: 404, message: null })).toEqual({ type: 'check_refused' });
+    // A refusal (C27: scenario retired since the submission) says so and closes the retry; the text stays saved.
+    const refused = ps.panelReducer(s, ps.checkAction({ kind: 'http', status: 404, message: null }));
+    expect(refused).toMatchObject({ checking: false, error: labels.SCORE_REFUSED, view: { scoringStatus: 'failed', closed: true } });
+    expect(ps.retryRoute(refused.view!)).toBeNull();
+    expect(ps.retryLabel(refused.view)).toBeNull();
+    expect(labels.SCORE_REFUSED).toMatch(/saved/);
     const done = ps.panelReducer(s, ps.checkAction({ kind: 'ok', data: scored }));
     expect(done).toMatchObject({ phase: 'submitted', checking: false, view: { scoringStatus: 'succeeded', counts: scored.coverage } });
     expect(ps.panelReducer(done, { type: 'check' }).checking).toBe(false); // nothing to retry

@@ -50,7 +50,7 @@ import {
 // ---------------------------------------------------------------------------
 
 /** Changes with any change to the pinned pipeline files (tests/unit/score-route.test.ts). */
-export const SCORING_PIPELINE_VERSION = 'b4.1';
+export const SCORING_PIPELINE_VERSION = 'b4.2';
 export const SCORING_PROMPT_VERSION = 'handoff-score.v2';
 export const SCORING_REQUIRED_MODEL = 'claude-sonnet-5-5';
 export const SCORING_EFFORT = 'medium';
@@ -814,7 +814,7 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
 
   const c = await claim(sql, session, attemptId, trigger);
   if (c.kind !== 'claimed') return c;
-  const { runId, from, transcript } = c;
+  const { runId, from, transcript, scenarioId } = c;
   const restore = async (notice: ScoringNotice): Promise<ScoreOutcome> => {
     const to = restoreTarget(from);
     if (!(await setStatus(sql, attemptId, runId, to))) return currentReply(sql, session, attemptId);
@@ -826,18 +826,45 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
       moved = await setStatus(sql, attemptId, runId, 'failed');
     } catch (err) {
       d.log('could not mark the run failed; the lease will recover it', { attemptId, runId, err });
-      return { kind: 'reply', reply: minimal(attemptId, 'failed', notice) };
+      // Never report this run's own outcome over a newer run's state: re-read when the database allows.
+      try {
+        return await currentReply(sql, session, attemptId);
+      } catch {
+        return { kind: 'reply', reply: minimal(attemptId, 'failed', notice) };
+      }
     }
     if (!moved) return currentReply(sql, session, attemptId);
     return { kind: 'reply', reply: minimal(attemptId, 'failed', notice) };
   };
 
+  /** Set before the first provider request (the token count); a later unexpected error then fails the run. */
+  let providerContacted = false;
+  /** Set when runModelAction first calls the provider function; before that, no generation request was sent. */
+  let generationStarted = false;
+
+  try {
+    return await runClaimed();
+  } catch (err) {
+    // Review finding (Nov 17): an unexpected error after the claim must not leave the attempt in `running`
+    // until the lease expires. With no provider request sent, the starting state is restored.
+    d.log('unexpected scoring error after the claim', { attemptId, runId, err });
+    const to = providerContacted ? 'failed' : restoreTarget(from);
+    const notice: ScoringNotice = providerContacted ? 'failed' : 'unavailable';
+    try {
+      if (!(await setStatus(sql, attemptId, runId, to))) return await currentReply(sql, session, attemptId);
+    } catch (again) {
+      d.log('could not restore the run; the lease will recover it', { attemptId, runId, again });
+    }
+    return { kind: 'reply', reply: minimal(attemptId, to, notice) };
+  }
+
+  async function runClaimed(): Promise<ScoreOutcome> {
   // Both kill switches before any provider request.
   if (killSwitchOn(d.env) || (await dbKillSwitch(sql))) return restore('paused');
 
   const bounds = readScoringBounds(d.env);
   if (!bounds) return restore('unavailable');
-  const key = await loadKey(sql, c.scenarioId);
+  const key = await loadKey(sql, scenarioId);
   if (!key) return restore('unavailable');
   let promptText: string;
   try {
@@ -867,6 +894,7 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
   // Preflight: count tokens on the complete request (an estimate), audited, nothing reserved.
   let count: number;
   const t0 = Date.now();
+  providerContacted = true;
   try {
     count = await client.countTokens(buildCountRequest(frozen, transcript));
     if (!Number.isSafeInteger(count) || count <= 0) throw new Error('invalid token count');
@@ -902,6 +930,7 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
   let superseded = false;
   const body = buildScoringRequest(frozen, transcript);
   const provider = async (attempt: number) => {
+    generationStarted = true;
     const [own] = await sql<{ scoring_run_id: string | null; scoring_status: string }[]>`
       select scoring_run_id, scoring_status from attempts where id = ${attemptId}`;
     if (!own || own.scoring_run_id !== runId || own.scoring_status !== 'running') {
@@ -938,11 +967,14 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
       if (err.code === 'rate_limited') return restore('rate_limited');
       return restore('unavailable');
     }
-    if (err instanceof ModelActionError) {
-      if (superseded) return currentReply(sql, session, attemptId);
-      return fail('failed');
+    if (superseded) return currentReply(sql, session, attemptId);
+    // Review finding (Nov 17): nothing was sent for generation (a database error at reservation, or the
+    // first attempt marker), so the starting state is restored, as for a refused reservation.
+    if (!generationStarted) {
+      d.log('no generation request was sent; state restored', { attemptId, err });
+      return restore('unavailable');
     }
-    d.log('unexpected scoring error', { attemptId, err });
+    if (!(err instanceof ModelActionError)) d.log('unexpected scoring error', { attemptId, err });
     return fail('failed');
   }
 
@@ -967,6 +999,7 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
   }
   const reply = await readStoredReply(sql, attemptId);
   return reply ? { kind: 'reply', reply } : currentReply(sql, session, attemptId);
+  }
 }
 
 // ---------------------------------------------------------------------------

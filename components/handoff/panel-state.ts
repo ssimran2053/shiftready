@@ -28,6 +28,7 @@ import {
   NOTICE_TOO_LONG,
   NOTICE_UNAVAILABLE,
   SAVED,
+  SCORE_REFUSED,
   SCORE_UNCONFIRMED,
   SCORING_RUNNING,
   SUBMIT_UNCONFIRMED,
@@ -45,6 +46,8 @@ export type ScoringView = {
   underReviewCount: number;
   acuityInversionFlagged: boolean;
   fake: boolean;
+  /** Set when the server refused a retry (404 or 409): no further retry of the same text is offered. */
+  closed?: boolean;
 };
 
 const STATUSES: readonly string[] = ['not_started', 'pending', 'running', 'succeeded', 'failed'];
@@ -81,8 +84,8 @@ export type RetryRoute = 'rescore' | 'submit' | null;
  * failed → /rescore; not_started → the same-text submit; running → "Check again", a same-text submit,
  * which never claims a fresh lease. The one notice rule: too_long_to_score offers no retry of the same text.
  */
-export function retryRoute(v: Pick<ScoringView, 'scoringStatus' | 'notice'>): RetryRoute {
-  if (v.notice === 'too_long_to_score') return null;
+export function retryRoute(v: Pick<ScoringView, 'scoringStatus' | 'notice' | 'closed'>): RetryRoute {
+  if (v.notice === 'too_long_to_score' || v.closed) return null;
   switch (v.scoringStatus) {
     case 'failed':
       return 'rescore';
@@ -122,6 +125,7 @@ export type PanelAction =
   | { type: 'check' }
   | { type: 'check_reply'; view: ScoringView }
   | { type: 'check_unknown' }
+  | { type: 'check_refused' }
   | { type: 'submit_rejected'; message: string }
   | { type: 'submit_unknown' }
   | { type: 'submit_locked'; message: string }
@@ -184,6 +188,10 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
       return s.phase === 'submitted' && s.checking ? { ...s, view: a.view, checking: false, error: null } : s;
     case 'check_unknown':
       return s.phase === 'submitted' && s.checking ? { ...s, checking: false, error: SCORE_UNCONFIRMED } : s;
+    case 'check_refused':
+      return s.phase === 'submitted' && s.checking && s.view !== null
+        ? { ...s, checking: false, view: { ...s.view, closed: true }, error: SCORE_REFUSED }
+        : s;
     case 'submit_rejected':
       return s.phase === 'submitting' ? { ...s, phase: 'editing', error: a.message } : s;
     case 'submit_unknown':
@@ -226,6 +234,9 @@ export function checkAction(o: HttpOutcome): PanelAction {
     const view = readScoringReply(o.data);
     if (view) return { type: 'check_reply', view };
   }
+  // Review finding (Nov 17): 404 and 409 are confirmed refusals (for example a scenario retired since the
+  // submission, C27), not a lost reply: say so, and stop offering the retry.
+  if (o.kind === 'http' && (o.status === 404 || o.status === 409)) return { type: 'check_refused' };
   return { type: 'check_unknown' };
 }
 
