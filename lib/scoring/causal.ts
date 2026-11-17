@@ -78,8 +78,8 @@
  * - `repeated_quote_conflict`: for an EXACT match, every other occurrence of
  *   the same tokens is mapped and checked on its own; if any of them is held
  *   or cannot be evaluated, the item is held. The reported span stays B1's
- *   selection. More than MAX_OTHER_OCCURRENCES others is `too_many_repeats`
- *   and held. A FUZZY match exposes only B1's window, so a second, negated
+ *   selection. More than MAX_OTHER_OCCURRENCES others is `too_many_repeats`:
+ *   held, and no offsets are reported. A FUZZY match exposes only B1's window, so a second, negated
  *   near-copy elsewhere is not seen (known gap, pinned in the tests).
  * - Failing closed: `mapping_unavailable`, `mapping_ambiguous` or
  *   `context_error` leave `context = 'not_checked'` as the diagnostic status
@@ -95,7 +95,8 @@
  * - A blocked child keeps its own holds: its failed quote, missing keywords,
  *   context hold or unresolved context are OR-ed with the inherited hold.
  * - A parent with `needsReview` passes a hold to every descendant.
- * - `analysisOmitted` (Sim, Nov 16) marks a CONFIRMED omission only: an
+ * - `analysisOmitted` (Sim, Nov 16) marks a MODEL-REPORTED omission WITHOUT
+ *   A REVIEW HOLD. It is still the model's judgment, not a verified fact: an
  *   `analyze_cues` child the model itself called `missed`, not under review,
  *   under a parent that is `covered` or `partial` and not under review. It is
  *   not set when the child is `missed` only because its quote failed, or
@@ -135,9 +136,13 @@ import {
 } from '@/lib/scoring/quotes';
 
 /*
- * WORK BOUNDS. They limit how much searching is done. None is a credit
- * threshold: reaching one never accepts a mapping and never passes a context
- * check. Every exhaustion ends in a review hold (tested at each boundary).
+ * WORK BOUNDS, approved by Sim on Nov 16 as documented demo work limits.
+ * They are engineering defaults, not specification requirements and not
+ * validated linguistic limits. They limit how much searching is done. None is
+ * a credit threshold: reaching one never accepts a mapping and never passes a
+ * context check. Every exhaustion forces review, returns no offsets, keeps
+ * the verdict and the evidence, and leaves the item out of credited coverage
+ * and of acuity inversion (tested at each boundary).
  */
 
 /**
@@ -178,7 +183,8 @@ export const MAX_CUT_CANDIDATES = 400;
  * Unit: occurrences of the quote's tokens other than B1's selected one.
  * Rationale: each occurrence needs its own mapping; a quote said more than
  * nine times in one hand-off is short and generic, and a person should read it.
- * Exhaustion: `too_many_repeats`; the item is held with context `held`.
+ * Exhaustion: `too_many_repeats`; the item is held with context `held` and
+ * no offsets.
  */
 export const MAX_OTHER_OCCURRENCES = 8;
 
@@ -541,7 +547,9 @@ export function createContextChecker(text: string, tokens: readonly string[]): C
     }
     const unresolved = reasons.some((reason) => UNRESOLVED.has(reason));
     const triggered = reasons.some((reason) => !UNRESOLVED.has(reason));
-    const mapped = selected.mapping.status === 'mapped' ? selected.mapping : null;
+    // A work bound was reached: no offsets are reported, as for an unmapped span.
+    const exhausted = reasons.includes('too_many_repeats');
+    const mapped = selected.mapping.status === 'mapped' && !exhausted ? selected.mapping : null;
     return Object.freeze({
       context: triggered ? 'held' : unresolved ? 'not_checked' : 'passed',
       reasons: Object.freeze(reasons),
@@ -780,7 +788,7 @@ export function resolveHandoffItems(input: {
       tier: tier.tier,
       needsReview: tier.needsReview,
       tierReasons: tier.reasons,
-      // A confirmed omission only: the model itself said `missed`, and neither
+      // A model-reported omission without a review hold: the model itself said `missed`, and neither
       // this item nor its parent is under review (`tier.needsReview` includes
       // the inherited hold).
       analysisOmitted:

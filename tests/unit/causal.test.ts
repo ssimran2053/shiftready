@@ -794,6 +794,11 @@ describe('work bounds: exhaustion is a review hold, never an accepted mapping or
     const over = one(repeated(MAX_OTHER_OCCURRENCES + 1), 'Bed 12', ['bed 12']);
     expectHeld(over, 'too_many_repeats');
     expect(over.contextReasons).toEqual(['too_many_repeats']);
+    expect(over.evidenceCharStart).toBeNull();
+    expect(over.evidenceCharEnd).toBeNull();
+    expect(over.verdict).toBe('covered');
+    expect(over.evidence).toBe('Bed 12');
+    expect(atBound.evidenceCharStart).toBe(0);
     expect(over.tier).not.toBe('auto_approved');
     // At the bound the others really are checked: one held occurrence holds the item.
     const oneBad = `${repeated(MAX_OTHER_OCCURRENCES - 1)}Not bed 12.`;
@@ -914,7 +919,7 @@ describe('causal rules (SDD §7.4) on the Bed 12 key', () => {
     expect(out.items.filter((item) => item.analysisOmitted).map((item) => item.keyItemId)).toEqual(['H5']);
   });
 
-  it('UNRESOLVED, not a confirmed omission: a child that is missed only because its quote failed', () => {
+  it('UNRESOLVED, not a reported omission: a child that is missed only because its quote failed', () => {
     const { transcript, said } = seededSaid('h4_covered');
     const text = transcript.replace('With the low potassium on a loop diuretic he is at risk for a dysrhythmia. ', '');
     const out = run(text, BED12, { ...said, H5: { verdict: 'covered', evidence: 'With the low potassium on a loop diuretic he is at risk for a dysrhythmia' } });
@@ -950,7 +955,7 @@ describe('causal rules (SDD §7.4) on the Bed 12 key', () => {
     expect(h5.inheritedHold).toBe(true);
     expect(h5.tierReasons).toContain('existing_hold');
     expect(h5.needsReview).toBe(true);
-    // Without the marker in front of H4, the same miss is a confirmed omission.
+    // Without the marker in front of H4, the same miss is a model-reported omission with no review hold.
     const clean = run(text.replace('I am not sure but his', 'His'), BED12, {
       ...said,
       H4: { verdict: 'covered', evidence: 'His potassium is 3.1 and the repeat BMP is still pending' },
