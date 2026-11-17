@@ -1,8 +1,6 @@
 // Ticket A5 (REQ-FUNC-018, 020, 021, 037). Start a typed hand-off attempt, submit it, lock it.
-// SDD §5.1, §5.2. No model call and no scoring here: that is B4.
-//
-// Temporary deviation from SDD §5.2 (Sim, Nov 15): the submit reply is
-// { attemptId, status: 'submitted', scoringStatus } and holds no feedback or coverage. B4 restores SubmitRes.
+// SDD §5.1, §5.2. No model call here: after a save, submit hands the attempt to lib/scoring.ts (ticket B4),
+// which returns SubmitRes (plus underReviewCount) or a minimal reply with a notice chosen by code.
 // Start reuses the caller's open attempt (Sim, Nov 15): a new row only when none is open.
 //
 // One eligibility rule for start, submit and the page read: the caller's own, kind 'handoff', not a
@@ -16,6 +14,7 @@ import { ApiFailure, type ApiContext, type ApiOptions } from '@/lib/api';
 import { attemptOwner, isUuid, type Session } from '@/lib/auth';
 import type { Sql } from '@/lib/db';
 import { handoffTextMessage, validateHandoffText, type HandoffTextProblem } from '@/lib/handoff-text';
+import { scoreAttempt, type ScoringDeps, type ScoringReply } from '@/lib/scoring';
 
 export class AttemptAccessError extends Error {}
 
@@ -78,7 +77,7 @@ export async function readOpenAttempt(sql: Sql, session: Session, scenarioId: st
 }
 
 export type SubmitResult =
-  | { status: 'ok'; attemptId: string; scoringStatus: string; submittedAt: Date; repeated: boolean }
+  | { status: 'ok'; attemptId: string; scoringStatus: string; submittedAt: Date; repeated: boolean; exception: boolean }
   | { status: 'not_found' }
   | { status: 'invalid'; problem: HandoffTextProblem; length: number }
   | { status: 'conflict' };
@@ -111,7 +110,8 @@ export async function submitAttempt(sql: Sql, session: Session, attemptId: strin
       // no chart, transcript, feedback or scoring evidence. It must never start or retry scoring,
       // B4 included: a new submission and every scoring action need current scenario and unit access.
       if (a.transcript === transcript) {
-        return { status: 'ok', attemptId, scoringStatus: a.scoring_status, submittedAt: a.submitted_at, repeated: true };
+        // `exception` marks the C27 branch: the scenario or unit is no longer available, so nothing may score.
+        return { status: 'ok', attemptId, scoringStatus: a.scoring_status, submittedAt: a.submitted_at, repeated: true, exception: !a.available };
       }
       return a.available ? { status: 'conflict' } : { status: 'not_found' };
     }
@@ -129,7 +129,7 @@ export async function submitAttempt(sql: Sql, session: Session, attemptId: strin
        where id = ${attemptId} and status = 'in_progress'
       returning scoring_status, submitted_at`;
     if (!row) return { status: 'not_found' };
-    return { status: 'ok', attemptId, scoringStatus: row.scoring_status, submittedAt: row.submitted_at, repeated: false };
+    return { status: 'ok', attemptId, scoringStatus: row.scoring_status, submittedAt: row.submitted_at, repeated: false, exception: false };
   });
   return out as SubmitResult;
 }
@@ -164,8 +164,10 @@ export async function startAttemptHandler(ctx: ApiContext<StartInput, 'learner'>
  */
 export const submitAttemptInput = z.strictObject({ id: uuid, transcript: z.string(), inputMode: z.literal('typed') });
 type SubmitInput = z.infer<typeof submitAttemptInput>;
-/** Temporary reply until B4 (see the file header). */
-export type SubmitRes = { attemptId: string; status: 'submitted'; scoringStatus: string };
+/** The C27 exception reply: exactly these three fields. */
+export type SubmitConfirmRes = { attemptId: string; status: 'submitted'; scoringStatus: string };
+/** B4: the scored SubmitRes, or a minimal reply; see ScoringReply in lib/scoring.ts. */
+export type SubmitRes = ScoringReply | SubmitConfirmRes;
 
 export const submitAttemptOptions = {
   role: 'learner',
@@ -174,11 +176,20 @@ export const submitAttemptOptions = {
   owner: (input: SubmitInput, sql: Sql) => attemptOwner(sql, input.id),
 } as const satisfies ApiOptions<SubmitInput, 'learner'>;
 
-export async function submitAttemptHandler(ctx: ApiContext<SubmitInput, 'learner'>): Promise<SubmitRes> {
-  if (!ctx.session.unitId) throw new ApiFailure('forbidden');
-  const r = await submitAttempt(ctx.sql, ctx.session, ctx.input.id, ctx.input.transcript);
-  if (r.status === 'not_found') throw new ApiFailure('not_found');
-  if (r.status === 'invalid') throw new ApiFailure('validation', handoffTextMessage(r.problem, r.length));
-  if (r.status === 'conflict') throw new ApiFailure('conflict', SUBMIT_CONFLICT);
-  return { attemptId: r.attemptId, status: 'submitted', scoringStatus: r.scoringStatus };
+export function createSubmitHandler(scoring: Partial<ScoringDeps> = {}) {
+  return async function submitAttemptHandler(ctx: ApiContext<SubmitInput, 'learner'>): Promise<SubmitRes> {
+    if (!ctx.session.unitId) throw new ApiFailure('forbidden');
+    const r = await submitAttempt(ctx.sql, ctx.session, ctx.input.id, ctx.input.transcript);
+    if (r.status === 'not_found') throw new ApiFailure('not_found');
+    if (r.status === 'invalid') throw new ApiFailure('validation', handoffTextMessage(r.problem, r.length));
+    if (r.status === 'conflict') throw new ApiFailure('conflict', SUBMIT_CONFLICT);
+    const confirm: SubmitConfirmRes = { attemptId: r.attemptId, status: 'submitted', scoringStatus: r.scoringStatus };
+    // C27: never authorizes, claims, scores or reads feedback.
+    if (r.exception) return confirm;
+    // The transcript is saved. Scoring re-checks access itself (authorizeScoring); if it now refuses, the
+    // saved submission is still confirmed, never reported as not submitted.
+    const s = await scoreAttempt(ctx.sql, ctx.session, r.attemptId, 'submit', scoring);
+    return s.kind === 'reply' ? s.reply : confirm;
+  };
 }
+export const submitAttemptHandler = createSubmitHandler();

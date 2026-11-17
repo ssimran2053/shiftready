@@ -89,6 +89,7 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
   const json = async <T>(res: Response) => (await res.json()) as T;
   const newAttempt = async (l: Learner, scenarioId = bed12Id) => (await json<{ attemptId: string }>(await startAs(l, scenarioId))).attemptId;
 
+  const withoutVersion = ({ x: _x, ...rest }: Row) => rest;
   const row = async (id: string) =>
     (await sql<Row[]>`select xmin::text as x, status, scoring_status, transcript, submitted_at, stt_source from attempts where id = ${id}`)[0]!;
   const attemptsOf = async (learnerId: string) =>
@@ -246,27 +247,30 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
   });
 
   describe('submit and lock (F021)', () => {
-    it('stores the text exactly as typed, locks the attempt, and returns the temporary reply', async () => {
+    // B4 (Nov 17): after the save, submit scores. In this schema the kill switch is on, so the run is
+    // claimed, restored to not_started and the reply carries the 'paused' notice (tests/db/scoring.test.ts).
+    it('stores the text exactly as typed, locks the attempt, and returns the paused B4 reply', async () => {
       const l = await learner();
       const id = await newAttempt(l);
       const text = `  Bed 12, 72-year-old man.\r\nBP 84/50 ${GRIN}\n\nK 3.1  `;
       const res = await submitAs(l, id, text);
       expect(res.status).toBe(200);
-      expect(await json(res)).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started' });
+      expect(await json(res)).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started', scoringNotice: 'paused' });
       const a = await row(id);
       expect(a).toMatchObject({ status: 'submitted', scoring_status: 'not_started', transcript: text, stt_source: 'typed' });
       expect(a.submitted_at).toBeInstanceOf(Date);
     });
 
-    it('the same text again returns the first submission and writes nothing', async () => {
+    // B4: a same-text repeat may claim and restore scoring (row version changes); the submission itself never changes.
+    it('the same text again returns the first submission and never rewrites it', async () => {
       const l = await learner();
       const id = await newAttempt(l);
       await submitAs(l, id, 'same text');
       const first = await row(id);
       const again = await submitAs(l, id, 'same text');
       expect(again.status).toBe(200);
-      expect(await json(again)).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started' });
-      expect(await row(id)).toEqual(first);
+      expect(await json(again)).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started', scoringNotice: 'paused' });
+      expect(withoutVersion(await row(id))).toEqual(withoutVersion(first));
     });
 
     it('different text after submission is a conflict and the original stays (blocked edit)', async () => {
@@ -293,7 +297,7 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       expect(retry.status).toBe(200);
       const second = await submitAttempt(sql, l.session, id, 'sent once');
       expect(second).toMatchObject({ status: 'ok', repeated: true, submittedAt: first.submitted_at });
-      expect(await row(id)).toEqual(first);
+      expect(withoutVersion(await row(id))).toEqual(withoutVersion(first));
     });
 
     it('10 concurrent submissions with different texts leave exactly one winner', async () => {
@@ -371,7 +375,7 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       // URL: mine. Body: theirs. Mine is submitted, theirs is untouched.
       const res = await submitAs(a, mine, 'for my attempt', { id: theirs });
       expect(res.status).toBe(200);
-      expect(await json(res)).toEqual({ attemptId: mine, status: 'submitted', scoringStatus: 'not_started' });
+      expect(await json(res)).toEqual({ attemptId: mine, status: 'submitted', scoringStatus: 'not_started', scoringNotice: 'paused' });
       expect((await row(mine)).transcript).toBe('for my attempt');
       expect(await row(theirs)).toMatchObject({ status: 'in_progress', transcript: null });
     });

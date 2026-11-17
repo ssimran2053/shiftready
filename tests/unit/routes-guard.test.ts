@@ -35,6 +35,8 @@ describe('route and provider guards (static)', () => {
       const exports = s.match(/^export\s.*$/gm) ?? [];
       expect(exports.length, rel(f)).toBeGreaterThan(0);
       for (const line of exports) {
+        // B4 (Nov 17): a numeric route maxDuration is the one other export allowed.
+        if (/^export const maxDuration = \d+;$/.test(line)) continue;
         expect(line, rel(f)).toMatch(/^export const (GET|POST|PUT|PATCH|DELETE|HEAD) = withApi\(/);
       }
       expect(s, rel(f)).toMatch(/from '@\/lib\/api'/);

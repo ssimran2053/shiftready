@@ -517,8 +517,10 @@ describe('A5 source', () => {
     expect(`${lib}\n${handoff}`).not.toMatch(/<audio|MediaRecorder|getUserMedia|AudioContext|SpeechRecognition|deepgram/i);
   });
 
-  it('the temporary submit reply has exactly three fields and no feedback or coverage', () => {
-    expect(lib).toContain("return { attemptId: r.attemptId, status: 'submitted', scoringStatus: r.scoringStatus };");
+  // B4 (Nov 17): the three-field reply remains for the C27 exception and when scoring refuses after a save.
+  it('the confirmation reply has exactly three fields and no feedback or coverage', () => {
+    expect(lib).toContain("const confirm: SubmitConfirmRes = { attemptId: r.attemptId, status: 'submitted', scoringStatus: r.scoringStatus };");
+    expect(lib).toContain('if (r.exception) return confirm;');
     expect(lib).toContain('return { attemptId: r.attemptId, kind: r.kind };');
   });
 

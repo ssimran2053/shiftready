@@ -35,6 +35,7 @@ import {
   scoringProviderMode,
   ScoringConfigError,
   SCORING_ATTEMPTS,
+  SCORING_MAX_DURATION_S,
   SCORING_PIPELINE_VERSION,
   SCORING_PROVIDER_TIMEOUT_MS,
   SCORING_SDK_VERSION,
@@ -372,5 +373,21 @@ describe('pipeline identity', () => {
   it('the recorded SDK version is the one package.json pins', () => {
     const pkg = JSON.parse(read('package.json')) as { dependencies: Record<string, string> };
     expect(pkg.dependencies['@anthropic-ai/sdk']).toBe(SCORING_SDK_VERSION);
+  });
+});
+
+describe('route files', () => {
+  it.each(['app/api/attempts/[id]/submit/route.ts', 'app/api/attempts/[id]/rescore/route.ts'])('%s: maxDuration literal equals the constant, config asserted at load, one withApi POST', (f) => {
+    const src = read(f);
+    expect(src).toContain(`export const maxDuration = ${SCORING_MAX_DURATION_S};`);
+    expect(src).toMatch(/^assertScoringConfig\(\);$/m);
+    expect(src.match(/^export const POST = withApi\(/gm)).toHaveLength(1);
+  });
+
+  it('rescore uses its own options with an ownership rule; submit keeps the C27 branch before scoring', () => {
+    expect(read('app/api/attempts/[id]/rescore/route.ts')).toContain('withApi(rescoreOptions, rescoreHandler)');
+    const lib = read('lib/attempts.ts');
+    expect(lib.indexOf('if (r.exception) return confirm;')).toBeGreaterThan(-1);
+    expect(lib.indexOf('if (r.exception) return confirm;')).toBeLessThan(lib.indexOf("scoreAttempt(ctx.sql, ctx.session, r.attemptId, 'submit', scoring)"));
   });
 });
