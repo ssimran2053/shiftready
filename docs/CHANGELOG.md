@@ -809,3 +809,16 @@ Commit `bf8d7b9`. REQ-FUNC-029, REQ-FUNC-131. Same two files. Sim's decisions on
 **Measured (local, on `bf8d7b9`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/causal.test.ts`: 118 passed (107 before). `pnpm vitest run`: 1,056 passed, 26 files. `pnpm build`: passed. Timing on this revision, one run: 265 ms for B1, B3 and B2 on the 4,000-character workload.
 
 **Not run.** No subagent review of this change. No browser check. Not pushed. The Nov 16 scoring gate stays missed.
+
+## 2026-11-16 — B3 closed: work bounds approved; omission wording; no offsets on any exhaustion (Sim)
+
+Commit `bc3bad0`. REQ-FUNC-029, REQ-FUNC-131. Same two files. Sim's decisions on Nov 16 after reading the second review. **Where this entry and the two B3 entries above disagree, this one is current.**
+
+- **The four work bounds are approved as documented demo work limits:** `CUT_WINDOW_CHUNKS` = 3, `MAX_WIDENINGS` = 4, `MAX_CUT_CANDIDATES` = 400, `MAX_OTHER_OCCURRENCES` = 8. **They are engineering defaults, not specification requirements and not validated linguistic limits.** The exhaustion behavior is to be preserved: force review, return no offsets, keep verdict and evidence, leave the item out of credited coverage and acuity inversion.
+- **Correction to my report of the second review.** I wrote that every exhausted item ends with no offsets. That was true for the two mapping bounds only: an item held with `too_many_repeats` still reported the offsets of B1's selected occurrence. It was already held, uncredited and outside acuity inversion. The code now reports no offsets there too, and the boundary test asserts it, so the behavior matches the rule Sim approved.
+- **Wording.** `analysisOmitted` is no longer called a "confirmed omission". It marks a model-reported omission without a review hold: the model itself said `missed`, and neither the item nor its parent is under review. It remains the model's judgment, not a verified fact. The logic is unchanged from `bf8d7b9`.
+- **B3 and its follow-up are closed.** C28 stays partially mitigated with the gaps in C30; the acuity rule against SBAR order stays a recorded content question; nothing in `content/` was tuned.
+
+**Measured (local, on `bc3bad0`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/causal.test.ts`: 118 passed. `pnpm vitest run`: 1,056 passed, 26 files. `pnpm build`: passed, same 14 routes.
+
+**Not run.** No subagent review of the changes after `3a5bf16`. No browser check (nothing calls the module). Not pushed. The Nov 16 scoring gate stays missed.
