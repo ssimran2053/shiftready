@@ -1,12 +1,12 @@
-# Handoff — Mon Nov 16, 2026 (B3 closed, committed locally; B4 planning next)
+# Handoff — Mon Nov 16, 2026 (B3 closed and pushed; B4 planning next)
 
 ## 1. Current Objective
 **B4**, score route, `prompts/handoff-score.v2.md`, storage, one retry, audit row (REQ-FUNC-025 to 027, 129, REQ-NONFUNC-005; `lib/scoring.ts`, `prompts/`, `app/api/attempts/[id]/submit/`; depends on B2, B3, A5, all done). Verify: `pnpm vitest run tests/unit/score-route.test.ts`. Contract: SDD §7, §7.5, §14, C22, C24, C27, C28, C29, C30. L3 order: B4 → B5. **Feature freeze is Tue Nov 17.**
 
 ## 2. Repository State
-- Branch `main`. B3 code: `3a5bf16`, `bf8d7b9`, `bc3bad0`; HEAD is the records commit after them. **Not pushed** (10 local commits). `origin/main` is at `f609c97`. Confirm with `git status -sb`.
+- Branch `main`. B3 code: `3a5bf16`, `bf8d7b9`, `bc3bad0`; then records `3547a40`. **Pushed on Nov 16** (`f609c97..3547a40`); HEAD is the push record after it. Confirm with `git status -sb`.
 - No uncommitted project changes. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
-- Live site `https://shiftready-mauve.vercel.app` deploys from `main` and holds A5 and B1. **That deploy was not checked.** Hosted guest creation 0 and 0; kill switch on; no Anthropic key.
+- Live site `https://shiftready-mauve.vercel.app` deploys from `main` and now holds A5, B1, B2 and B3 (B2 and B3 are called by no route). **That deploy was not checked.** Hosted guest creation 0 and 0; kill switch on; no Anthropic key.
 - Hosted database: still `synthea-bed12` and the old title (C21, C20). Local database: seeded, `synthetic-bed12`, guest limits open.
 
 ## 3. State of Play
