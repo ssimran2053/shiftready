@@ -33,11 +33,16 @@ export type Usage = { inputTokens: number; outputTokens: number };
 export type ProviderResult = { output: unknown; usage?: Usage };
 export type Provider = (attempt: number) => Promise<ProviderResult>;
 
-/** A provider failure that still reports usage (for example a response that failed validation). */
+/**
+ * A provider failure that still reports usage (for example a response that failed validation).
+ * `final` (ticket B4): the attempt is audited as usual, then the action stops with no further attempt,
+ * for a run that no longer owns its attempt (RunSupersededError in lib/scoring.ts).
+ */
 export class ProviderError extends Error {
   constructor(
     message: string,
     public readonly usage?: Usage,
+    public readonly final: boolean = false,
   ) {
     super(message);
   }
@@ -150,6 +155,7 @@ export async function runModelAction(sql: Sql, spec: ModelActionSpec, provider: 
     let output: unknown;
     let usage: Usage | undefined;
     let error: string | null = null;
+    let stop = false;
     try {
       const r = await provider(attempt);
       output = r.output;
@@ -157,7 +163,10 @@ export async function runModelAction(sql: Sql, spec: ModelActionSpec, provider: 
       if (spec.accept && !spec.accept(output)) error = 'output_rejected';
     } catch (err) {
       error = err instanceof Error ? err.message || 'provider_error' : 'provider_error';
-      if (err instanceof ProviderError) usage = err.usage;
+      if (err instanceof ProviderError) {
+        usage = err.usage;
+        stop = err.final;
+      }
     }
     const known = validUsage(usage);
 
@@ -195,6 +204,7 @@ export async function runModelAction(sql: Sql, spec: ModelActionSpec, provider: 
       costKnown = false;
     }
     if (!error) accepted = { output };
+    if (stop) break;
   }
 
   // 5. Settle only when every attempt's cost is known. Otherwise the full reservation stays.
@@ -211,4 +221,36 @@ export async function runModelAction(sql: Sql, spec: ModelActionSpec, provider: 
 
   if (!accepted) throw new ModelActionError('provider_failed', actionId);
   return { actionId, output: accepted.output, attempts, settled };
+}
+
+export type PreflightSpec = {
+  actorId: string;
+  /** audit_log.flow, for example 'handoff_score_preflight'. */
+  flow: string;
+  model: string;
+  runMetadata: RunMetadata;
+  keyVersion?: string | null;
+  inputRef?: string | null;
+  /** The token count the provider returned: an estimate of the billed input. */
+  inputTokens: number;
+  latencyMs: number;
+  /** Extra fields for output_json, for example `{ fake: true }`. `estimate: true` is always set. */
+  outputExtra?: Record<string, unknown>;
+};
+
+/**
+ * Ticket B4. One audit row for a token-count preflight: a provider request that bills no generation and
+ * reserves nothing, written before any reservation. It gets its own request_id (the column default);
+ * the run link is `inputRef`. Returns the row's id and request_id.
+ */
+export async function logPreflight(sql: Sql, p: PreflightSpec): Promise<{ id: string; requestId: string }> {
+  if (!Number.isSafeInteger(p.inputTokens) || p.inputTokens < 0) throw new LimitError('invalid_amount');
+  const output = { ...(p.outputExtra ?? {}), estimate: true };
+  const [row] = await sql<{ id: string; request_id: string }[]>`
+    insert into audit_log (actor_id, flow, model, prompt_version, input_ref, key_version, request_config, output_json,
+                           input_tokens, output_tokens, latency_ms)
+    values (${p.actorId}, ${p.flow}, ${p.model}, ${p.runMetadata.promptVersion}, ${p.inputRef ?? null}, ${p.keyVersion ?? null},
+            ${sql.json(JSON.parse(JSON.stringify(p.runMetadata)))}, ${sql.json(output)}, ${p.inputTokens}, ${null}, ${p.latencyMs})
+    returning id, request_id`;
+  return { id: row!.id, requestId: row!.request_id };
 }
