@@ -510,7 +510,9 @@ describe('A5 source', () => {
 
   it('reads no key, secret, feedback or scenario_json (attempt-first rule, F020)', () => {
     expect(lib).not.toMatch(/scenario_secrets|scoring_key|feedback_items|from feedback|join feedback|scenario_json|cue_json|script_json/);
-    expect(handoff).not.toMatch(/scenario_secrets|scoring_key|resultsTitle|cueMatcher|coverage/);
+    // B4 (Nov 17): the panel now reads `coverage` counts from the submit reply, which exists only after
+    // submission; it still requests no key, cue or secret (Sim to confirm this narrowing).
+    expect(handoff).not.toMatch(/scenario_secrets|scoring_key|resultsTitle|cueMatcher/);
   });
 
   it('holds no audio or voice code (F023, by inspection)', () => {

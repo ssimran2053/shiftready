@@ -391,3 +391,82 @@ describe('route files', () => {
     expect(lib.indexOf('if (r.exception) return confirm;')).toBeLessThan(lib.indexOf("scoreAttempt(ctx.sql, ctx.session, r.attemptId, 'submit', scoring)"));
   });
 });
+
+describe('hand-off panel: scoring replies (components/handoff)', async () => {
+  const ps = await import('@/components/handoff/panel-state');
+  const labels = await import('@/components/handoff/labels');
+  const A = randomUUID();
+  const view = (scoringStatus: string, scoringNotice?: string) => ps.readScoringReply({ attemptId: A, status: 'submitted', scoringStatus, ...(scoringNotice ? { scoringNotice } : {}) })!;
+  const scored = { attemptId: A, feedbackId: randomUUID(), status: 'submitted', scoringStatus: 'succeeded', coverage: { covered: 6, partial: 1, missed: 1, blocked: 2, total: 11, criticalGaps: 1 }, acuityInversionFlagged: true, underReviewCount: 1 };
+
+  it('the retry route comes from the stored scoringStatus: failed → rescore, not_started and running → same-text submit', () => {
+    for (const n of [undefined, 'paused', 'rate_limited', 'unavailable', 'failed']) expect(ps.retryRoute(view('failed', n))).toBe('rescore');
+    for (const n of [undefined, 'paused', 'rate_limited', 'unavailable']) expect(ps.retryRoute(view('not_started', n))).toBe('submit');
+    expect(ps.retryRoute(view('running'))).toBe('submit');
+    expect(ps.retryRoute(view('failed', 'too_long_to_score'))).toBeNull();
+    expect(ps.retryRoute(ps.readScoringReply(scored)!)).toBeNull();
+    // The sequence of the paused-rescore test in tests/db/scoring.test.ts: each failed step goes to /rescore.
+    expect(['failed', 'failed', 'succeeded'].map((st) => ps.retryRoute(view(st, st === 'failed' ? 'paused' : undefined)))).toEqual(['rescore', 'rescore', null]);
+  });
+
+  it('each reply state maps to its message; every message says the hand-off is saved; no pass or fail wording', () => {
+    expect(ps.scoringMessage(ps.readScoringReply(scored))).toBe(labels.SAVED);
+    expect(ps.scoringMessage(view('running'))).toBe(labels.SCORING_RUNNING);
+    expect(ps.scoringMessage(view('not_started', 'paused'))).toBe(labels.NOTICE_PAUSED);
+    expect(ps.scoringMessage(view('failed', 'paused'))).toBe(labels.NOTICE_PAUSED);
+    expect(ps.scoringMessage(view('not_started', 'rate_limited'))).toBe(labels.NOTICE_RATE_LIMITED);
+    expect(ps.scoringMessage(view('not_started', 'unavailable'))).toBe(labels.NOTICE_UNAVAILABLE);
+    expect(ps.scoringMessage(view('failed', 'too_long_to_score'))).toBe(labels.NOTICE_TOO_LONG);
+    expect(ps.scoringMessage(view('failed', 'failed'))).toBe(labels.NOTICE_NOT_SCORED);
+    expect(ps.scoringMessage(view('failed'))).toBe(labels.NOTICE_NOT_SCORED);
+    expect(ps.scoringMessage(view('not_started'))).toBe(labels.NOTICE_UNAVAILABLE);
+    expect(ps.scoringMessage(null)).toBe(labels.SAVED);
+    expect(labels.NOTICE_RATE_LIMITED).toContain("You've reached the practice limit for this hour. Try again later.");
+    expect(labels.NOTICE_TOO_LONG).toMatch(/saved/);
+    for (const m of [labels.SAVED, labels.SCORING_RUNNING, labels.NOTICE_PAUSED, labels.NOTICE_RATE_LIMITED, labels.NOTICE_UNAVAILABLE, labels.NOTICE_TOO_LONG, labels.NOTICE_NOT_SCORED, labels.SCORE_UNCONFIRMED]) {
+      expect(m).not.toMatch(/not (been )?(saved|submitted)|was not submitted|\bpass|\bfail|score:/i);
+    }
+    expect(ps.retryLabel(view('running'))).toBe(labels.CHECK_AGAIN);
+    expect(ps.retryLabel(view('failed', 'unavailable'))).toBe(labels.TRY_SCORING_AGAIN);
+    expect(ps.retryLabel(view('failed', 'too_long_to_score'))).toBeNull();
+    expect(labels.FAKE_SCORING).toBe('Fake scoring (local test, no model call)');
+  });
+
+  it('reads counts only from a succeeded reply; unexpected replies are null', () => {
+    expect(ps.readScoringReply(scored)).toEqual({ scoringStatus: 'succeeded', notice: null, counts: scored.coverage, underReviewCount: 1, acuityInversionFlagged: true, fake: false });
+    expect(ps.readScoringReply({ ...scored, fake: true })!.fake).toBe(true);
+    expect(ps.readScoringReply({ ...scored, scoringStatus: 'failed' })!.counts).toBeNull();
+    expect(ps.readScoringReply({ ...scored, coverage: { ...scored.coverage, total: -1 } })!.counts).toBeNull();
+    expect(ps.readScoringReply({ ...scored, scoringNotice: 'surprise' })!.notice).toBeNull();
+    for (const bad of [null, 'x', {}, { scoringStatus: 'done' }]) expect(ps.readScoringReply(bad)).toBeNull();
+  });
+
+  it('reducer: submit → failed view → check → succeeded view; a lost check keeps the view and says the text is saved', () => {
+    let s = ps.panelReducer(ps.initialPanelState(A), { type: 'edit', text: 'hand-off' });
+    s = ps.panelReducer(s, { type: 'submit' });
+    s = ps.panelReducer(s, ps.submitAction({ kind: 'ok', data: { attemptId: A, status: 'submitted', scoringStatus: 'failed', scoringNotice: 'failed' } }));
+    expect(s).toMatchObject({ phase: 'submitted', checking: false, view: { scoringStatus: 'failed', notice: 'failed' } });
+    s = ps.panelReducer(s, { type: 'check' });
+    expect(s.checking).toBe(true);
+    expect(ps.panelReducer(s, { type: 'start' })).toBe(s);
+    const lost = ps.panelReducer(s, ps.checkAction({ kind: 'network' }));
+    expect(lost).toMatchObject({ checking: false, error: labels.SCORE_UNCONFIRMED, view: { scoringStatus: 'failed' } });
+    expect(ps.checkAction({ kind: 'http', status: 409, message: 'x' })).toEqual({ type: 'check_unknown' });
+    const done = ps.panelReducer(s, ps.checkAction({ kind: 'ok', data: scored }));
+    expect(done).toMatchObject({ phase: 'submitted', checking: false, view: { scoringStatus: 'succeeded', counts: scored.coverage } });
+    expect(ps.panelReducer(done, { type: 'check' }).checking).toBe(false); // nothing to retry
+    const tooLong = ps.panelReducer(ps.panelReducer(ps.panelReducer(ps.initialPanelState(A), { type: 'edit', text: 'x' }), { type: 'submit' }),
+      ps.submitAction({ kind: 'ok', data: { attemptId: A, status: 'submitted', scoringStatus: 'failed', scoringNotice: 'too_long_to_score' } }));
+    expect(ps.panelReducer(tooLong, { type: 'check' }).checking).toBe(false);
+    const fresh = ps.panelReducer(done, { type: 'start' });
+    expect(ps.panelReducer(fresh, { type: 'started', attemptId: randomUUID(), carry: false })).toMatchObject({ view: null, checking: false, text: '' });
+  });
+
+  it('the panel source sends the retry through retryRoute and shows counts, never a single score', () => {
+    const panel = read('components/handoff/HandoffPanel.tsx');
+    expect(panel).toContain('const route = retryRoute(view);');
+    expect(panel).toContain("route === 'rescore'");
+    expect(panel).toContain('`/api/attempts/${attemptId}/rescore`');
+    expect(panel).not.toMatch(/percent|%\}|score\s*=|\/\s*c\.total/i);
+  });
+});

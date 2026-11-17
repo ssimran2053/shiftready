@@ -8,14 +8,91 @@
 // unconfirmed  the reply was lost or the server failed: the submit may or may not have been saved.
 //              The text stays read-only so a retry sends exactly the same text, which the server
 //              answers with the first submission when it was saved.
-// submitted    locked text and the submitted message
+// submitted    locked text and the scoring reply (B4): counts, or a notice with the retry the stored
+//              scoringStatus allows. `checking` is true while a check or rescore is in flight.
 // locked       the server said this attempt cannot take this text (already submitted with other
 //              text, or no longer open). The editor is gone for good; the text becomes recovery text.
 //
 // `recovery` is unsent text that belongs to no open attempt. It is never put into a submitted
 // attempt's editor: it moves only into a new attempt, or into an open attempt's empty box.
 
-import { ATTEMPT_CONFLICT, ATTEMPT_GONE, BOX_NOT_EMPTY, GENERIC_ERROR, SUBMIT_UNCONFIRMED } from './labels';
+import {
+  ATTEMPT_CONFLICT,
+  ATTEMPT_GONE,
+  BOX_NOT_EMPTY,
+  CHECK_AGAIN,
+  GENERIC_ERROR,
+  NOTICE_NOT_SCORED,
+  NOTICE_PAUSED,
+  NOTICE_RATE_LIMITED,
+  NOTICE_TOO_LONG,
+  NOTICE_UNAVAILABLE,
+  SAVED,
+  SCORE_UNCONFIRMED,
+  SCORING_RUNNING,
+  SUBMIT_UNCONFIRMED,
+  TRY_SCORING_AGAIN,
+} from './labels';
+
+// ---- B4: the scoring reply as the panel reads it ----
+export type ScoringStatus = 'not_started' | 'pending' | 'running' | 'succeeded' | 'failed';
+export type ScoringNotice = 'paused' | 'rate_limited' | 'unavailable' | 'too_long_to_score' | 'failed';
+export type ScoringCounts = { covered: number; partial: number; missed: number; blocked: number; total: number; criticalGaps: number };
+export type ScoringView = {
+  scoringStatus: ScoringStatus;
+  notice: ScoringNotice | null;
+  counts: ScoringCounts | null;
+  underReviewCount: number;
+  acuityInversionFlagged: boolean;
+  fake: boolean;
+};
+
+const STATUSES: readonly string[] = ['not_started', 'pending', 'running', 'succeeded', 'failed'];
+const NOTICES: readonly string[] = ['paused', 'rate_limited', 'unavailable', 'too_long_to_score', 'failed'];
+const count = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+
+/** Reads a submit or rescore reply. Anything unexpected is null (treated as an unconfirmed outcome). */
+export function readScoringReply(data: unknown): ScoringView | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as Record<string, unknown>;
+  if (typeof d.scoringStatus !== 'string' || !STATUSES.includes(d.scoringStatus)) return null;
+  const notice = typeof d.scoringNotice === 'string' && NOTICES.includes(d.scoringNotice) ? (d.scoringNotice as ScoringNotice) : null;
+  let counts: ScoringCounts | null = null;
+  if (d.scoringStatus === 'succeeded' && typeof d.coverage === 'object' && d.coverage !== null) {
+    const c = d.coverage as Record<string, unknown>;
+    if ([c.covered, c.partial, c.missed, c.blocked, c.total, c.criticalGaps].every(count)) {
+      counts = { covered: c.covered as number, partial: c.partial as number, missed: c.missed as number, blocked: c.blocked as number, total: c.total as number, criticalGaps: c.criticalGaps as number };
+    }
+  }
+  return {
+    scoringStatus: d.scoringStatus as ScoringStatus,
+    notice,
+    counts,
+    underReviewCount: count(d.underReviewCount) ? d.underReviewCount : 0,
+    acuityInversionFlagged: d.acuityInversionFlagged === true,
+    fake: d.fake === true,
+  };
+}
+
+export type RetryRoute = 'rescore' | 'submit' | null;
+
+/**
+ * Which request a retry sends, from the stored scoringStatus (not from the notice; fourth review):
+ * failed → /rescore; not_started → the same-text submit; running → "Check again", a same-text submit,
+ * which never claims a fresh lease. The one notice rule: too_long_to_score offers no retry of the same text.
+ */
+export function retryRoute(v: Pick<ScoringView, 'scoringStatus' | 'notice'>): RetryRoute {
+  if (v.notice === 'too_long_to_score') return null;
+  switch (v.scoringStatus) {
+    case 'failed':
+      return 'rescore';
+    case 'not_started':
+    case 'running':
+      return 'submit';
+    default:
+      return null;
+  }
+}
 
 export type Phase = 'idle' | 'starting' | 'editing' | 'submitting' | 'unconfirmed' | 'submitted' | 'locked';
 
@@ -27,6 +104,9 @@ export type PanelState = {
   text: string;
   error: string | null;
   recovery: string | null;
+  /** B4: the last scoring reply for the submitted attempt. */
+  view: ScoringView | null;
+  checking: boolean;
 };
 
 export type PanelAction =
@@ -37,7 +117,11 @@ export type PanelAction =
   | { type: 'started'; attemptId: string; carry: boolean }
   | { type: 'start_failed'; message: string }
   | { type: 'submit' }
-  | { type: 'submit_ok' }
+  /** A 2xx is a confirmed submission even when its scoring reply cannot be read (view null). */
+  | { type: 'submit_ok'; view?: ScoringView | null }
+  | { type: 'check' }
+  | { type: 'check_reply'; view: ScoringView }
+  | { type: 'check_unknown' }
   | { type: 'submit_rejected'; message: string }
   | { type: 'submit_unknown' }
   | { type: 'submit_locked'; message: string }
@@ -55,6 +139,8 @@ export const initialPanelState = (openAttemptId: string | null): PanelState => (
   text: '',
   error: null,
   recovery: null,
+  view: null,
+  checking: false,
 });
 
 export function panelReducer(s: PanelState, a: PanelAction): PanelState {
@@ -71,6 +157,7 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
     case 'invalid':
       return s.phase === 'editing' ? { ...s, error: a.message } : s;
     case 'start':
+      if (s.phase === 'submitted' && s.checking) return s;
       return s.phase === 'idle' || s.phase === 'submitted' || s.phase === 'locked' ? { ...s, phase: 'starting', before: s.phase, error: null } : s;
     case 'started':
       if (s.phase !== 'starting') return s;
@@ -79,6 +166,8 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
         phase: 'editing',
         before: 'editing',
         attemptId: a.attemptId,
+        view: null,
+        checking: false,
         text: a.carry ? (s.recovery ?? '') : '',
         recovery: a.carry ? null : s.recovery,
         error: null,
@@ -88,7 +177,13 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
     case 'submit':
       return s.phase === 'editing' || s.phase === 'unconfirmed' ? { ...s, phase: 'submitting', error: null } : s;
     case 'submit_ok':
-      return s.phase === 'submitting' ? { ...s, phase: 'submitted', error: null } : s;
+      return s.phase === 'submitting' ? { ...s, phase: 'submitted', view: a.view ?? null, checking: false, error: null } : s;
+    case 'check':
+      return s.phase === 'submitted' && !s.checking && s.view !== null && retryRoute(s.view) !== null ? { ...s, checking: true, error: null } : s;
+    case 'check_reply':
+      return s.phase === 'submitted' && s.checking ? { ...s, view: a.view, checking: false, error: null } : s;
+    case 'check_unknown':
+      return s.phase === 'submitted' && s.checking ? { ...s, checking: false, error: SCORE_UNCONFIRMED } : s;
     case 'submit_rejected':
       return s.phase === 'submitting' ? { ...s, phase: 'editing', error: a.message } : s;
     case 'submit_unknown':
@@ -115,9 +210,49 @@ export type HttpOutcome = { kind: 'ok'; data: unknown } | { kind: 'http'; status
  * refusals that end this attempt's editor. Any other status is a refusal the learner can correct.
  */
 export function submitAction(o: HttpOutcome): PanelAction {
-  if (o.kind === 'ok') return { type: 'submit_ok' };
+  if (o.kind === 'ok') return { type: 'submit_ok', view: readScoringReply(o.data) };
   if (o.kind === 'network' || o.status >= 500) return { type: 'submit_unknown' };
   if (o.status === 409) return { type: 'submit_locked', message: ATTEMPT_CONFLICT };
   if (o.status === 404) return { type: 'submit_locked', message: ATTEMPT_GONE };
   return { type: 'submit_rejected', message: o.message ?? GENERIC_ERROR };
+}
+
+/**
+ * B4: what a check or rescore reply means. The submission is already saved, so no outcome here says or
+ * implies that it was not: an unexpected reply, a lost reply or a refusal keeps the last view.
+ */
+export function checkAction(o: HttpOutcome): PanelAction {
+  if (o.kind === 'ok') {
+    const view = readScoringReply(o.data);
+    if (view) return { type: 'check_reply', view };
+  }
+  return { type: 'check_unknown' };
+}
+
+/** The status line for a submitted attempt, chosen by code from the reply. Every case says the text is saved. */
+export function scoringMessage(v: ScoringView | null): string {
+  if (v === null || v.scoringStatus === 'succeeded') return SAVED;
+  if (v.scoringStatus === 'running') return SCORING_RUNNING;
+  switch (v.notice) {
+    case 'paused':
+      return NOTICE_PAUSED;
+    case 'rate_limited':
+      return NOTICE_RATE_LIMITED;
+    case 'unavailable':
+      return NOTICE_UNAVAILABLE;
+    case 'too_long_to_score':
+      return NOTICE_TOO_LONG;
+    case 'failed':
+      return NOTICE_NOT_SCORED;
+    default:
+      return v.scoringStatus === 'failed' ? NOTICE_NOT_SCORED : NOTICE_UNAVAILABLE;
+  }
+}
+
+/** The retry button's text, or null when no retry of the same text is offered. */
+export function retryLabel(v: ScoringView | null): string | null {
+  if (v === null) return null;
+  const route = retryRoute(v);
+  if (route === null) return null;
+  return v.scoringStatus === 'running' ? CHECK_AGAIN : TRY_SCORING_AGAIN;
 }

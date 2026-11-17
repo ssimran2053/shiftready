@@ -1,5 +1,6 @@
 'use client';
-// Ticket A5 (REQ-FUNC-018, 019, 021, 037). Typed hand-off: start, edit, submit, lock.
+// Tickets A5 (REQ-FUNC-018, 019, 021, 037) and B4 (REQ-FUNC-025 to 027). Typed hand-off: start, edit,
+// submit, lock, then the scoring reply as counts (never pass/fail). Item-level results are B5.
 // Typed only: this build has no voice or audio code (REQ-FUNC-023; REQ-FUNC-024 is deferred with voice).
 // The panel receives the open attempt id and nothing else about the attempt, the key or the scoring (C19).
 // State rules are in panel-state.ts, storage rules in draft.ts, text rules in lib/handoff-text.ts.
@@ -7,6 +8,17 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { handoffCounterText, handoffLength, handoffTextMessage, HANDOFF_MAX_CHARS, validateHandoffText } from '@/lib/handoff-text';
 import { browserStorage, clearDraft, clearRecovery, openDrafts, saveDraft, saveRecovery, type StorageLike } from './draft';
 import {
+  ACUITY_NOTE,
+  CHECKING,
+  COUNTS_HEADING,
+  COUNT_BLOCKED,
+  COUNT_COVERED,
+  COUNT_CRITICAL_GAPS,
+  COUNT_MISSED,
+  COUNT_PARTIAL,
+  COUNT_TOTAL,
+  COUNT_UNDER_REVIEW,
+  FAKE_SCORING,
   COPY_TO_BOX,
   COPY_TO_NEW_ATTEMPT,
   DISCARD_RECOVERY,
@@ -19,13 +31,54 @@ import {
   START_HANDOFF,
   START_NEW_ATTEMPT,
   STORAGE_UNAVAILABLE,
-  SUBMITTED,
   SUBMITTED_TEXT_LABEL,
   SUBMITTING,
   SUBMIT_HANDOFF,
   TRY_AGAIN,
 } from './labels';
-import { initialPanelState, mergeRecovery, panelReducer, submitAction, type HttpOutcome } from './panel-state';
+import {
+  checkAction,
+  initialPanelState,
+  mergeRecovery,
+  panelReducer,
+  retryLabel,
+  retryRoute,
+  scoringMessage,
+  submitAction,
+  type HttpOutcome,
+  type ScoringView,
+} from './panel-state';
+
+function ScoringCounts({ view }: { view: ScoringView }) {
+  const c = view.counts;
+  if (c === null) return null;
+  const rows: [string, number][] = [
+    [COUNT_COVERED, c.covered],
+    [COUNT_PARTIAL, c.partial],
+    [COUNT_MISSED, c.missed],
+    [COUNT_BLOCKED, c.blocked],
+    [COUNT_UNDER_REVIEW, view.underReviewCount],
+    [COUNT_TOTAL, c.total],
+    [COUNT_CRITICAL_GAPS, c.criticalGaps],
+  ];
+  return (
+    <section className="handoff-counts" aria-labelledby="handoff-counts-title">
+      <h3 id="handoff-counts-title" className="handoff-label">
+        {COUNTS_HEADING}
+      </h3>
+      {view.fake ? <p className="message handoff-note">{FAKE_SCORING}</p> : null}
+      <dl className="handoff-count-list" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '4px 16px', margin: '8px 0' }}>
+        {rows.map(([label, n]) => (
+          <div key={label} className="handoff-count-row" style={{ display: 'contents' }}>
+            <dt>{label}</dt>
+            <dd style={{ margin: 0, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{n}</dd>
+          </div>
+        ))}
+      </dl>
+      {view.acuityInversionFlagged ? <p className="muted-text">{ACUITY_NOTE}</p> : null}
+    </section>
+  );
+}
 
 async function postJson(url: string, body: unknown): Promise<HttpOutcome> {
   try {
@@ -110,6 +163,22 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
     // Rejected or unknown: the draft stays in storage as it is.
   }
 
+  /** B4: "Check again" or "Try scoring again". The route comes from the stored scoringStatus (retryRoute). */
+  async function check() {
+    const { attemptId, text, view } = state;
+    if (!attemptId || view === null || inFlight.current) return;
+    const route = retryRoute(view);
+    if (route === null) return;
+    inFlight.current = true;
+    dispatch({ type: 'check' });
+    const o =
+      route === 'rescore'
+        ? await postJson(`/api/attempts/${attemptId}/rescore`, {})
+        : await postJson(`/api/attempts/${attemptId}/submit`, { transcript: text, inputMode: 'typed' });
+    inFlight.current = false;
+    dispatch(checkAction(o));
+  }
+
   function copyRecovery() {
     const text = state.recovery;
     dispatch({ type: 'copy_recovery' });
@@ -180,11 +249,17 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
       {state.phase === 'submitted' ? (
         <>
           <p className="message handoff-submitted" role="status">
-            {SUBMITTED}
+            {scoringMessage(state.view)}
           </p>
+          {state.view ? <ScoringCounts view={state.view} /> : null}
+          {retryLabel(state.view) ? (
+            <button className="button button--primary" type="button" onClick={check} disabled={state.checking}>
+              {state.checking ? CHECKING : retryLabel(state.view)}
+            </button>
+          ) : null}
           <h3 className="handoff-label">{SUBMITTED_TEXT_LABEL}</h3>
           <p className="handoff-locked-text">{state.text}</p>
-          <button className="button button--secondary" type="button" onClick={() => start(false)}>
+          <button className="button button--secondary" type="button" onClick={() => start(false)} disabled={state.checking}>
             {START_NEW_ATTEMPT}
           </button>
         </>
