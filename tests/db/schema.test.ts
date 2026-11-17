@@ -64,8 +64,8 @@ describe.skipIf(!url)('L1.1 schema (db/migrations)', () => {
     await admin?.end();
   });
 
-  it('applies 0001 once and is a no-op on re-run', async () => {
-    expect(firstRun).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql']);
+  it('applies each migration once and is a no-op on re-run', async () => {
+    expect(firstRun).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql', '0003_scoring_runs.sql']);
     expect(await migrate(sql)).toEqual([]);
   });
 
@@ -136,6 +136,43 @@ describe.skipIf(!url)('L1.1 schema (db/migrations)', () => {
       values (${unitId}, 'approved_published', '{}')`).rejects.toThrow(/check constraint/);
     await expect(sql`
       insert into preceptor_weekly_digests (unit_id, summary_json) values (${unitId}, '{}')`).resolves.toBeDefined();
+  });
+
+  // Ticket B4: 0003_scoring_runs.sql.
+  it('adds the B4 scoring-run columns, all nullable', async () => {
+    const rows = await sql<{ t: string; c: string; type: string; nullable: string }[]>`
+      select table_name as t, column_name as c, data_type as type, is_nullable as nullable
+        from information_schema.columns
+       where table_schema = ${SCHEMA}
+         and (table_name, column_name) in (('attempts','scoring_run_id'), ('attempts','scoring_claimed_at'),
+              ('feedback','scoring_run_id'), ('feedback','scoring_json'),
+              ('feedback_items','evidence_char_end'), ('feedback_items','hold_json'))
+       order by 1, 2`;
+    expect(rows).toEqual([
+      { t: 'attempts', c: 'scoring_claimed_at', type: 'timestamp with time zone', nullable: 'YES' },
+      { t: 'attempts', c: 'scoring_run_id', type: 'uuid', nullable: 'YES' },
+      { t: 'feedback', c: 'scoring_json', type: 'jsonb', nullable: 'YES' },
+      { t: 'feedback', c: 'scoring_run_id', type: 'uuid', nullable: 'YES' },
+      { t: 'feedback_items', c: 'evidence_char_end', type: 'integer', nullable: 'YES' },
+      { t: 'feedback_items', c: 'hold_json', type: 'jsonb', nullable: 'YES' },
+    ]);
+  });
+
+  it('feedback: one per attempt and one per scoring run', async () => {
+    const idx = await sql<{ def: string }[]>`
+      select indexdef as def from pg_indexes where schemaname = ${SCHEMA} and tablename = 'feedback' order by indexname`;
+    const defs = idx.map((r) => r.def);
+    expect(defs.some((d) => /UNIQUE INDEX one_feedback_per_attempt .*\(attempt_id\)/.test(d))).toBe(true);
+    expect(defs.some((d) => /UNIQUE INDEX .*\(scoring_run_id\)/.test(d))).toBe(true);
+  });
+
+  it('feedback_items.evidence_char_end needs a start and must be after it', async () => {
+    const [c] = await sql<{ def: string }[]>`
+      select pg_get_constraintdef(oid) as def from pg_constraint
+       where conname = 'feedback_items_evidence_end_check' and connamespace = ${SCHEMA}::regnamespace`;
+    expect(c!.def).toMatch(/evidence_char_end IS NULL/);
+    expect(c!.def).toMatch(/evidence_char_start IS NOT NULL/);
+    expect(c!.def).toMatch(/evidence_char_end > evidence_char_start/);
   });
 
   it('keeps reviewer_signoffs empty', async () => {

@@ -159,6 +159,8 @@ describe.skipIf(!url)('L1.2 guest access (migration 0002, lib/auth, lib/api, lib
       expect((await sql<{ name: string }[]>`select name from schema_migrations order by name`).map((r) => r.name)).toEqual([
         '0001_lean_schema.sql',
         '0002_guest_access.sql',
+        // B4 (Nov 17): the list grows with each migration.
+        '0003_scoring_runs.sql',
       ]);
       await seededIdsPresent();
       expect(await n('select count(*) as n from guest_profiles')).toBe(0);
