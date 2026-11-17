@@ -1,79 +1,49 @@
-# Handoff — Tue Nov 17, 2026 (B4 plan approved; Part A next)
+# Handoff — Tue Nov 17, 2026 (B4 Part A built with fake providers; Sim's decisions next)
 
 ## 1. Current Objective
-**B4 Part A**: the score route, `prompts/handoff-score.v2.md`, storage, one retry and an audit row, built and verified with **fake providers only** (REQ-FUNC-025 to 027, 129, 131 output check, REQ-NONFUNC-005). **The approved plan is the contract:**
-
-**`/Users/simranpalsingh/.claude/plans/hidden-dazzling-lobster.md`**
-
-It sits outside the repo. Read it whole before starting. It went through four reviews by Sim on Nov 17; where it and older notes disagree, the plan wins. Verify with `pnpm vitest run tests/unit/score-route.test.ts` and `pnpm vitest run tests/db/scoring.test.ts`. **Part B (paid calibration) is separately authorized and not approved.** No paid call, no push, no hosted change.
+**B4 Part A is built and verified with fake providers only** (REQ-FUNC-025 to 027, 129, 131 output check, REQ-NONFUNC-005). Contract: the approved plan at **`/Users/simranpalsingh/.claude/plans/hidden-dazzling-lobster.md`**. The full record is **CHANGELOG 2026-11-17 "B4 Part A"**. B4 is **not ticked**: no real model call has been made, and **Part B (paid calibration) is not authorized**.
 
 ## 2. Repository State
-- Branch `main`, local `main` level with `origin/main` at `a751aad` before this handoff's records commit. Confirm with `git status -sb`.
-- No B4 code exists. Untracked: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Git-ignored, secret: `.env.local`, `.env.hosted`.
-- Live site `https://shiftready-mauve.vercel.app`: hosted guests closed, kill switch on, no Anthropic key. Hosted database still holds `synthea-bed12` and the old title (C21, C20).
-- Local database: seeded, `synthetic-bed12`, guest limits open, model kill switch on, budgets 0, no `model_prices` row.
+- Branch `main`, commits `4ab6ea5`..`3c0f465` plus the records commit after them, **not pushed** (`origin/main` is at `a751aad`; `454d642` was already local). Confirm with `git status -sb`.
+- Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json` (back to its single `shiftready-dev` entry). Git-ignored, secret: `.env.local`, `.env.hosted` (never read; reading `.env.local` is denied).
+- **Local database:** migration 0003 applied; kill switch on, budgets 0, no `model_prices` row (restored and read back after the browser check). Test attempts from the check remain.
+- **Hosted database:** unchanged. **0003 is not applied there.** Pushing deploys B4 routes that need the 0003 columns, so a hosted submit would fail until 0003 is applied (a hosted change, Sim's call). Hosted guests closed, kill switch on, no Anthropic key. Still holds `synthea-bed12` and the old title (C21, C20).
 
 ## 3. State of Play
-- [VERIFIED] On `bc3bad0` (code unchanged since): `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,056 passed, 26 files; `pnpm build` passed. Not re-run in this planning session.
-- [DONE] B4 plan approved (Nov 17), Part A only.
-- [PENDING] Everything in Part A. **The planned tests will confirm**:
-  - a paused submission makes zero token-count and zero generation calls;
-  - `RunSupersededError` makes no second generation attempt;
-  - a preflight audit failure leaves no reservation row;
-  - the C28 regression holds on stored rows.
+- [VERIFIED on `3c0f465`] `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,137 passed, 28 files; `pnpm build` passed (adds `/api/attempts/[id]/rescore`).
+- [DONE] Subagent spec review: no blocking defect; 4 findings fixed with tests in `3c0f465`; 4 recorded for Sim (preflight before rate/budget; prompt loading under `next start`/Vercel; zod limits possibly stripped; C27 + `running` loop).
+- [VERIFIED] Paused submission: zero token-count and generation calls, no reservation or audit row. `RunSupersededError`: no second generation call. Preflight audit failure: no reservation row. Generation audit failure: reservation kept unsettled. C28 regression holds on stored rows.
+- [VERIFIED, browser, local, fake provider, on `01d3ef0`, before the review fixes] counts with the fake label; paused; running → Check again → reclaim; failed → `/rescore` → counts; no scroll at 375 px.
+- [PENDING Sim] Five boundary crossings and the listed choices (CHANGELOG entry). Panel wording (draft).
+- [BLOCKED] Real call: Part B needs a key with a console cap plus Sim's go-ahead. **The Nov 16 gate stays missed.**
+- [BLOCKED] Public access: D2, D3, D10, hosted C21 then C20, hosted 0003, then Sim reopens guests.
 
-  None of these has run yet.
-- [BLOCKED] The real scoring call needs Part B: a key with a console cap, plus Sim's go-ahead. **The Nov 16 gate is missed;** a later real call delivers the capability but doesn't undo that.
-- [BLOCKED] Public access: D2, D3, D10, the hosted C21 then C20 steps, then Sim reopens guests.
+## 4. Key Files
+- New: `lib/scoring.ts`, `lib/ai/anthropic.ts` (the only SDK import), `prompts/handoff-score.v2.md`, `app/api/attempts/[id]/rescore/route.ts`, `db/migrations/0003_scoring_runs.sql`, `tests/unit/score-route.test.ts`, `tests/db/scoring.test.ts`.
+- Changed: `lib/audit.ts` (`ProviderError.final`, `logPreflight`), `lib/attempts.ts`, submit route (`maxDuration` 90, config check), `components/handoff/*`, `.env.example`, and five test files (see CHANGELOG).
+- **Pipeline pins:** `tests/unit/score-route.test.ts` pins SHA-256 of `lib/normalize.ts`, `lib/scoring/quotes.ts`, `lib/confidence.ts`, `lib/scoring/causal.ts`, `lib/scoring.ts`, the prompt and `lib/ai/anthropic.ts`. Any edit to one fails that test until the pins and `SCORING_PIPELINE_VERSION` (`b4.2`; local fake results from the browser check carry `b4.1`) are updated together.
 
-## 4. Modified & Key Files (for Part A)
-- New: `lib/scoring.ts`, `prompts/handoff-score.v2.md`, `app/api/attempts/[id]/rescore/route.ts`, `db/migrations/0003_scoring_runs.sql`, `tests/unit/score-route.test.ts`, `tests/db/scoring.test.ts`.
-- Extended (approved boundary):
-  - `lib/attempts.ts` (`submitAttemptHandler`; the C27 branch stays as is);
-  - `lib/audit.ts` (`logPreflight`, and a `final` flag on `ProviderError` that ends the retry loop; nothing else);
-  - `app/api/attempts/[id]/submit/route.ts` (`maxDuration`);
-  - `components/handoff/*` (reply states, a pure retry-route function);
-  - `tests/db/schema.test.ts`;
-  - `.env.example`.
-- Read but don't edit: `lib/scoring/causal.ts` (`resolveHandoffItems`), `lib/confidence.ts`, `lib/scoring/quotes.ts`, `lib/normalize.ts`, `lib/rate-limit.ts`, `lib/api.ts`, `db/migrations/0001_lean_schema.sql`, `0002_guest_access.sql`.
-- SDK: `@anthropic-ai/sdk` 1.7.0. Use `output_config: { effort: 'medium', format: zodOutputFormat(...) }` from `@anthropic-ai/sdk/helpers/zod`, `new Anthropic({ maxRetries: 0, timeout })`, and `messages.countTokens`. Confirm each binding against the installed SDK; if `countTokens` refuses `output_config`, stop and ask Sim.
-
-## 5. Active Decisions & Constraints (summary; the plan has the detail)
-- **Order:** authorize → claim (new run id) → **both kill switches, checked before any provider request** → bounds set → `countTokens` preflight (audited, no reservation) → reserve → at most two generation calls → B3 **once per response** → store in one transaction, guarded by run id.
-- **One authorization check** (`authorizeScoring`) for submit, rescore, stale reclaim and stored-result reads. The C27 exact-text exception never claims or reads feedback.
-- **Retry route comes from the stored `scoringStatus`:** `failed` → `/rescore`; `not_started` → same-text submit; `running` → "Check again"; `too_long_to_score` → no unchanged-text retry.
-- **Restore on refusal:** back to `from` (`not_started` or `failed`); a stale `running` becomes `failed`; input above the bound becomes `failed`.
-- **Lease:** 120 s; provider timeout 30 s; `maxDuration` 90 s. Provisional demo settings. Expiry only permits a reclaim; run-id checks stay on every write.
-- **Audit identifiers:**
-  - generation rows: `request_id` = `actionId`;
-  - preflight row: its own `request_id`;
-  - all three rows share `input_ref` `attempt:<id>:run:<runId>`.
-- **Schema `0003` (approved):** run id and lease columns; `feedback.scoring_run_id` unique and `unique (attempt_id)`, refused with no deletion if duplicates exist; `feedback.scoring_json` (run record plus server-only key and prompt snapshot); `feedback_items.evidence_char_end` (validated); `feedback_items.hold_json`.
-- **Identity:** `SCORING_PIPELINE_VERSION = 'b4.1'` with a source-hash pin test; `buildId` from `VERCEL_GIT_COMMIT_SHA` or `'local'`.
-- **Reply:** `SubmitRes` plus `underReviewCount`. The four verdict categories plus `underReview` equal `total`. Every notice is chosen by code. "Saved" only for accepted submissions.
-- **No refusal fallback.** Never send `temperature`, `top_p`, `top_k`, `tool_choice`, `tools`, `fallbacks` or a prefill.
-- **`SCORING_FAKE_PROVIDER=ok|fail` (approved by Sim, Nov 17), local Part A browser checks only:**
-  - refused in production and any Vercel environment;
-  - replaces both token counting and generation, needs no key, never builds the SDK client, never falls back to the real provider;
-  - labeled `fake: true` in the audit, the run metadata and `scoring_json`, and "Fake scoring (local test, no model call)" in the browser;
-  - goes in `.env.example`.
-- **Browser checks with fake mode change local settings only for the check:** kill switch off, a price row, a small budget, and the variable in `.env.local`. Write the restore statement before opening. Restore even if checks fail, then read back. End state: kill switch on, budgets 0, no price row, `MODEL_KILL_SWITCH=true`, no fake variable.
-- Carried over: C15, C16, C22, C24, C27 to C30. Commit format `CLAUDE.md` §9 with a blank line after the subject. Never `git add -A`. Ask Sim before every push.
+## 5. Active Decisions & Constraints
+- Order, run-id guards, restoration, reply table and retry routes: as in the plan, implemented as written.
+- **Fake provider:** `SCORING_FAKE_PROVIDER=ok|fail`, local only, refused in production and any Vercel environment. For browser checks pass it in the **dev process environment** (a temporary `.claude/launch.json` entry using `/usr/bin/env`), never in `.env.local`. Only one `next dev` can run per directory.
+- New env vars (empty in `.env.example`): `SCORING_MAX_INPUT_TOKENS`, `SCORING_MAX_OUTPUT_TOKENS`, `SCORING_INPUT_MARGIN` (0 to 1, at most six decimals). All three plus `SCORING_MODEL=claude-sonnet-5-5` are required, or scoring replies `unavailable`.
+- No refusal fallback (Sim), even though the SDK reference recommends one for Sonnet 5.5.
+- Carried over: C15, C16, C22, C24, C27 to C30. Commit format `CLAUDE.md` §9. Never `git add -A`. Ask Sim before every push.
 
 ## 6. Risks & Failing Checks
-- No failing checks known (last run on `bc3bad0`).
-- Schedule: feature freeze is **today, Tue Nov 17**. B4 Part A is large. Fallback: "ship dashboard + back-test only; scoring shown as Partial".
-- `countTokens` support for `output_config` is unverified.
-- Vercel `maxDuration` 90 s depends on the plan's limits; not checked.
-- With B6 possibly cut, held items have no review queue (C30).
+- No failing checks known.
+- Push risk: hosted 0003 (above).
+- Prompt file loading under `next start` and Vercel is unverified (dev server only). Check before any hosted use.
+- `countTokens` and a preflight audit row happen on every retry even when the learner is rate-limited or out of budget (approved order; Sim to decide).
+- The SDK path is exercised only through mocks; the first real response shape is unseen.
+- Lease 120 s, timeout 30 s, `maxDuration` 90 s are demo defaults, not seen on Vercel.
+- With B6 possibly cut, held items have no review queue (C30). K04/D4 (audit rows keep quote fragments) must be settled before hosted guests reopen.
 
 ## 7. Dead Ends (Do Not Retry)
-- Running B3 inside provider validation **and** again after acceptance: run it once per response, keep the object.
-- Treating lease expiry as proof that the old request has stopped.
-- Letting the SDK retry (its default is 2): use `maxRetries: 0`.
-- Counting tokens before the kill-switch check.
-- Choosing the retry route from the notice instead of `scoringStatus`.
-- Carried over: an edge rule in B1; making `normalize` idempotent; rounding confidence before a tier; `\u` escapes in Edit or Write; the Supabase transaction pooler; reading `.env.local` or `.env.hosted*`; importing route files in a database test. Use `/opt/homebrew/bin/pnpm`.
+- Importing the SDK outside `lib/ai/` (L1.2 guard).
+- Changing process env mid-run to switch fake modes: restart the dev server instead; a restart reloads the tab, so panel state is lost.
+- Reading `.env.local`, even key names (denied).
+- Carried over: B3 twice per response; lease expiry as proof the old request stopped; SDK retries; counting tokens before the kill switches; retry route from the notice; an edge rule in B1; idempotent `normalize`; rounding confidence before a tier; the Supabase transaction pooler. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-In a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md, the CHANGELOG entries for B1 to B3, and the approved plan at `/Users/simranpalsingh/.claude/plans/hidden-dazzling-lobster.md`. Verify git status and run `pnpm vitest run`. Then implement B4 Part A from the plan, with fake providers only: one unit at a time, tests first, commits in §9 format. No paid call, push or hosted change."
+Sim reads CHANGELOG 2026-11-17 "B4 Part A" and decides: the boundary crossings, the choices, and whether to authorize Part B. Then in a fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md and the CHANGELOG entry for B4 Part A. Verify git status and run `pnpm vitest run`. Then [apply Sim's decisions / run Part B as authorized / plan B5]."
