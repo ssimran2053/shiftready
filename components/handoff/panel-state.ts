@@ -28,6 +28,7 @@ import {
   NOTICE_TOO_LONG,
   NOTICE_UNAVAILABLE,
   SAVED,
+  SCORE_GAVE_UP,
   SCORE_REFUSED,
   SCORE_UNCONFIRMED,
   SCORING_RUNNING,
@@ -74,8 +75,22 @@ export function readScoringReply(data: unknown): ScoringView | null {
     underReviewCount: count(d.underReviewCount) ? d.underReviewCount : 0,
     acuityInversionFlagged: d.acuityInversionFlagged === true,
     fake: d.fake === true,
+    // C27 fix (Sim, Nov 17): on the normal path a `not_started` reply always carries a notice (paused,
+    // rate_limited, unavailable). Without one it is the exact-text confirmation (C27) or a confirmation after
+    // scoring refused: retrying the same text cannot start scoring, so no retry is offered.
+    ...(d.scoringStatus === 'not_started' && notice === null ? { closed: true } : {}),
   };
 }
+
+/**
+ * C27 fix (Sim, Nov 17). How long "Check again" is offered after the panel first saw `running`: the lease
+ * (SCORING_LEASE_MS, 120 s) plus the route's maxDuration (90 s), both in lib/scoring.ts (a test pins the sum;
+ * lib/scoring.ts is server-only, so it is not imported here). By then a normal run has finished, or its
+ * lease has expired and the same-text submit itself reclaims and returns the outcome. A `running` reply
+ * after that means the run cannot be restarted from this page (C27: the scenario or unit is no longer
+ * available), so the panel stops offering the check. The text is still saved.
+ */
+export const RUNNING_GIVE_UP_MS = 210_000;
 
 export type RetryRoute = 'rescore' | 'submit' | null;
 
@@ -110,6 +125,8 @@ export type PanelState = {
   /** B4: the last scoring reply for the submitted attempt. */
   view: ScoringView | null;
   checking: boolean;
+  /** Client time (ms) when this panel first saw `running` for the attempt; null otherwise. */
+  runningSince: number | null;
 };
 
 export type PanelAction =
@@ -121,9 +138,10 @@ export type PanelAction =
   | { type: 'start_failed'; message: string }
   | { type: 'submit' }
   /** A 2xx is a confirmed submission even when its scoring reply cannot be read (view null). */
-  | { type: 'submit_ok'; view?: ScoringView | null }
+  /** `at`: the client time of the reply, used only to bound "Check again" (RUNNING_GIVE_UP_MS). */
+  | { type: 'submit_ok'; view?: ScoringView | null; at?: number }
   | { type: 'check' }
-  | { type: 'check_reply'; view: ScoringView }
+  | { type: 'check_reply'; view: ScoringView; at?: number }
   | { type: 'check_unknown' }
   | { type: 'check_refused' }
   | { type: 'submit_rejected'; message: string }
@@ -145,7 +163,12 @@ export const initialPanelState = (openAttemptId: string | null): PanelState => (
   recovery: null,
   view: null,
   checking: false,
+  runningSince: null,
 });
+
+/** When `running` was first seen, carried over while the status stays `running`. */
+const runningSinceAfter = (prev: number | null, view: ScoringView | null, at: number | undefined): number | null =>
+  view !== null && view.scoringStatus === 'running' ? (prev ?? at ?? null) : null;
 
 export function panelReducer(s: PanelState, a: PanelAction): PanelState {
   switch (a.type) {
@@ -172,6 +195,7 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
         attemptId: a.attemptId,
         view: null,
         checking: false,
+        runningSince: null,
         text: a.carry ? (s.recovery ?? '') : '',
         recovery: a.carry ? null : s.recovery,
         error: null,
@@ -181,11 +205,19 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
     case 'submit':
       return s.phase === 'editing' || s.phase === 'unconfirmed' ? { ...s, phase: 'submitting', error: null } : s;
     case 'submit_ok':
-      return s.phase === 'submitting' ? { ...s, phase: 'submitted', view: a.view ?? null, checking: false, error: null } : s;
+      return s.phase === 'submitting'
+        ? { ...s, phase: 'submitted', view: a.view ?? null, checking: false, error: null, runningSince: runningSinceAfter(null, a.view ?? null, a.at) }
+        : s;
     case 'check':
       return s.phase === 'submitted' && !s.checking && s.view !== null && retryRoute(s.view) !== null ? { ...s, checking: true, error: null } : s;
-    case 'check_reply':
-      return s.phase === 'submitted' && s.checking ? { ...s, view: a.view, checking: false, error: null } : s;
+    case 'check_reply': {
+      if (s.phase !== 'submitted' || !s.checking) return s;
+      const since = runningSinceAfter(s.runningSince, a.view, a.at);
+      if (since !== null && a.at !== undefined && a.at - since >= RUNNING_GIVE_UP_MS) {
+        return { ...s, view: { ...a.view, closed: true }, checking: false, error: SCORE_GAVE_UP, runningSince: since };
+      }
+      return { ...s, view: a.view, checking: false, error: null, runningSince: since };
+    }
     case 'check_unknown':
       return s.phase === 'submitted' && s.checking ? { ...s, checking: false, error: SCORE_UNCONFIRMED } : s;
     case 'check_refused':
@@ -217,8 +249,8 @@ export type HttpOutcome = { kind: 'ok'; data: unknown } | { kind: 'http'; status
  * is unknown, because the server may have saved the text before failing. 409 and 404 are confirmed
  * refusals that end this attempt's editor. Any other status is a refusal the learner can correct.
  */
-export function submitAction(o: HttpOutcome): PanelAction {
-  if (o.kind === 'ok') return { type: 'submit_ok', view: readScoringReply(o.data) };
+export function submitAction(o: HttpOutcome, at?: number): PanelAction {
+  if (o.kind === 'ok') return at === undefined ? { type: 'submit_ok', view: readScoringReply(o.data) } : { type: 'submit_ok', view: readScoringReply(o.data), at };
   if (o.kind === 'network' || o.status >= 500) return { type: 'submit_unknown' };
   if (o.status === 409) return { type: 'submit_locked', message: ATTEMPT_CONFLICT };
   if (o.status === 404) return { type: 'submit_locked', message: ATTEMPT_GONE };
@@ -229,10 +261,10 @@ export function submitAction(o: HttpOutcome): PanelAction {
  * B4: what a check or rescore reply means. The submission is already saved, so no outcome here says or
  * implies that it was not: an unexpected reply, a lost reply or a refusal keeps the last view.
  */
-export function checkAction(o: HttpOutcome): PanelAction {
+export function checkAction(o: HttpOutcome, at?: number): PanelAction {
   if (o.kind === 'ok') {
     const view = readScoringReply(o.data);
-    if (view) return { type: 'check_reply', view };
+    if (view) return at === undefined ? { type: 'check_reply', view } : { type: 'check_reply', view, at };
   }
   // Review finding (Nov 17): 404 and 409 are confirmed refusals (for example a scenario retired since the
   // submission, C27), not a lost reply: say so, and stop offering the retry.

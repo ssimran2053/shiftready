@@ -37,6 +37,7 @@ export const NOTICE_TOO_LONG = 'Your hand-off is saved, but it is too long to be
 export const NOTICE_NOT_SCORED = 'Your hand-off is saved, but it could not be scored this time.';
 export const SCORE_UNCONFIRMED = 'We could not reach the server. Your hand-off is still saved. Try again.';
 export const SCORE_REFUSED = 'This hand-off cannot be scored from here any more. It is still saved.';
+export const SCORE_GAVE_UP = 'Scoring did not finish, and it cannot be restarted from this page. Your hand-off is still saved.';
 export const COUNTS_HEADING = 'Key items in your hand-off';
 export const COUNT_COVERED = 'Covered';
 export const COUNT_PARTIAL = 'Partly covered';

@@ -401,7 +401,12 @@ describe('hand-off panel: scoring replies (components/handoff)', async () => {
 
   it('the retry route comes from the stored scoringStatus: failed → rescore, not_started and running → same-text submit', () => {
     for (const n of [undefined, 'paused', 'rate_limited', 'unavailable', 'failed']) expect(ps.retryRoute(view('failed', n))).toBe('rescore');
-    for (const n of [undefined, 'paused', 'rate_limited', 'unavailable']) expect(ps.retryRoute(view('not_started', n))).toBe('submit');
+    for (const n of ['paused', 'rate_limited', 'unavailable']) expect(ps.retryRoute(view('not_started', n))).toBe('submit');
+    // C27 fix: not_started with no notice is a confirmation that cannot start scoring: no retry.
+    expect(view('not_started').closed).toBe(true);
+    expect(ps.retryRoute(view('not_started'))).toBeNull();
+    expect(ps.retryLabel(view('not_started'))).toBeNull();
+    expect(ps.scoringMessage(view('not_started'))).toBe(labels.NOTICE_UNAVAILABLE);
     expect(ps.retryRoute(view('running'))).toBe('submit');
     expect(ps.retryRoute(view('failed', 'too_long_to_score'))).toBeNull();
     expect(ps.retryRoute(ps.readScoringReply(scored)!)).toBeNull();
@@ -476,5 +481,76 @@ describe('hand-off panel: scoring replies (components/handoff)', async () => {
     expect(panel).toContain("route === 'rescore'");
     expect(panel).toContain('`/api/attempts/${attemptId}/rescore`');
     expect(panel).not.toMatch(/percent|%\}|score\s*=|\/\s*c\.total/i);
+  });
+});
+
+describe('hand-off panel: the C27 "Check again" loop (fix of Nov 17)', async () => {
+  const ps = await import('@/components/handoff/panel-state');
+  const labels = await import('@/components/handoff/labels');
+  const scoring = await import('@/lib/scoring');
+  const A = randomUUID();
+  const reply = (scoringStatus: string, extra: Record<string, unknown> = {}) => ({ attemptId: A, status: 'submitted', scoringStatus, ...extra });
+  const T0 = 1_000_000;
+  const submittedRunning = () => {
+    let s = ps.panelReducer(ps.initialPanelState(A), { type: 'edit', text: 'x' });
+    s = ps.panelReducer(s, { type: 'submit' });
+    return ps.panelReducer(s, ps.submitAction({ kind: 'ok', data: reply('running') }, T0));
+  };
+  const checkAt = (s: ReturnType<typeof submittedRunning>, data: unknown, at: number) =>
+    ps.panelReducer(ps.panelReducer(s, { type: 'check' }), ps.checkAction({ kind: 'ok', data }, at));
+
+  it('the bound equals the lease plus maxDuration in lib/scoring.ts', () => {
+    expect(ps.RUNNING_GIVE_UP_MS).toBe(scoring.SCORING_LEASE_MS + scoring.SCORING_MAX_DURATION_S * 1000);
+  });
+
+  it('Check again is offered while running is younger than the bound; the first sighting is kept', () => {
+    let s = submittedRunning();
+    expect(s.runningSince).toBe(T0);
+    s = checkAt(s, reply('running'), T0 + 60_000);
+    expect(s).toMatchObject({ runningSince: T0, error: null });
+    expect(ps.retryLabel(s.view)).toBe(labels.CHECK_AGAIN);
+    s = checkAt(s, reply('running'), T0 + ps.RUNNING_GIVE_UP_MS - 1);
+    expect(ps.retryRoute(s.view!)).toBe('submit');
+  });
+
+  it('a running reply at or after the bound closes the check with a true message (C27 loop resolved)', () => {
+    let s = submittedRunning();
+    s = checkAt(s, reply('running'), T0 + ps.RUNNING_GIVE_UP_MS);
+    expect(s).toMatchObject({ checking: false, error: labels.SCORE_GAVE_UP, view: { scoringStatus: 'running', closed: true } });
+    expect(ps.retryRoute(s.view!)).toBeNull();
+    expect(ps.retryLabel(s.view)).toBeNull();
+    expect(ps.panelReducer(s, { type: 'check' })).toBe(s);
+    expect(labels.SCORE_GAVE_UP).toMatch(/still saved/);
+    expect(labels.SCORE_GAVE_UP).not.toMatch(/\bpass|\bfail|not (been )?(saved|submitted)/i);
+    // Starting a new attempt is still possible.
+    expect(ps.panelReducer(s, { type: 'start' }).phase).toBe('starting');
+  });
+
+  it('a normal outcome before the bound ends the running phase and clears the timer', () => {
+    let s = submittedRunning();
+    s = checkAt(s, reply('succeeded', { feedbackId: randomUUID(), coverage: { covered: 1, partial: 0, missed: 0, blocked: 0, total: 1, criticalGaps: 0 }, underReviewCount: 0 }), T0 + 150_000);
+    expect(s).toMatchObject({ runningSince: null, error: null, view: { scoringStatus: 'succeeded' } });
+    // running again later (another reclaim) starts a new timer
+    let t = submittedRunning();
+    t = checkAt(t, reply('failed', { scoringNotice: 'failed' }), T0 + 10);
+    expect(t.runningSince).toBeNull();
+    expect(ps.retryRoute(t.view!)).toBe('rescore');
+  });
+
+  it('C27 not_started from a check closes the retry; C27 failed is refused on /rescore (404)', () => {
+    let s = ps.panelReducer(ps.initialPanelState(A), { type: 'edit', text: 'x' });
+    s = ps.panelReducer(s, { type: 'submit' });
+    s = ps.panelReducer(s, ps.submitAction({ kind: 'ok', data: reply('not_started', { scoringNotice: 'paused' }) }, T0));
+    expect(ps.retryRoute(s.view!)).toBe('submit');
+    s = checkAt(s, reply('not_started'), T0 + 5);
+    expect(s.view).toMatchObject({ closed: true });
+    expect(ps.retryLabel(s.view)).toBeNull();
+    expect(ps.scoringMessage(s.view)).toBe(labels.NOTICE_UNAVAILABLE);
+  });
+
+  it('the panel passes the reply time to both actions', () => {
+    const panel = read('components/handoff/HandoffPanel.tsx');
+    expect(panel).toContain('Date.now()));');
+    expect(panel).toContain('dispatch(checkAction(o, Date.now()));');
   });
 });

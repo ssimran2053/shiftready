@@ -151,7 +151,7 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
     }
     inFlight.current = true;
     dispatch({ type: 'submit' });
-    const action = submitAction(await postJson(`/api/attempts/${attemptId}/submit`, { transcript: text, inputMode: 'typed' }));
+    const action = submitAction(await postJson(`/api/attempts/${attemptId}/submit`, { transcript: text, inputMode: 'typed' }), Date.now());
     inFlight.current = false;
     dispatch(action);
     if (action.type === 'submit_ok') persist(clearDraft(storage.current, ids, attemptId));
@@ -176,7 +176,7 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
         ? await postJson(`/api/attempts/${attemptId}/rescore`, {})
         : await postJson(`/api/attempts/${attemptId}/submit`, { transcript: text, inputMode: 'typed' });
     inFlight.current = false;
-    dispatch(checkAction(o));
+    dispatch(checkAction(o, Date.now()));
   }
 
   function copyRecovery() {
