@@ -154,19 +154,44 @@ describe('notice text (typed-only build)', () => {
   const text = NOTICE_LINES.join(' ');
 
   it('is versioned', () => {
-    expect(NOTICE_VERSION).toBe('typed-1');
+    expect(NOTICE_VERSION).toBe('typed-2');
   });
 
   it('keeps the approved statements', () => {
     expect(text).toContain('training prototype');
     expect(text).toContain('synthetic');
     expect(text).toContain('Do not enter real patient information');
-    expect(text).toContain("When you submit a hand-off for AI scoring, its text is stored in this prototype's database and sent to Anthropic's Claude.");
+    expect(text).toContain("A hand-off you submit is stored in this prototype's database.");
+    // Sent to the model only when scoring is on (hosted scoring is closed), never stated unconditionally.
+    expect(text).toContain("It is sent to Anthropic's Claude only when AI scoring is enabled.");
+    expect(text).toContain('AI scoring is currently paused on the public demo site.');
+    expect(text).not.toContain('for AI scoring, its text is stored');
+    expect(text).toContain('kept in this browser tab and can return if the tab is restored');
     expect(text).toContain('does not collect or record audio');
   });
 
-  it('makes no retention promise and no validation claim', () => {
-    expect(text).not.toMatch(/deleted|days|retention/i);
+  // D2, D3, D10 (Sim, Nov 18, 2026). The lines must match cleanup_expired_guests and create_guest.
+  it('says when guest data becomes eligible for deletion, and that deletion is not immediate', () => {
+    expect(text).toContain('Your guest session expires after seven days.');
+    expect(text).toContain(
+      'your guest profile, the stored address hash, your attempts, their feedback and your rate-limit records become eligible for deletion',
+    );
+    expect(text).toContain('Deletion is not immediate.');
+    expect(text).toContain('Cleanup runs when a new guest session is created or when an operator runs it');
+    expect(text).toContain('a guest profile that shared records refer to can be skipped');
+  });
+
+  it('says which records are kept after cleanup', () => {
+    expect(text).toContain('Usage and audit records of AI scoring are retained after guest cleanup and stay linked to your profile ID.');
+    expect(text).toContain('Audit records can contain excerpts from your submitted hand-off.');
+  });
+
+  it('promises no deletion date and makes no validation claim', () => {
+    expect(text).not.toMatch(/will be deleted|is deleted|are deleted|deleted (after|within|in) /i);
     expect(text).not.toMatch(/clinically validated|licensed|nurse-led|hospital-tested/i);
+  });
+
+  it('has ten lines', () => {
+    expect(NOTICE_LINES).toHaveLength(10);
   });
 });

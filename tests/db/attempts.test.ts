@@ -9,7 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApi, NOTICE_REQUIRED } from '@/lib/api';
+import { createApi, noticeAcceptHandler, noticeAcceptOptions, NOTICE_REQUIRED } from '@/lib/api';
 import {
   AttemptAccessError,
   MAX_NEW_HANDOFF_ATTEMPTS_PER_HOUR,
@@ -367,6 +367,39 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       const blank = await newAttempt(l);
       expect((await submitAs(l, blank, '\r\n'.repeat(4000))).status).toBe(400);
       expect((await row(blank)).status).toBe('in_progress');
+    });
+
+    // D10: the notice moved from typed-1 to typed-2 (Sim, Nov 18, 2026).
+    it('a profile that accepted typed-1 must accept typed-2 before it reaches its existing attempt again', async () => {
+      expect(NOTICE_VERSION).toBe('typed-2');
+      const l = await learner();
+      const id = await newAttempt(l);
+      await sql`update profiles set notice_version = 'typed-1' where id = ${l.id}`;
+
+      const stale = (await loadSession(sql, l.cookie.replace('sr_learner=', ''), 'learner', SECRET))!;
+      expect(stale.noticeAccepted).toBe(false);
+      for (const res of [await submitAs(l, id, 'not yet'), await startAs(l)]) {
+        expect(res.status).toBe(403);
+        expect((await json<{ error: { message: string } }>(res)).error.message).toBe(NOTICE_REQUIRED);
+      }
+      await expect(readOpenAttempt(sql, stale, bed12Id)).rejects.toBeInstanceOf(AttemptAccessError);
+      expect(await row(id)).toMatchObject({ status: 'in_progress', transcript: null });
+
+      const accept = createApi({ sql: () => sql, secret: () => SECRET, now: () => new Date(), loadSession, log: () => {} })(
+        noticeAcceptOptions,
+        noticeAcceptHandler,
+      );
+      const accepted = await accept(post('/api/notice/accept', { as: 'learner' }, { cookie: l.cookie }));
+      expect(accepted.status).toBe(200);
+      expect((await json<{ version: string }>(accepted)).version).toBe('typed-2');
+
+      const fresh = (await loadSession(sql, l.cookie.replace('sr_learner=', ''), 'learner', SECRET))!;
+      expect(fresh.noticeAccepted).toBe(true);
+      // The same attempt, not a new one, and it can now be submitted.
+      expect(await readOpenAttempt(sql, fresh, bed12Id)).toBe(id);
+      expect(await newAttempt(l)).toBe(id);
+      expect((await submitAs(l, id, 'after accepting the revised notice')).status).toBe(200);
+      expect((await row(id)).transcript).toBe('after accepting the revised notice');
     });
 
     it('a learner who is not a guest is not limited', async () => {

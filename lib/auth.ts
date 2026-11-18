@@ -9,15 +9,24 @@ export const ROLES: readonly Role[] = ['learner', 'educator'];
 export const COOKIE_NAMES: Record<Role, string> = { learner: 'sr_learner', educator: 'sr_educator' };
 
 /** Bump when the notice text changes; every profile then has to accept again. */
-export const NOTICE_VERSION = 'typed-1';
-/** Draft wording (Sim to confirm, decision D10). No retention sentence until D2-D4 are decided. */
+export const NOTICE_VERSION = 'typed-2';
+/**
+ * Wording approved by Sim on Nov 18, 2026 (decisions D2, D3, D10). The retention lines describe
+ * cleanup_expired_guests and create_guest in db/migrations/0002_guest_access.sql: change them together.
+ * "Seven days" (access_limits.guest_session_hours = 168) and "currently paused" are fixed text: if the
+ * session length or hosted scoring changes, change the text and bump the version. D4 stays open.
+ */
 export const NOTICE_LINES: readonly string[] = [
   'ShiftReady is a training prototype. It is not a clinical tool, and its content has not been clinically reviewed.',
   'Every patient, chart and incident report here is synthetic.',
   'Do not enter real patient information, real names, or details from a real workplace.',
-  "When you submit a hand-off for AI scoring, its text is stored in this prototype's database and sent to Anthropic's Claude.",
+  "A hand-off you submit is stored in this prototype's database. It is sent to Anthropic's Claude only when AI scoring is enabled. AI scoring is currently paused on the public demo site.",
+  'Text you have typed but not submitted is kept in this browser tab and can return if the tab is restored.',
   'This build does not collect or record audio.',
   'You are using a temporary guest profile. To limit repeated sign-ups, a keyed hash of your network address may be stored with it.',
+  'Your guest session expires after seven days. After that, your guest profile, the stored address hash, your attempts, their feedback and your rate-limit records become eligible for deletion.',
+  'Deletion is not immediate. Cleanup runs when a new guest session is created or when an operator runs it, and a guest profile that shared records refer to can be skipped.',
+  'Usage and audit records of AI scoring are retained after guest cleanup and stay linked to your profile ID. Audit records can contain excerpts from your submitted hand-off.',
 ];
 
 export type Session = {
