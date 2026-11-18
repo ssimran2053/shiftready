@@ -28,17 +28,29 @@ function learnerUnit(session: Session): string {
   return session.unitId;
 }
 
-export type StartResult = { status: 'ok'; attemptId: string; kind: 'handoff'; created: boolean } | { status: 'not_found' };
+/**
+ * C23 (Sim, Nov 18, 2026): a guest may create at most this many new hand-off attempts in a rolling hour,
+ * counted per profile across all scenarios. A demo operating limit, not a spec constant. Reusing an open
+ * attempt and submitting are never limited, so an attempt that was started can always be finished.
+ */
+export const MAX_NEW_HANDOFF_ATTEMPTS_PER_HOUR = 5;
+
+export type StartResult =
+  | { status: 'ok'; attemptId: string; kind: 'handoff'; created: boolean }
+  | { status: 'not_found' }
+  | { status: 'rate_limited' };
 
 /**
  * The caller's open hand-off attempt on this scenario, or a new one. Check and create run under one
- * advisory lock per learner and scenario, so concurrent clicks get the same attempt. An existing
- * attempt is returned untouched; a submitted attempt is never reopened.
+ * advisory lock per learner (so the hourly count cannot be passed by starts on two scenarios at once)
+ * and one per learner and scenario, so concurrent clicks get the same attempt. An existing attempt is
+ * returned untouched and before the limit is looked at; a submitted attempt is never reopened.
  */
 export async function startAttempt(sql: Sql, session: Session, scenarioId: string): Promise<StartResult> {
   const unitId = learnerUnit(session);
   if (!isUuid(scenarioId)) return { status: 'not_found' };
   const out = await sql.begin(async (tx): Promise<StartResult> => {
+    await tx`select pg_advisory_xact_lock(hashtextextended(${`attempt-start:${session.profileId}`}, 0))`;
     await tx`select pg_advisory_xact_lock(hashtextextended(${`attempt-start:${session.profileId}:${scenarioId}`}, 0))`;
     const [scenario] = await tx<{ version: string }[]>`
       select version from scenarios
@@ -51,6 +63,13 @@ export async function startAttempt(sql: Sql, session: Session, scenarioId: strin
        order by created_at, id
        limit 1`;
     if (open) return { status: 'ok', attemptId: open.id, kind: 'handoff', created: false };
+    if (session.isGuest) {
+      const [recent] = await tx<{ n: number }[]>`
+        select count(*)::int as n from attempts
+         where learner_id = ${session.profileId} and kind = 'handoff' and is_synthetic_seed = false
+           and created_at > now() - interval '1 hour'`;
+      if (recent!.n >= MAX_NEW_HANDOFF_ATTEMPTS_PER_HOUR) return { status: 'rate_limited' };
+    }
     const [row] = await tx<{ id: string }[]>`
       insert into attempts (learner_id, scenario_id, kind, scenario_version)
       values (${session.profileId}, ${scenarioId}, 'handoff', ${scenario.version})
@@ -155,6 +174,8 @@ export async function startAttemptHandler(ctx: ApiContext<StartInput, 'learner'>
   if (!ctx.session.unitId) throw new ApiFailure('forbidden');
   const r = await startAttempt(ctx.sql, ctx.session, ctx.input.scenarioId);
   if (r.status === 'not_found') throw new ApiFailure('not_found');
+  // 05b §3 text, from lib/api.ts.
+  if (r.status === 'rate_limited') throw new ApiFailure('rate_limited');
   return { attemptId: r.attemptId, kind: r.kind };
 }
 

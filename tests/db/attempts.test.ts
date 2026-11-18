@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApi, NOTICE_REQUIRED } from '@/lib/api';
 import {
   AttemptAccessError,
+  MAX_NEW_HANDOFF_ATTEMPTS_PER_HOUR,
   readOpenAttempt,
   startAttempt,
   startAttemptHandler,
@@ -107,8 +108,9 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
     one = postgres(url!, { max: 1, onnotice: () => {}, connection: { search_path: SCHEMA } });
     await migrate(one);
     await seed(one, { asOf: AS_OF });
-    // Several connections, so concurrent requests really overlap.
-    sql = postgres(url!, { max: 10, onnotice: () => {}, connection: { search_path: SCHEMA } });
+    // Several connections, so concurrent requests really overlap. Six, not ten: the 70-way race in
+    // tests/db/guest-access.test.ts runs in parallel and needs 72 free connections of the server's 100.
+    sql = postgres(url!, { max: 6, idle_timeout: 1, onnotice: () => {}, connection: { search_path: SCHEMA } });
     westId = (await sql<{ id: string }[]>`select id from units where name = ${UNIT_WEST}`)[0]!.id;
     northId = (await sql<{ id: string }[]>`select id from units where name = ${UNIT_NORTH}`)[0]!.id;
     const s = (await sql<{ id: string; patient_id: string }[]>`select id, patient_id from scenarios where unit_id = ${westId} and status = 'approved'`)[0]!;
@@ -243,6 +245,144 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       await sql`update scenarios set status = 'retired' where id = ${draft}`;
       expect(await readOpenAttempt(sql, l.session, draft)).toBeNull();
       expect(await readOpenAttempt(sql, l.session, 'not-a-uuid')).toBeNull();
+    });
+  });
+
+  // C23 (Sim, Nov 18, 2026). A second approved hand-off scenario on the same unit lets a refusal be
+  // shown while an attempt is still open, and lets concurrent starts miss the per-scenario lock.
+  describe('guest attempt limit (C23): five new hand-off attempts per rolling hour', () => {
+    const RATE_LIMITED = "You've reached the practice limit for this hour. Try again later.";
+    /** Starts and submits `count` attempts on Bed 12. */
+    async function use(l: Learner, count: number): Promise<string[]> {
+      const ids: string[] = [];
+      for (let i = 0; i < count; i += 1) {
+        const id = await newAttempt(l);
+        expect((await submitAs(l, id, `hand-off ${i + 1}`)).status).toBe(200);
+        ids.push(id);
+      }
+      return ids;
+    }
+
+    it('the limit is five', () => {
+      expect(MAX_NEW_HANDOFF_ATTEMPTS_PER_HOUR).toBe(5);
+    });
+
+    it('with attempt five open: reuse on its scenario, 429 on another scenario, and attempt five still submits', async () => {
+      const l = await learner();
+      const other = await scenario({});
+      await use(l, 4);
+      const fifth = await newAttempt(l);
+      expect(await attemptsOf(l.id)).toHaveLength(5);
+
+      // Reuse comes before the limit: the open attempt is returned and nothing is created.
+      const again = await startAs(l);
+      expect(again.status).toBe(200);
+      expect((await json<{ attemptId: string }>(again)).attemptId).toBe(fifth);
+
+      const refused = await startAs(l, other);
+      expect(refused.status).toBe(429);
+      expect(await json<unknown>(refused)).toEqual({ error: { code: 'rate_limited', message: RATE_LIMITED } });
+      expect(await attemptsOf(l.id)).toHaveLength(5);
+      expect(await startAttempt(sql, l.session, other)).toEqual({ status: 'rate_limited' });
+
+      expect((await submitAs(l, fifth, 'the fifth hand-off')).status).toBe(200);
+      expect((await row(fifth)).status).toBe('submitted');
+
+      // All five are used and none is open: a sixth is refused on either scenario.
+      expect((await startAs(l)).status).toBe(429);
+      expect((await startAs(l, other)).status).toBe(429);
+      expect(await attemptsOf(l.id)).toHaveLength(5);
+    });
+
+    it('concurrent starts on two scenarios with four used create exactly one attempt', async () => {
+      const l = await learner();
+      const other = await scenario({});
+      await use(l, 4);
+      const targets = Array.from({ length: 12 }, (_, i) => (i % 2 === 0 ? bed12Id : other));
+      const replies = await Promise.all(targets.map((s) => startAs(l, s)));
+      const rows = await sql<{ id: string; scenario_id: string }[]>`
+        select id, scenario_id from attempts where learner_id = ${l.id} and status = 'in_progress'`;
+      expect(rows).toHaveLength(1);
+      expect(await attemptsOf(l.id)).toHaveLength(5);
+      // The scenario that won answers every one of its starts with the one new attempt; the other is refused.
+      for (let i = 0; i < targets.length; i += 1) {
+        if (targets[i] === rows[0]!.scenario_id) {
+          expect(replies[i]!.status).toBe(200);
+          expect((await json<{ attemptId: string }>(replies[i]!)).attemptId).toBe(rows[0]!.id);
+        } else {
+          expect(replies[i]!.status).toBe(429);
+        }
+      }
+    });
+
+    it('starts on two scenarios queue on one per-learner lock, so only one passes the count', async () => {
+      const l = await learner();
+      const other = await scenario({});
+      await use(l, 4);
+      // Hold the learner's start lock from another connection, so both requests are certainly in flight together.
+      const key = `attempt-start:${l.id}`;
+      await one`select pg_advisory_lock(hashtextextended(${key}, 0))`;
+      let replies: Response[] = [];
+      try {
+        const pending = Promise.all([startAs(l), startAs(l, other)]);
+        let waiting = 0;
+        for (let i = 0; i < 100 && waiting < 2; i += 1) {
+          await new Promise((r) => setTimeout(r, 50));
+          waiting = (
+            await one<{ n: number }[]>`
+              select count(*)::int as n
+                from pg_locks h
+                join pg_locks w on w.locktype = 'advisory' and w.classid = h.classid and w.objid = h.objid and w.objsubid = h.objsubid
+               where h.locktype = 'advisory' and h.pid = pg_backend_pid() and h.granted and not w.granted`
+          )[0]!.n;
+        }
+        // Both starts wait for the same lock; neither has counted or inserted yet.
+        expect(waiting).toBe(2);
+        expect(await attemptsOf(l.id)).toHaveLength(4);
+        await one`select pg_advisory_unlock(hashtextextended(${key}, 0))`;
+        replies = await pending;
+      } finally {
+        await one`select pg_advisory_unlock_all()`;
+      }
+      expect(replies.map((r) => r.status).sort()).toEqual([200, 429]);
+      expect(await attemptsOf(l.id)).toHaveLength(5);
+    });
+
+    it('concurrent starts on two scenarios with five used create nothing', async () => {
+      const l = await learner();
+      const other = await scenario({});
+      await use(l, 5);
+      const replies = await Promise.all(Array.from({ length: 12 }, (_, i) => startAs(l, i % 2 === 0 ? bed12Id : other)));
+      expect(replies.map((r) => r.status)).toEqual(Array(12).fill(429));
+      expect(await attemptsOf(l.id)).toHaveLength(5);
+    });
+
+    it('a learner who is not a guest is not limited', async () => {
+      const l = await learner({ guest: false });
+      expect(l.session.isGuest).toBe(false);
+      await use(l, 5);
+      expect((await startAs(l)).status).toBe(200);
+      expect(await attemptsOf(l.id)).toHaveLength(6);
+    });
+
+    it('counts only the last hour, only this profile, and no seeded or other-kind attempt', async () => {
+      const l = await learner();
+      const [first] = await use(l, 5);
+      expect((await startAs(l)).status).toBe(429);
+
+      // Not counted: another guest's attempts, a seeded attempt, an escalation attempt.
+      const someoneElse = await learner();
+      await use(someoneElse, 5);
+      await sql`insert into attempts (learner_id, scenario_id, kind, is_synthetic_seed) values (${l.id}, ${bed12Id}, 'handoff', true)`;
+      await sql`insert into attempts (learner_id, scenario_id, kind) values (${l.id}, ${bed12Id}, 'escalation')`;
+
+      // One attempt leaves the window: exactly one new start is admitted.
+      await sql`update attempts set created_at = now() - interval '61 minutes' where id = ${first!}`;
+      const res = await startAs(l);
+      expect(res.status).toBe(200);
+      const sixth = (await json<{ attemptId: string }>(res)).attemptId;
+      expect((await submitAs(l, sixth, 'after the window moved')).status).toBe(200);
+      expect((await startAs(l)).status).toBe(429);
     });
   });
 
