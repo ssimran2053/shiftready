@@ -968,3 +968,50 @@ Commit `6e5beaf`. REQ-FUNC-025, 026, 027 (retry), 129; SDD §7.5. Plan: `/Users/
 
 **Not covered by this probe.** The retry path with a real provider; the other six planned texts (seeded transcripts 2 and 3, the 4,000-character case, both C28 texts, the injected-instruction text); the exact-text repeat; anything on Vercel. One run says nothing about how often comments exceed 200 characters.
 
+## 2026-11-18 — B5 results page, local build; B4 and B5 both stay unticked (Sim)
+
+Commit `9d311f9`. REQ-FUNC-034, 035, 036, 067; shows REQ-FUNC-028 and 029. Plan: `/Users/simranpalsingh/.claude/plans/quirky-beaming-russell.md`, approved by Sim on Nov 18 after a reviewer check that changed three points. **No model call, no paid access, no push, no hosted change. No pinned pipeline file changed** (`lib/scoring.ts`, `lib/scoring/`, `lib/confidence.ts`, `lib/ai/`, `prompts/`); the pipeline stays `b4.3`. B5 was built after the Nov 17 feature freeze, on Sim's go-ahead.
+
+**The blocked item with `context: passed` and `context_not_checked` (the open follow-up of the probe entry): traced, no defect, no count affected.**
+- `hold_json.context` is the item's **own** context check. For "States what to follow up and reassess…" the model said `partial` with a quote; B1 verified the quote and B3 found no negation or correction around it, so `passed`.
+- Its parent, "Reports potassium 3.1 and the pending repeat BMP", is `missed`. Code therefore set the item to `blocked_by_unrecognized_cue`, dropped its quote and offsets, and gave it the parent's confidence (`lib/scoring/causal.ts:762`, `:783-785`).
+- Every blocked item is tiered with a fixed `context: 'not_checked'` (`causal.ts:770`), whatever its own check found. `assignTier` adds `blocked_cap` and `context_not_checked` only when the confidence is 0.92 or more (`lib/confidence.ts:343-350`). So that tier reason describes the tier call for a blocked item, not the item's own check; below 0.92 the same item would carry neither reason.
+- **Rule for display:** nothing a learner sees is taken from `tierReasons`, `context`, tier, confidence or the model's own verdict. B5 does not read `hold_json` at all.
+
+**What was built**
+- `lib/results.ts` (boundary crossing, approved): `readResults`, the pure `buildResultsView`, `verifiedQuote`, `listOwnAttempts`. Access: the caller's own non-seed hand-off attempt, submitted and `succeeded` with a stored feedback row, on an approved hand-off scenario of the caller's unit, with the current notice accepted. Anything else is `not_found`. Read-only.
+- `/learn/attempts/[id]/results` (server page) and `components/results/`: counts, at most two cards, the item list with missed critical items first, at most three hand-off comments, the chart, the locked hand-off. `ResultsBoard` is the only client component.
+- Crossings, approved: one "See item feedback" link in `components/handoff/HandoffPanel.tsx`; `RecentAttempts` on `/learn` (C18) through `components/learner/RecentAttempts.tsx`; styles in `app/globals.css`.
+- Not built: `GET /api/attempts/:id/results` (SDD §5.1; the page is a server component, as with C09 and C17); educator access to results (B6).
+
+**Sim's decisions (Nov 18)**
+- **Headline:** "8 of 11 key items covered | 1 critical item missed". The SRS example says "Critical Analysis Gap"; the stored number counts missed critical items.
+- **Held items are a count only** (the narrower reading of REQ-FUNC-067 against SDD §5.3): "Under educator review" with the number. No label, reason, comment, quote, chart link, card or id of a held item reaches the page data. The item query excludes `needs_review` rows in SQL. With one or more held, the page adds: "N items are under educator review and are not shown. Educator review is not part of this build yet, so they stay held."
+- **Quotes are the learner's verified words only.** "You said" shows `transcript.slice(start, end)` from the stored offsets, and only when B1's `checkQuote` verifies the stored evidence against exactly that slice, the match covers the whole slice, and neither offset cuts a word. Otherwise the quote is omitted and the stored verdict and comment are shown unchanged. The model's quote is never displayed.
+- **Blocked items** show no model comment and no quote, and this sentence: "This item depends on "<label of the missed cue>", which your hand-off missed. No result is given for it: it adds no credit and is not counted as a separate gap."
+
+**Choices by Claude within the plan (Sim to confirm)**
+- Card order: every missed critical item, then a non-critical "Cue Recognized, Analysis Omitted (NCJMM Step 2)" item, then the acuity note; the first two are shown. A missed critical item that is also an omission stays "Critical item missed" and carries the omission line.
+- Order inside one verdict: SBAR section, chart line, label.
+- A blocked item under a blocked parent names the missed cue at the top of the chain. If that cue is not shown (held), no label is named.
+- `sbarOrderComment` is not shown (it is in server-only `scoring_json`).
+- `RecentAttempts` uses the neutral scenario title and shows a link only for an attempt that is `succeeded` with a stored result.
+- Wording without spec text is draft (`components/results/labels.ts`).
+
+**Subagent review of the uncommitted work (read-only; it ran the two new test files, 43 of 43, and read the rest).** No path found by which held-item data reaches the client; no access gap; no unescaped model text; no pinned file changed.
+- **Fixed before the commit, with tests:** a blocked item under a blocked parent said the blocked parent was "missed" (now the missed cue at the top is named); offsets that cut a word could still pass the fuzzy check (now refused); a missed critical item that was also an omission lost the "Critical item missed" title.
+- **Tests tightened:** attempt-state refusals now insert a feedback row and include a readable control, so the state check itself is what refuses; added refusals for an escalation attempt and a non-hand-off scenario; the seeded-attempt refusal pins the same unit, scenario and state; tie-break order and mixed cards are tested.
+- **Recorded, not changed:** labels and `critical` are read from the current `scoring_key_items`, not the run's frozen key snapshot, so a later key edit would change how an old result reads (KNOWN_ISSUES C32). Highlighting has no automated test; it was checked in the browser.
+- The review was not repeated after the fixes.
+
+**Measured (local, on the tree committed as `9d311f9`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 1,207 passed, 30 files (1,160 and 28 before; 29 unit and 18 database tests added). `pnpm build`: passed, with `/learn/attempts/[id]/results`.
+
+**What each check used**
+- **Local live result (the Nov 18 probe, attempt `50b461c7…`, opened at its exact URL with the original guest session; kill switch on and budgets $0, read back before and after):** headline "8 of 11 key items covered | 1 critical item missed"; counts 8 / 0 / 1 / 2 / 0; one card ("Critical item missed", 2 dependents); 11 items with the missed critical item first; the blocked sentence on both dependent items, naming the potassium cue; eight "You said" quotes, each from the stored offsets; three hand-off comments; selecting an item or the card highlights line #14 and its three items, selecting line #10 or #2 highlights their items, selecting again clears; `/learn` lists the attempt with its link; no horizontal scroll at 375 px; no server errors. Refused in the browser: a random id, a malformed id, a not-scored attempt and another guest's fake-provider result (404), and no cookie (redirect). The first pass ran before the review fixes; the counts, quotes, blocked sentences and highlighting were re-checked after them.
+- **Fixture rows only (the B4 submit path with a scripted client in a throwaway schema; not model results):** the held item (the first C28 text) as a count with nothing else returned, including marker checks on its comment, `hold_json`, `scoring_json` and keywords; quote omission for missing, out-of-range, mismatched, partial-slice and word-cutting offsets; a fuzzy quote; the analysis-omitted card and badge; the acuity card; the two-card and three-comment limits; every access refusal; no write on read.
+- **Not run:** anything hosted. The "See item feedback" link in the panel (it needs a fresh scoring run in the page) and the fake-scoring label on the results page were not seen in a browser.
+
+**What still depends on B4's remaining runs.** No live model has produced a held item, an analysis omission, a partly covered item or an acuity flag, so their display is verified on fixture rows only; the injected-instruction text, a live retry and the exact-text repeat are not run. Completing those runs would still leave unobserved any outcome the model does not produce in them. On the hosted site no attempt can reach `succeeded` while scoring is closed, so no judge can open a results page there; REQ-FUNC-011 stays partial.
+
+**Status.** B4 and B5 are both unticked. Hand-off scoring and the results page are **Partial**: one local live result (Nov 18, 2026) and test rows.
+
