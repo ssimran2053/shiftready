@@ -37,6 +37,7 @@
 - **D2, D3, D10 (Sim, Nov 18):** eligible for cleanup at the 168-hour expiry; cleanup only when a new guest is created or by `pnpm guests:cleanup`; run it at the end of judging. **D4 stays open.**
 - **Notice:** "seven days" and "currently paused" are fixed text; if the session length or hosted scoring changes, change the text and bump the version.
 - **C23:** five new attempts per guest per rolling hour, a demo limit; guests only.
+- **Huddle wording for the deck and form (Sim, Nov 18):** "Educators can review the evidence behind an Alert. Huddle drafting and approval are planned." E6 is Planned and unbuilt; the live drill-down says "Huddle drafting is not available yet."
 - **Status wording:** scoring and results Partial; 9.46 s belongs to the original Nov 18 scoring run only, one observation.
 - **Video:** local footage, Sim alone; educator segment in Chrome, learner segment in the original results pane; the caption carries the potassium cue and the 3 and 1 report split (not on screen).
 - **Reopen values:** 168 hours, 10 per address per hour, 100 overall; kill switch on, budgets $0.
