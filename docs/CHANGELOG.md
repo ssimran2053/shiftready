@@ -1038,3 +1038,57 @@ Commit `2d08378` (two files: `submission/feature-status.md`, `submission/video-s
 - Estimated speech, computed and not spoken: about 2:12 at 150 words per minute, about 2:32 at 130, in a 2:55 script.
 
 **Not done.** The recording, the spoken read-through and the runtime check. The claims check on the deck and form answers (S2, S3 not written). Anything hosted.
+
+## 2026-11-18 — Judge access, local part: D2, D3, D10 decided; C23 attempt limit and body cap; notice `typed-2` (Sim)
+
+Commits `78b01c9` (attempt limit), `5c4e041` (body cap), `c755f10` (notice) and `d5bcbc7` (three added tests and the test scheduling). REQ-NONFUNC-026, REQ-FUNC-008; follow-ups of L1.2 (C23, C02). Plan: `/Users/simranpalsingh/.claude/plans/gentle-honking-music.md`, approved by Sim on Nov 18 after one round of changes. **Local only: no push, no deploy, no hosted change, no model call. Hosted guest access stays closed. No pinned pipeline file changed; the pipeline stays `b4.3`.**
+
+**Sim's decisions (Nov 18)**
+- **D2.** Guest data becomes eligible for cleanup at the 168-hour session expiry. Seven days is the access lifetime, not a deletion date.
+- **D3.** Cleanup is the existing one: when a new guest session is created (`create_guest` calls `cleanup_expired_guests(50)`) and the manual `pnpm guests:cleanup`. Reusing a session does not trigger it. No cron; a quiet site has no guaranteed deletion date. Run the manual cleanup at the end of judging.
+- **D10.** Notice version `typed-2`, ten lines, wording approved including Sim's line 10. **D4 stays open**; the notice discloses the retained records and does not settle them.
+- **C23.** Five new hand-off attempts per **guest** per rolling hour, counted per profile across all scenarios, as a named constant beside the start logic (`MAX_NEW_HANDOFF_ATTEMPTS_PER_HOUR` in `lib/attempts.ts`), plus a request-body byte cap. A demo operating limit, not a spec constant.
+
+**The notice, as shown to a guest (`lib/auth.ts`)**
+1. ShiftReady is a training prototype. It is not a clinical tool, and its content has not been clinically reviewed.
+2. Every patient, chart and incident report here is synthetic.
+3. Do not enter real patient information, real names, or details from a real workplace.
+4. A hand-off you submit is stored in this prototype's database. It is sent to Anthropic's Claude only when AI scoring is enabled. AI scoring is currently paused on the public demo site.
+5. Text you have typed but not submitted is kept in this browser tab and can return if the tab is restored.
+6. This build does not collect or record audio.
+7. You are using a temporary guest profile. To limit repeated sign-ups, a keyed hash of your network address may be stored with it.
+8. Your guest session expires after seven days. After that, your guest profile, the stored address hash, your attempts, their feedback and your rate-limit records become eligible for deletion.
+9. Deletion is not immediate. Cleanup runs when a new guest session is created or when an operator runs it, and a guest profile that shared records refer to can be skipped.
+10. Usage and audit records of AI scoring are retained after guest cleanup and stay linked to your profile ID. Audit records can contain excerpts from your submitted hand-off.
+
+"Seven days" and "currently paused" are fixed text: if the session length or hosted scoring changes, the text changes and the version is bumped again. **Every profile must accept `typed-2`**, including the local guest whose pane holds the Nov 18 result; Sim accepts it there before recording.
+
+**What was built**
+- **Attempt limit.** `startAttempt` takes a per-learner advisory lock, then the existing per-learner-and-scenario lock; returns an open attempt first, unchanged; and only when a new row is needed, for a guest, counts that profile's non-seed hand-off attempts of the last hour. At five the result is `rate_limited`: HTTP 429 with the `05b` §3 text. Submit is not limited, so a started attempt can always be finished. No schema change.
+- **Body cap.** `withApi` reads the request stream itself and stops past `MAX_BODY_BYTES` (65,536). A larger `Content-Length` is refused before reading; otherwise the bytes received decide. Over the cap is 400 `validation`, before authentication. It accommodates the compact JSON encoding of a maximum-length hand-off; valid JSON padded with whitespace past the cap is refused on purpose.
+- **Still unlimited (C23, remaining):** requests that create nothing. Rescore is a model action under the 60-per-hour limit.
+
+**Measured (local).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 1,229 passed, 30 files (1,207 before). `pnpm build`: passed.
+- A guest's sixth new attempt is refused while attempt five is open on another scenario; attempt five then submits. Reuse at the limit returns the open attempt.
+- Two starts on two scenarios wait on the one per-learner lock (counted in `pg_locks`), then exactly one creates a row. **With the per-learner lock removed this test fails** (checked once, then restored). The two tests that only fire parallel requests passed without the lock, so they do not prove it.
+- A non-guest is not limited; attempts older than an hour, seeded attempts, escalation attempts and another profile's attempts are not counted.
+- Exactly 65,536 bytes is accepted and 65,537 refused, with, without and with an understated `Content-Length`; the session loader and the handler are not called; an endless body is cut off.
+- A profile on `typed-1` gets 403 with the notice message on start and submit and is refused the page read, then reaches and submits the same attempt after accepting `typed-2`.
+
+**Browser check (local dev server, a separate browser, kill switch on and budgets $0 read back before and after; audit rows 14 before and after).** The ten-line notice rendered and was accepted. The first submit reused an older open attempt; five new attempts followed, each ending "Your hand-off is saved. Scoring is paused for this demo. Try again later."; the next Start showed "You've reached the practice limit for this hour. Try again later." (server 429) and left the last hand-off on screen. No console or server errors. **That check is a returning guest re-accepting the notice:** the learner in that browser was an existing guest session from Nov 13, reused by the app. The original results pane was not used.
+
+**First sign-in, checked afterwards in an isolated browser context** (the same dev server opened as `http://app.localhost:3000`, which shares no cookies with `localhost`; kill switch on, budgets $0 and audit rows 14 read back). "Continue as Guest — Learner" created a new guest (guest profiles 11 to 12), showed the ten-line notice, and after "I understand, continue" opened `/learn` with no submitted hand-offs; the profile reads `typed-2`. No console errors. A first try on `http://127.0.0.1:3000` created one more guest and showed the notice, but the accept button did nothing there: the Next.js dev server blocks its scripts for that host (`allowedDevOrigins`), a development-server effect and not an app defect. That guest (no notice accepted) is left to expire. **Not checked in a browser:** a first sign-in on a production build or on the hosted site.
+
+**Subagent review (read-only).** No defect in the three changes; lock order consistent, no other code path inserts a hand-off attempt, every notice gate uses the current version, migration 0003 leaves nothing behind after cleanup. Three untested cases were added afterwards (a multi-byte character split across chunks, a `Content-Length` that is not a plain number, a request with no body). Two notes on the notice, **not changed** (the wording is Sim's approved text): line 8 does not mention that a guest educator's review rows are also deleted, and no guest can create such rows in this build; off Vercel the stored address hash is the hash of a constant, which "may be stored" covers. The review was not repeated after the added tests.
+
+**Mistake recorded.** The first commit of the attempt limit was made while the full run had one failing test, because the command chained the commit after a filter instead of the test's exit status. It was amended before anything else was built on it (`78b01c9` is the amended commit); later commits were gated on the exit status.
+
+**Known issue (C33), resolved locally by the test scheduling below.** The failing test was the 70-way race in `tests/db/guest-access.test.ts`, on "Insufficient database connection capacity" (it needs 72 free of the local server's 100, and test files run in parallel). The new attempt tests made the overlap more likely. Measured: all of the first 5 full runs failed; 1 of 4 after the attempt-test pool was lowered from 10 to 6; 3 of 37 after a 1 s idle timeout was added. The tree before C23 failed 0 of 12. Two fixes were tried and the failure remained, so work on it stopped (`CLAUDE.md` §7) and the root fix went to Sim.
+
+**Test scheduling (boundary extended to `vitest.config.ts` by Sim, Nov 18).** Two Vitest projects: `unit` (as before) and `db` with `fileParallelism: false`, so database test files run one file at a time. Measured with a 0.1 s sampler on the local server:
+- Old scheduling, one full run: 11 test schemas alive at once, 38 connections, and the run failed. New scheduling: at most 2 schemas at once, and `tests/db/scoring.test.ts` alone reaches 2, so files no longer overlap.
+- Unit files are not serialized: the `unit` project ran its 926 tests in 2.85 s, against 2.86 s for the same files under the old config.
+- Concurrency inside a test is kept: the 70-way race reached 79 open connections, and the per-learner lock test still sees two requests waiting.
+- **15 consecutive full runs, by Vitest's exit status: 15 passed, 0 failed; 1,229 tests each; 7.4 to 7.9 s per run** (about 3 s before). `pnpm vitest run tests/db` and single-file runs work as before. CI was not run with this config.
+
+**Not done.** Push, deploy and the Vercel check; hosted rename (C21) and reseed (C20); reopening hosted guests; S5. Each needs Sim's separate approval.

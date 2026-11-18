@@ -18,7 +18,8 @@
 - [IN PROGRESS] Nothing.
 - [BLOCKED on Sim] The rest of B4 Part B (six texts and the exact-text repeat; $0.44 reserved each, $2.64 for six). Not authorized.
 - [DONE Nov 18] Hosted 0003 (Sim) and the push of `a751aad..93bf463`. [NOT CHECKED] The Vercel deploy.
-- [BLOCKED on Sim] D2, D3, D10; hosted C21 then C20; reopening guests; the token count before quota; any further push.
+- [DONE locally Nov 18, not pushed] D2, D3, D10 decided; `typed-2` notice (`c755f10`); C23 attempt limit (`78b01c9`) and body cap (`5c4e041`).
+- [BLOCKED on Sim] Push and deploy of the above; hosted C21 then C20; reopening guests; the token count before quota. (C33, the flaky full test run, is resolved locally by running database test files one at a time.)
 - [DONE Nov 18] S1 (`submission/feature-status.md`, `2d08378`, wording approved by Sim). [SCRIPT APPROVED, NOT TICKED] S4 (`submission/video-script.md`): waits for the captioned recording and a confirmed runtime under three minutes.
 - [NOT STARTED] S2, S3, S5; E6; B6.
 
