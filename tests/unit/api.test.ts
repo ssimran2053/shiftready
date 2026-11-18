@@ -373,6 +373,56 @@ describe('body handling and validation', () => {
       expect(handler).not.toHaveBeenCalled();
     });
 
+    it('decodes a multi-byte character that is split across two chunks', async () => {
+      const { withApi } = setup();
+      const GRIN = String.fromCodePoint(0x1f600);
+      const bytes = new TextEncoder().encode(JSON.stringify({ transcript: `a${GRIN}b` }));
+      // Cut inside the four-byte character.
+      const cut = bytes.indexOf(0xf0) + 2;
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(bytes.slice(0, cut));
+          c.enqueue(bytes.slice(cut));
+          c.close();
+        },
+      });
+      const req = new Request(`${ORIGIN}/api/x`, {
+        method: 'POST',
+        headers: { host: 'app.example', origin: ORIGIN, cookie: BOTH },
+        body,
+        duplex: 'half',
+      } as RequestInit);
+      const res = await withApi(opts, async ({ input }) => input)(req);
+      expect(await res.json()).toEqual({ transcript: `a${GRIN}b` });
+    });
+
+    it('ignores a Content-Length that is not a plain number and counts the bytes instead', async () => {
+      const { withApi } = setup();
+      const api = withApi(opts, async ({ input }) => input);
+      for (const bad of ['-1', 'abc', '1e9', '']) {
+        const small = new Request(`${ORIGIN}/api/x`, {
+          method: 'POST',
+          headers: { host: 'app.example', origin: ORIGIN, cookie: BOTH, 'content-length': bad },
+          body: '{"transcript":"a"}',
+        });
+        expect((await api(small)).status).toBe(200);
+        const big = new Request(`${ORIGIN}/api/x`, {
+          method: 'POST',
+          headers: { host: 'app.example', origin: ORIGIN, cookie: BOTH, 'content-length': bad },
+          body: sized(MAX_BODY_BYTES + 1),
+        });
+        expect((await api(big)).status).toBe(400);
+      }
+    });
+
+    it('a request with no body at all is an empty object', async () => {
+      const { withApi } = setup();
+      const req = request('POST', { cookie: BOTH });
+      expect(req.body).toBeNull();
+      const res = await withApi({ role: 'learner', guestMutation: 'session' }, async ({ input }) => input)(req);
+      expect(await res.json()).toEqual({});
+    });
+
     it('an empty body is still an empty object', async () => {
       const { withApi } = setup();
       const res = await withApi({ role: 'learner', guestMutation: 'session' }, async ({ input }) => input)(request('POST', { cookie: BOTH }));
