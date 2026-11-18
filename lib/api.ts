@@ -95,6 +95,45 @@ function errorResponse(code: ApiErrorCode, message?: string): Response {
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/**
+ * C23 (Sim, Nov 18, 2026): the largest request body any route reads, in bytes. A demo operating limit.
+ * It accommodates the compact JSON encoding of a maximum-length hand-off (lib/handoff-text.ts), Unicode
+ * and escapes included. JSON allows any amount of whitespace between tokens, so a valid request padded
+ * past this size is refused on purpose.
+ */
+export const MAX_BODY_BYTES = 65_536;
+
+/**
+ * Reads the body as UTF-8 and stops as soon as it passes MAX_BODY_BYTES. A Content-Length above the cap
+ * is refused before anything is read; the count of bytes actually received decides in every other case,
+ * so a missing or understated Content-Length changes nothing.
+ */
+async function readBody(req: Request): Promise<string> {
+  const declared = req.headers.get('content-length');
+  if (declared !== null && /^\d+$/.test(declared.trim()) && Number(declared) > MAX_BODY_BYTES) throw new ApiFailure('validation');
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new ApiFailure('validation');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 export function createApi(deps: ApiDeps) {
   return function withApi<I = Record<string, never>, R extends RouteRole = RouteRole>(
     opts: ApiOptions<I, R>,
@@ -119,7 +158,7 @@ export function createApi(deps: ApiDeps) {
         // Raw input: read the body once.
         let raw: Record<string, unknown> = {};
         if (mutation) {
-          const text = await req.text();
+          const text = await readBody(req);
           if (text.trim() !== '') {
             let parsed: unknown;
             try {

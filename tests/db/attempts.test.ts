@@ -357,6 +357,18 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       expect(await attemptsOf(l.id)).toHaveLength(5);
     });
 
+    it('a maximum-length hand-off of CR LF line breaks and one character submits through the size-capped route', async () => {
+      const l = await learner();
+      const id = await newAttempt(l);
+      const text = `x${'\r\n'.repeat(3999)}`;
+      expect((await submitAs(l, id, text)).status).toBe(200);
+      expect((await row(id)).transcript).toBe(text);
+      // Only line breaks: inside the byte cap, refused by the blank-transcript rule, nothing stored.
+      const blank = await newAttempt(l);
+      expect((await submitAs(l, blank, '\r\n'.repeat(4000))).status).toBe(400);
+      expect((await row(blank)).status).toBe('in_progress');
+    });
+
     it('a learner who is not a guest is not limited', async () => {
       const l = await learner({ guest: false });
       expect(l.session.isGuest).toBe(false);
