@@ -16,7 +16,9 @@
 - [VERIFIED, browser, local, fake provider, on `01d3ef0`, before the review fixes] counts with the fake label; paused; running → Check again → reclaim; failed → `/rescore` → counts; no scroll at 375 px.
 - [DONE, Sim Nov 17] Five boundary crossings approved and recorded with paths and reasons.
 - [DONE `739ec12`, `a487afe`] C27 "Check again" loop resolved in the panel (bounded at 210 s = lease + maxDuration; `not_started` without a notice offers no retry), browser-checked; prompt loading smoke-tested under local `next start` with no provider contact.
-- [PENDING Sim] The listed choices; preflight before rate and budget checks; panel wording (draft).
+- [DONE, Sim Nov 18] Part A follow-up closed: `next start` smoke and the 210 s check limit accepted; timeout wording "Your hand-off is saved. This page has stopped checking for a score."
+- [CHECKLIST] Hosted-access checklist (`PROJECT_STATE.md`): apply hosted 0003 before deploying the B4 routes; decide the token count before quota.
+- [PENDING Sim] Part B approval (B4 stays open). Other panel wording is draft.
 - [BLOCKED] Real call: Part B needs a key with a console cap plus Sim's go-ahead. **The Nov 16 gate stays missed.**
 - [BLOCKED] Public access: D2, D3, D10, hosted C21 then C20, hosted 0003, then Sim reopens guests.
 
@@ -36,7 +38,7 @@
 - No failing checks known.
 - Push risk: hosted 0003 (above).
 - Prompt file loading passed under local `next start` (smoke, Nov 18); Vercel file tracing is still unverified.
-- `countTokens` and a preflight audit row happen on every retry even when the learner is rate-limited or out of budget (approved order; Sim to decide).
+- `countTokens` and a preflight audit row happen on every retry even when the learner is rate-limited or out of budget (approved order); on the hosted-access checklist.
 - The SDK path is exercised only through mocks; the first real response shape is unseen.
 - Lease 120 s, timeout 30 s, `maxDuration` 90 s are demo defaults, not seen on Vercel.
 - With B6 possibly cut, held items have no review queue (C30). K04/D4 (audit rows keep quote fragments) must be settled before hosted guests reopen.
