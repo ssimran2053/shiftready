@@ -520,6 +520,8 @@ describe('hand-off panel: the C27 "Check again" loop (fix of Nov 17)', async () 
     expect(ps.retryRoute(s.view!)).toBeNull();
     expect(ps.retryLabel(s.view)).toBeNull();
     expect(ps.panelReducer(s, { type: 'check' })).toBe(s);
+    // Found in the browser check: the status line must not still invite a check.
+    expect(ps.scoringMessage(s.view)).toBe(labels.SAVED);
     expect(labels.SCORE_GAVE_UP).toMatch(/still saved/);
     expect(labels.SCORE_GAVE_UP).not.toMatch(/\bpass|\bfail|not (been )?(saved|submitted)/i);
     // Starting a new attempt is still possible.

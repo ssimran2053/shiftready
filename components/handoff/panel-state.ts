@@ -275,7 +275,8 @@ export function checkAction(o: HttpOutcome, at?: number): PanelAction {
 /** The status line for a submitted attempt, chosen by code from the reply. Every case says the text is saved. */
 export function scoringMessage(v: ScoringView | null): string {
   if (v === null || v.scoringStatus === 'succeeded') return SAVED;
-  if (v.scoringStatus === 'running') return SCORING_RUNNING;
+  // A closed `running` view (the check bound passed) no longer invites a check; the error line says why.
+  if (v.scoringStatus === 'running') return v.closed ? SAVED : SCORING_RUNNING;
   switch (v.notice) {
     case 'paused':
       return NOTICE_PAUSED;
