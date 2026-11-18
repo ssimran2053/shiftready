@@ -15,7 +15,7 @@ The Hack2skill template has 16 slides with fixed headings. Its headings are kept
 - **Team Name:** ShiftReady
 - **Team Size:** 1
 - **Problem Statement:** Challenge 06: Population and Workforce Health Early Warning
-- Subtitle, if the layout has room: ShiftReady: an early warning for hospital workforce readiness. Prototype. All data is synthetic.
+- Subtitle, if the layout has room: ShiftReady: an early warning for hospital workforce readiness. Prototype. The patient charts, seeded learner records and incident reports are synthetic.
 
 ## Slide 2: Team members
 
@@ -29,12 +29,12 @@ Rows 2 to 5 stay empty. Solo team.
 
 <!-- field:capability limit=1000 -->
 ```text
-ShiftReady is a solo project by a computer science student. I designed, built, tested and deployed the whole prototype in November 2026, with AI coding assistance: a Next.js and TypeScript web app, a Postgres database, an explainable early warning rule, a back-test harness, a scoring pipeline that pairs a Claude model with checks run by code, and guest access for judges. The repository has 1,229 automated tests, all passing locally on November 18 (measured).
+ShiftReady is a solo project by a computer science student. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. The work, all from November 2026, covers a Next.js and TypeScript web app, a Postgres database, an explainable early warning rule, a back-test harness, a scoring pipeline that pairs a Claude model with checks run by code, and guest access for judges. The repository has 1,229 automated tests, all passing locally on November 18 (measured).
 
-I am not a clinician, and no clinician has reviewed the content. Every clinical screen is labeled "Not clinically reviewed", and all patients, learners and incident reports are synthetic. The first step on the path to a pilot is review by qualified nursing educators and clinicians.
+I am not a clinician, and no clinician has reviewed the content. Clinical content is labeled "Not clinically reviewed". The patient charts, seeded learner records and incident reports are synthetic. The first step on the path to a pilot is review by qualified nursing educators and clinicians.
 ```
 
-Count: 746 of 1,000 characters, with spaces and line breaks (script; plain ASCII; 2 line breaks).
+Count: 779 of 1,000 characters, with spaces and line breaks (script; plain ASCII; 2 line breaks).
 
 ## Slide 4: Architecture or workflow diagram
 
@@ -58,7 +58,7 @@ One diagram with three bands. Each box carries its status tag.
 **Band 3, the stack:**
 
 - Browser, then a Next.js 16 and TypeScript app on Vercel, then Postgres on Supabase.
-- Every route passes one wrapper that checks the signed guest session, role, unit and ownership.
+- Protected pages and APIs check the signed guest session, role, unit and ownership on the server.
 - The Anthropic API is called from the server only. Each model call writes an audit row. A kill switch and a budget gate sit in front of it.
 
 Footnote on the slide: "A guest's own hand-off does not feed the demo Alert. The Alert is computed from seeded synthetic data at a fixed demo date."
@@ -77,7 +77,7 @@ Footnote on the slide: "A guest's own hand-off does not feed the demo Alert. The
 - The learner gets specific feedback as counts of key items, never a grade.
 - Nobody is singled out: views are unit-level, groups under 10 are not shown, and the views are not for employment, evaluation or disciplinary use.
 
-No real educator or learner has used ShiftReady yet.
+No formal user study or clinical evaluation has been conducted.
 
 ## Slide 6: How will success be measured?
 
@@ -99,17 +99,13 @@ Footnote: "The back-test generator and the alert rule share assumptions. This te
 
 ## Slide 7: Evidence supporting the approach
 
-**Published figures (from the project's research notes; not produced by this project)**
+**Published figure (not produced by this project)**
 
-| Figure | Source note |
-|---|---|
-| 9.0% of 1,222 new nurses scored acceptable on a readiness assessment | Kavanagh and Sharpnack, OJIN 2021 |
-| 22.7% of newly hired registered nurses left within a year | NSI 2026; includes new graduates and transfers |
-| 51.5% of 105 surveyed staff hesitate to call Rapid Response | SHM Converge 2026 |
-| Delayed rapid-response calls: adjusted odds ratio 1.79 for death (95% CI 1.43 to 2.27) | MERIT post-hoc analysis, 3,135 calls |
-| Misuse of AI chatbots is ranked the top health technology hazard for 2026 | ECRI |
+In site-specific 2020 year-to-date assessment data on 1,222 newly graduated nurses, 9% were rated in the acceptable range for a novice nurse.
 
-**[CONFIRM: these five figures and source notes are copied from `docs/02a` §1.2 and were not re-checked against the sources in this session.]**
+Source: Kavanagh, J. M., and Sharpnack, P. A. (2021). Crisis in Competency: A Defining Moment in Nursing Education. OJIN: The Online Journal of Issues in Nursing, 26(1), Manuscript 2, Table 1. doi:10.3912/OJIN.Vol26No01Man02
+
+Checked against the article page on Nov 18. The other four figures in `docs/02a` §1.2 were not verified and are left off the slide.
 
 **This project's own testing**
 
@@ -118,7 +114,7 @@ Footnote: "The back-test generator and the alert rule share assumptions. This te
 - 1,229 automated tests, all passing locally on Nov 18 (measured).
 - The live site was checked on Nov 18 through both guest buttons.
 
-**Not available:** a clinical study, a user study, or any test in a hospital.
+**Not done:** no formal user study or clinical evaluation has been conducted, and nothing was tested in a hospital.
 
 ## Slide 8: Data sources and legal right to use them
 
@@ -129,21 +125,22 @@ Footnote: "The back-test generator and the alert rule share assumptions. This te
 | Unit incident reports | Synthetic, from a generator with a fixed seed | Simranpal Singh | None: no real event | Generated by the project | No |
 | Back-test timelines | Simulated | Simranpal Singh | None | Generated by the project | No |
 | Scenario and scoring key | Written for this prototype; not clinically reviewed | Simranpal Singh | None | Written for this prototype | No |
-| Guest visitor data | A temporary guest profile, any typed hand-off, a keyed hash of the network address | The visitor and the project | Low; no name or account | The visitor accepts a notice first and is told not to enter real information | No name or contact detail. The address hash limits repeated sign-ups |
+| Guest visitor data | What the app stores for a visitor: a temporary guest profile, a keyed hash of the network address, and any hand-off text the visitor submits | Typed by the visitor; stored in the project's database | Free text from a real person; not classified | The visitor accepts a notice first, which says not to enter real information | No name, email or account is collected. The submitted text and the address hash come from a real visitor |
 
-- No real patient record, hospital document, electronic health record connection or real name is used.
-- A guest session lasts seven days. After that its data is eligible for deletion; deletion is not immediate.
-- When AI scoring is enabled, a submitted hand-off is sent to Anthropic's Claude API. Scoring is paused on the public site, so nothing a judge types there is sent to a model.
-- **[CONFIRM: provider data terms. The review of Anthropic's terms is still open in the records.]**
+- The patient charts, seeded learner records and incident reports are synthetic. No real patient record, hospital document or electronic health record connection is used.
+- A guest session lasts seven days. After that the guest profile, the address hash and the guest's attempts and feedback are eligible for deletion; deletion is not immediate.
+- Usage and audit records of AI scoring are kept after guest cleanup, and audit records can contain excerpts of a submitted hand-off.
+- Public scoring is paused, so nothing typed on the public site is sent to a model. When scoring is enabled, a submitted hand-off is sent to Anthropic's Claude API.
+- **[CONFIRM: provider retention terms are open until verified. No retention claim is made.]**
 
 ## Slide 9: Risks and safeguards
 
 | Area | Safeguard in the build | Limit that remains |
 |---|---|---|
 | Privacy | Unit-level views only; groups under 10 not shown; percentages rounded; synthetic data; a notice before use | A visitor could still type real information; this cannot be fully prevented |
-| Security | Model key on the server only; signed guest cookies; role, unit and ownership checked on every route; rate limits; a kill switch and budget gate for model calls | No row-level security or account system in this build (Planned) |
+| Security | Model key on the server only; signed guest cookies; role, unit and ownership checked on protected pages and APIs; rate limits; a kill switch and budget gate for model calls | No row-level security or account system in this build (Planned) |
 | Bias | None measured | Fairness is not measured. Synthetic data cannot show it |
-| Explainability | Each Alert shows its signals, weeks, baseline, threshold and rule version. Feedback quotes are the learner's own words, checked by code | Cues appear as numbers, not names, on the educator pages |
+| Explainability | Each Alert shows its signals, weeks, baseline, threshold and rule version. Code checks the model's evidence against the hand-off. The results page displays excerpts taken from the learner's submitted text | Cues appear as numbers, not names, on the educator pages |
 | Misuse | Training-only labels on every screen; "not for employment, evaluation, or disciplinary use"; no bedside mode | Users may ignore labels |
 | Human oversight | Educators can review the evidence behind an Alert. Huddle drafting and approval are planned. | The review queue for held items is Planned; held items stay held. No clinical review yet |
 | Failure modes | A missing or stale incident feed caps the level at Watch. A model reply that fails its checks is retried once, then no result is shown | In the synthetic back-test the rule is quiet but often late (sensitivity 33%). The live retry and an injected-instruction text were not run |
@@ -154,13 +151,13 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 
 ## Slide 11: Access for judges
 
-**Live site:** `https://shiftready-mauve.vercel.app`
+**Live site:** `https://shiftready-mauve.vercel.app` (a clickable link in the PDF)
 
 **No login or password.** The sign-in page has two guest buttons. Each shows a short notice first; choose "I understand, continue". Both can be used in the same browser.
 
 | Button | What you can do today |
 |---|---|
-| **Continue as Guest — Educator** | See the dashboard for synthetic unit 4-West at a fixed demo date: an Alert for recognizing deterioration (about 75% of learners missed a critical cue; 4 incident reports against a threshold of 2.875; seeded synthetic data), a Watch for fall safety, and a second unit that is not shown because its group is too small. Choose "Review evidence" to see both signals, the eight baseline weeks and the threshold. Read-only. |
+| **Continue as Guest — Educator** | See the dashboard for synthetic unit 4-West at a fixed demo date: an Alert for recognizing deterioration (about 75% of learners missed a critical cue; 4 incident reports against a threshold of 2.875; seeded synthetic data), a Watch for fall safety, and a card for a second unit, 3 North. 3 North's results are suppressed because the group is too small. Choose "Review evidence" to see both signals, the eight baseline weeks and the threshold. Read-only. |
 | **Continue as Guest — Learner** | Open "Bed 12: Patient hand-off", read the synthetic chart, choose "Start hand-off", type a hand-off and submit it. It is saved and locked, and the page says "Scoring is paused for this demo." |
 
 **Public AI scoring is paused.** No hand-off is scored on the live site and no results page opens there. The video shows the one stored result from a local build.
@@ -180,7 +177,7 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 - **Stakeholders:** unit nurse educators; nursing education and quality leaders; hospital privacy, security and IT teams.
 - **Integration:** none today. Import of a real incident feed and SMART on FHIR are Planned.
 - **Regulatory needs:** ShiftReady is a training tool on synthetic charts and is not for clinical decisions. A hospital would still review learner data, security and contracts. Accounts and row-level security come before any real user.
-- **Sustainability (modeled, untested):** the pricing assumption is up to $50,000 per unit per year. A published figure puts the average cost of one bedside registered nurse departure at $60,090 (NSI 2026). There is no evidence that ShiftReady reduces turnover.
+- **Sustainability:** not established. No pricing has been tested, and there is no evidence yet of an effect on outcomes.
 - **Ask:** introductions to nursing educators and clinicians who can review this work.
 
 ## Slide 13: Pre-existing IP and third-party materials
@@ -246,8 +243,6 @@ No text field in the template. Left unchanged.
 | 1 | 2 | Country, exactly as the portal's field lists it |
 | 2 | 2 | Age declaration |
 | 3 | 14 | Conflict-of-interest declaration ("None") |
-| 4 | 7 | The five published figures and their source notes |
-| 5 | 8 | Provider data terms |
-| 6 | 13 | Each sentence of the IP declaration; no reused earlier code |
-| 7 | 3, 13 | The sentences on AI assistance: keep, reword or remove |
-| 8 | 1 | Whether your name appears anywhere besides slides 2 and 13 |
+| 4 | 8 | Provider retention terms |
+| 5 | 13 | Each sentence of the IP declaration; no reused earlier code |
+| 6 | 1 | Whether your name appears anywhere besides slides 2 and 13 |

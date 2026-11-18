@@ -1,6 +1,6 @@
 # ShiftReady portal form answers (ticket S3)
 
-Draft for Sim's review, Wed Nov 18, 2026. Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. All patients, learners and incident reports are synthetic. Clinical content is not clinically reviewed.
+Draft for Sim's review, Wed Nov 18, 2026. Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
@@ -10,10 +10,10 @@ Counted by script on Nov 18 (section 5 gives the method).
 
 | Field | Limit | Count | Room left |
 |---|---:|---:|---:|
-| Project summary | 2,000 | 1,966 | 34 |
-| What was built during the challenge | 1,500 | 1,391 | 109 |
+| Project summary | 2,000 | 1,990 | 10 |
+| What was built during the challenge | 1,500 | 1,475 | 25 |
 | Project title | not known | 61 | n/a |
-| One-line description | not known | 127 | n/a |
+| One-line description | not known | 137 | n/a |
 
 ## 2. Long text fields
 
@@ -21,7 +21,7 @@ Counted by script on Nov 18 (section 5 gives the method).
 
 <!-- field:summary limit=2000 -->
 ```text
-ShiftReady is a prototype early warning for hospital workforce readiness. It helps a unit nurse educator see when many new nurses miss the same critical cue in practice, before that gap reaches a patient. All patients, learners and incident reports are synthetic. Clinical content is not clinically reviewed.
+ShiftReady is a prototype early warning for hospital workforce readiness. It shows a unit nurse educator when many new nurses miss the same critical cue in practice, so the educator can decide what to review. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 How it works. New nurses practice a typed patient hand-off on a synthetic chart (Bed 12). Per unit, the warning rule combines two signal types: practice misses on critical cues, and synthetic incident reports compared with an eight-week baseline. One signal alone is a quiet Watch. Two signals in the same cue family within 7 days raise an Alert. The dashboard explains each Alert: signals, weeks, baseline and threshold. Groups under 10 are not shown, and the views are not for employment, evaluation or disciplinary use.
 
@@ -36,7 +36,7 @@ Synthetic back-test results (10-seed mean): sensitivity 33% (target at least 80%
 
 <!-- field:built limit=1500 -->
 ```text
-All ShiftReady software was written in November 2026 by one computer science student, working solo. The first commit is dated November 9, 2026. The concept and written specifications came first, in October and early November 2026.
+I am one computer science student, working solo. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. All of the software was written in November 2026; the first commit is dated November 9, 2026. The concept and written specifications came first, in October and early November 2026.
 
 Built and running: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access with a notice, rate limits and a seven-day session; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,229 automated tests, all passing locally on November 18 (measured).
 
@@ -56,7 +56,7 @@ ShiftReady: an early warning for hospital workforce readiness
 
 <!-- field:oneline -->
 ```text
-A prototype that shows a nurse educator when many new nurses miss the same critical cue in practice, using synthetic data only.
+A prototype that shows a nurse educator when many new nurses miss the same critical cue in practice. Patient and unit data are synthetic.
 ```
 
 | Field | Answer | State |
@@ -92,5 +92,5 @@ A script read this file, took the text inside the fenced block that follows each
 
 | Field | Line breaks in the text |
 |---|---:|
-| Project summary | 8 (1,974 if each counts as two) |
-| What was built during the challenge | 8 (1,399 if each counts as two) |
+| Project summary | 8 (1,998 if each counts as two) |
+| What was built during the challenge | 8 (1,483 if each counts as two) |
