@@ -1,10 +1,10 @@
-# Handoff — Wed Nov 18, 2026 (hosted C21, C20 done; hosted guests reopened and checked live; S5 next)
+# Handoff — Wed Nov 18, 2026 (hosted guests open and checked live; records pushed to `b76c25b`; S5 incognito re-test and submission outstanding)
 
 ## 1. Current Objective
 **S5, with S4, S2, S3. Hosted judge access (C02) is open as of Nov 18.** REQ-NONFUNC-026, REQ-FUNC-008; S tickets REQ-NONFUNC-022, 027, 041, 042. Open in order, each on Sim's own approval: hosted patient-id rename (C21), hosted reseed (C20), reopen guest creation, S5 checks. In parallel: Sim's recording (S4), then S2 (deck) and S3 (form answers). **B4 and B5 stay unticked; hand-off scoring and results stay Partial.** Plan file of this session: `/Users/simranpalsingh/.claude/plans/gentle-honking-music.md`.
 
 ## 2. Repository State
-- Branch `main`. `origin/main` = `6616bb3` (pushed Nov 18, `93bf463..6616bb3`, 9 commits). Local is ahead by records commits only: `ee8285f`, `fd56669`, `0d61d13`, `85a5fb2` (hosted C21), `03e92c1` (hosted C20), and the reopening records commit. Confirm with `git status -sb`.
+- Branch `main`. `origin/main` = `b76c25b` (pushed Nov 18, `6616bb3..b76c25b`, six records commits). Local is ahead by the S5 pre-check records commit only. Confirm with `git status -sb`.
 - No uncommitted changes after the handoff commit. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
 - **Local database** (`shiftready_test`), read back after the last browser check: kill switch on, both budgets $0, audit rows 14. Dev server stopped.
 - **Hosted:** production serves `6616bb3` (Vercel deployment `3LontH9v4`). Hosted database (project ref `ojrblswdyizaucdnikln`, confirmed by Sim), read back Nov 18: patient id `synthetic-bed12` (C21 applied), kill switch on, both budgets 0, no price row, 0 audit rows. **Guest creation open since Nov 18 22:51 UTC: 168 hours, 10 per address per hour, 100 per hour.** 30 profiles, 4 guests, 14 attempts after the live check (two test guests and one test attempt from Claude's check, left to expire Nov 25). **Reseeded by Sim (C20): title "Bed 12: Patient hand-off", 4-West deterioration Alert unchanged.** Two unexpired guest profiles (expire 2026-11-24 02:14 UTC) and `access_limits.updated_at` 2026-11-17 02:15:08 UTC: observed, origin unconfirmed, left alone. Vercel's `MODEL_KILL_SWITCH` not read.
@@ -18,7 +18,9 @@
 - [VERIFIED, hosted, Nov 18] C21: dry run 46 + 1 + 1 rolled back with an identical read-back; apply `APPLIED: renamed`; second run `already_renamed`; internal id `7f34fad2-c6fc-4f3a-bb04-1386acb8150f` kept, old id nowhere, 20 chart lines and 1 scenario on the patient (CHANGELOG 2026-11-18, C21 hosted).
 - [VERIFIED, hosted, Nov 18] C20: seed run by Sim with `DEMO_AS_OF=2026-11-19T18:00:00-08:00`; read-back equals the local seed-owned data; non-seed attempt, both guests and `access_limits` unchanged; `readUnitWarnings` returns the Alert. No deployed page opened (CHANGELOG 2026-11-18, C20 hosted).
 - [VERIFIED, hosted, Nov 18] C02 reopened: fresh guest learner (neutral title, `Patient/synthetic-bed12` badge, hand-off saved, scoring paused) and fresh guest educator (4-West Alert, demo date Nov 19 6:00 PM PST) on the live site, in the app's browser pane; not a literal incognito window (CHANGELOG 2026-11-18, C02 reopened).
-- [BLOCKED on Sim] S5; reading Vercel's `DEMO_AS_OF` and `MODEL_KILL_SWITCH`; the recording and its runtime (S4 unticked); the rest of B4 Part B (not authorized); the token count before quota; pushing the local records commits.
+- [VERIFIED, hosted, Nov 18, after the redeploy, existing test sessions, not incognito] Educator demo date, Alert and the "Review evidence" drill-down; learner neutral title, badge and listed submission; database unchanged.
+- [NOT VERIFIED] That `shiftready-mauve.vercel.app` serves the `b76c25b` deployment (`5ReYX6fs2HA2Tt6t7gbbSSdKfwgo`): only the commit status and health 200 were seen.
+- [BLOCKED on Sim] S5 in a literal incognito window and the portal submission; the Vercel mapping check; reading Vercel's `DEMO_AS_OF` and `MODEL_KILL_SWITCH`; the recording and its runtime (S4 unticked); the rest of B4 Part B (not authorized); the token count before quota; pushing the local records commits.
 - [NOT STARTED] S2, S3; E6; B6.
 
 ## 4. Modified & Key Files
