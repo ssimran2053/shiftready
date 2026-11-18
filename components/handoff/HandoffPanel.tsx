@@ -48,6 +48,7 @@ import {
   type HttpOutcome,
   type ScoringView,
 } from './panel-state';
+import { resultsHref, SEE_ITEM_FEEDBACK } from '@/components/results/labels';
 
 function ScoringCounts({ view }: { view: ScoringView }) {
   const c = view.counts;
@@ -252,6 +253,11 @@ export function HandoffPanel({ scenarioId, profileId, openAttemptId }: { scenari
             {scoringMessage(state.view)}
           </p>
           {state.view ? <ScoringCounts view={state.view} /> : null}
+          {state.view?.counts && state.attemptId ? (
+            <p>
+              <a href={resultsHref(state.attemptId)}>{SEE_ITEM_FEEDBACK}</a>
+            </p>
+          ) : null}
           {retryLabel(state.view) ? (
             <button className="button button--primary" type="button" onClick={check} disabled={state.checking}>
               {state.checking ? CHECKING : retryLabel(state.view)}
