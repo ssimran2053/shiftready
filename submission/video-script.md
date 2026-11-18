@@ -1,0 +1,69 @@
+# ShiftReady video script (ticket S4)
+
+Draft for Sim's review; pending recording. REQ-NONFUNC-041; `docs/06b` §3. Written Wed Nov 18, 2026. Target 2:55, under the 3-minute limit. One narrator (Sim). Local footage.
+
+The video shows only what runs. There is no voice call, policy answer or huddle footage. No live scoring is shown: the results segment replays the stored Nov 18 result. Two different things are on screen, and the narration separates them: a **seeded unit-level Alert** (many synthetic learners and synthetic incident reports) and **one learner's stored result**.
+
+## 1. Script
+
+| Time | Words | Narration | On screen |
+|---|---|---|---|
+| 0:00-0:15 | 38 | "When one new nurse misses a cue in a hand-off, that is one moment. When many miss the same cue, nobody may see the pattern. ShiftReady is a prototype that looks for it. Everything shown here is synthetic." | Title, then the app with the synthetic-data banner |
+| 0:15-0:40 | 40 | "On synthetic 4-West, about 75% of learners missed the potassium cue in practice. The unit also recorded four reports across two categories, above its alert threshold. Together, those signals triggered this alert. One signal alone does not raise an Alert." | **Separate browser session.** `/educator`: Alert banner, then the drill-down. Caption: "Seeded synthetic unit data. 3 delayed-escalation and 1 missed-lab-follow-up reports; 4 against a threshold of 2.875" |
+| 0:40-1:00 | 41 | "Here's what one learner's hand-off feedback looks like. This Bed 12 hand-off was scored once by a Claude model, on November 18, on my local build. That original run took 9.46 seconds. This is the stored result, not a new run." | **Original guest pane.** `/learn`, "Your submitted hand-offs", the attempt's link. Caption: "One learner, one stored result. Local build. 9.46 s end to end: the original Nov 18 scoring run, one observation" |
+| 1:00-1:35 | 60 | "Results are counts, never a grade: 8 of 11 key items covered, 1 critical item missed. The hand-off never mentions potassium, so that cue is missed. Two more items depend on it: linking low potassium to rhythm risk, and following up the repeat lab. Code marks both Not counted. No credit, and no extra gaps. One missed cue, one gap." | Headline; counts 8 / 0 / 1 / 2 / 0; the "Critical item missed" card with "2 items that depend on it are not counted."; one dependent item with its sentence naming "Reports potassium 3.1 and the pending repeat BMP" |
+| 1:35-2:05 | 54 | "For a covered item, You said shows the learner's own words, cut from the submitted text and checked by code: 'His blood pressure has been falling, from 118 over 70 down to 90 over 58.' Select the missed item, and chart line 14 lights up. Select line 14, and its three items light up." | "Reports the low or falling blood pressure" with its quote. Then the three clicks of section 4: "Chart line #14" on the missed item (the page scrolls to line #14, highlighted), "3 key items" on line #14 (clears), "3 key items" again (the page scrolls back to the three highlighted items) |
+| 2:05-2:33 | 60 | "I tested the alert rule on simulated timelines. Across ten seeds, on average, it caught 33% of injected problems, and 25% of its alerts were true early warnings. Both miss their targets of 80 and 60%. False alerts averaged 0.07 per 26 control unit-weeks, inside the limit of 1. These are modeled numbers that test the logic, not real-world prediction." | `submission/backtest/MULTI_SEED.md` table with its limitation line. Caption: "Modeled. Sensitivity 33% (target at least 80%), positive predictive value 25% (target at least 60%), false Alerts 0.07 (target at most 1)" |
+| 2:33-2:55 | 37 | "Scoring and results are Partial: one live result on a local build, the rest on test rows, and hosted scoring is closed. Voice calls, policy answers and the educator huddle are planned. Nothing here is clinically reviewed." | Status table from `submission/feature-status.md`, then `/limitations`, then title |
+
+Captions are required and match the narration.
+
+## 2. Why the script can say this
+
+Read back from the stored result on Nov 18 (read-only):
+
+- The missed item is "Reports potassium 3.1 and the pending repeat BMP" (critical, chart line #14). The submitted hand-off does not mention potassium.
+- Two items depend on it: "Links low potassium and the loop diuretic to dysrhythmia risk" (also critical) and "States what to follow up and reassess, including the repeat BMP and blood pressure". Code stores both as blocked by the missed cue, and the page shows them as "Not counted".
+- The headline counts 1 critical item missed, not 2, because a blocked item is not a separate gap.
+- The quote is the learner's text at characters 99 to 171 of the submitted hand-off. The model's own quote is never displayed.
+- 9.46 s belongs to the original scoring run on Nov 18 only. Opening the stored result is not a scoring run.
+
+Number labels are in `submission/feature-status.md`, section 3.
+
+## 3. Recording rules
+
+- **Educator footage in a separate browser session** (Sim's own browser, not the app's browser pane). It needs an educator guest on the local database.
+- **Learner footage in the original guest pane only.** No sign-in, no cookie clearing and no new hand-off there. The local guest profile is valid until Nov 25.
+- **If the learner session is lost:** omit the results segment, or use fixture footage with an on-screen label "Test rows, not a model result". Sim chooses. The fake-scoring label on the results page has not been seen in a browser, so fixture footage needs that check first.
+- Before and after recording, read back: database kill switch on, daily and total budget $0.
+- Synthetic-data banner visible in every app shot. No speed-up of app footage.
+- If a segment runs long, cut "One signal alone does not raise an Alert." first.
+
+## 4. Rehearsal (Nov 18, learner path only)
+
+Run on the local dev server in the original guest pane, with the database kill switch on and both budgets $0, read back before and after. No sign-in, no submit, no model call. The three kinds of figure below are separate and are not added together here.
+
+**Narration word count (counted from section 1):** 38 + 40 + 41 + 60 + 54 + 60 + 37 = 330 words (counted by script from the table).
+
+**Estimated spoken duration (computed, not spoken):** 330 words at 150 words per minute is about 2:12 of speech, leaving about 0:43 of the 2:55 for clicks, scrolling and pauses. At 130 words per minute it is about 2:32. The densest segment is 2:05-2:33 (60 words in 28 s, about 129 words per minute); the next is 0:00-0:15 (38 words in 15 s, about 152 words per minute). Sim's read-through is the real measure.
+
+**Measured click timings (learner path, 1280 x 720 viewport):**
+
+| Step | Result | Measured |
+|---|---|---|
+| Open `/learn` | Guest session intact; "Your submitted hand-offs" lists the attempt with "See item feedback" | Server reply 73 ms, then 40 ms |
+| Click "See item feedback" | Results page with "8 of 11 key items covered \| 1 critical item missed" | Server reply 265 ms on the first load of the route, 25 ms after; 77 ms from click to headline on the second run |
+| Click "Chart line #14" on the missed item | Line #14 and its three items highlight; the page scrolls to line #14 | About 1.5 to 1.7 s of scrolling |
+| Click "3 key items" on line #14 | Highlight clears | Immediate |
+| Click "3 key items" on line #14 again | Line #14 and its three items highlight; the page scrolls back to the items | About 1.4 s of scrolling |
+
+**What the rehearsal changed in the script**
+- Selection is made with the buttons, not by clicking an item or a line itself: "Chart line #14" inside an item, and "3 key items" on the chart line.
+- The item list and the chart are stacked in one column at this width, about 2,800 px apart. An item and its chart line are never on screen together; each click scrolls to the other. Allow for both scrolls (about 3 s in all) inside 1:35-2:05.
+- The results page is titled "Bed 12: Falling Pressure and Low Potassium" and carries the synthetic banner and "Not clinically reviewed".
+- No console errors and no server errors during the rehearsal.
+
+**Not rehearsed**
+- The educator path (0:15-0:40). It needs a new educator guest in a separate browser session. Local guest creation is already open (100 per hour), so no limit needs changing, but creating the guest and accepting the notice are local writes left to Sim.
+- The spoken read-through and the full runtime.
+- Dev-server timings are from `next dev`; they are not timings of a production build.
