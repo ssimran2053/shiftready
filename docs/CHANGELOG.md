@@ -1092,3 +1092,28 @@ Commits `78b01c9` (attempt limit), `5c4e041` (body cap), `c755f10` (notice) and 
 - **15 consecutive full runs, by Vitest's exit status: 15 passed, 0 failed; 1,229 tests each; 7.4 to 7.9 s per run** (about 3 s before). `pnpm vitest run tests/db` and single-file runs work as before. CI was not run with this config.
 
 **Not done.** Push, deploy and the Vercel check; hosted rename (C21) and reseed (C20); reopening hosted guests; S5. Each needs Sim's separate approval.
+
+## 2026-11-18 — C21 applied to the hosted database: Bed 12 patient id is `synthetic-bed12` (Sim)
+
+Records only; no code changed. KNOWN_ISSUES C21, step toward C02 (REQ-NONFUNC-026, REQ-FUNC-008). Each step was approved separately by Sim on Nov 18: first the dry run and a read-back of the hosted settings, then the apply. **Nothing else was changed on the hosted database: no reseed (C20), no change to `access_limits`, no guest or session touched. Not pushed.**
+
+**Target (read, not assumed).** `aws-1-us-west-1.pooler.supabase.com:5432/postgres` (session pooler, C10), Supabase project ref `ojrblswdyizaucdnikln`, **confirmed by Sim against the dashboard**. PostgreSQL 17.11, `max_connections` 60; `schema_migrations`: `0001` and `0002` applied 2026-11-15 04:35 UTC, `0003` applied 2026-11-18 21:09 UTC. All read-backs ran inside a `read only` transaction from a scratch script (not committed) with `--env-file=.env.hosted`; the file itself was not read.
+
+**Before (hosted, about 22:36 UTC).** One patient, `synthea-bed12`, internal id `7f34fad2-c6fc-4f3a-bb04-1386acb8150f`; the old id 46 times in the bundle, once in `chart_json`, in one chart-line reference; `synthetic-bed12` nowhere. 20 chart lines, 1 scenario, title "Bed 12: Falling Pressure and Low Potassium". 28 profiles, 13 attempts, 2 units, 0 `audit_log` rows.
+
+**Dry run.** `pnpm tsx --env-file=.env.hosted scripts/rename-patient-id.ts --from synthea-bed12 --to synthetic-bed12`, exit 0: `DRY RUN (rolled back)`, replaced 46 + 1 + 1, left alone 20 chart lines and 1 scenario, old id elsewhere "nowhere". A second read-back was identical to the first (patient and scenario row versions, md5 of the bundle and of `chart_json`, a fingerprint over the 20 chart lines with their row versions), so the dry run saved nothing.
+
+**Apply (about 22:38 UTC).** The same command with `--apply`, exit 0: `APPLIED: renamed`, replaced 46 in the FHIR bundle, 1 in `chart_json`, 1 chart line reference; internal id unchanged. A further run without `--apply`: `NO CHANGE: already_renamed`.
+
+**Read-back after the apply.**
+- One patient, `synthetic-bed12`, the same internal id. New id: 46 in the bundle, 1 in `chart_json`, 1 chart-line reference (`Patient/synthetic-bed12`). Old id: 0, 0, 0, and the script's whole-schema search says "nowhere".
+- 20 chart lines, all on that patient; exactly 1 chart line was written by the apply transaction. 1 scenario, on that patient, row version unchanged.
+- Unchanged against the observed baseline: 28 profiles, 13 attempts, 2 units, 2 guest profiles, 0 `audit_log` rows, the three migrations, and the whole `access_limits` row including `updated_at`.
+
+**Hosted `access_limits`, read back for the first time by Claude; left as found.** Kill switch on; daily and total budget 0; `guest_creates_per_hour` 0; `guest_creates_per_addr_per_hour` 0; `guest_session_hours` null; `model_prices` empty. Vercel's `MODEL_KILL_SWITCH` variable was not read.
+
+**Observations (not explained; nothing changed).**
+- `access_limits.updated_at` is 2026-11-17 02:15:08 UTC (Nov 16, 6:15 PM Pacific). The records hold no hosted settings change after the Nov 14 close. **The reason for this update is unconfirmed.**
+- Two unexpired guest profiles exist, expiring 2026-11-24 02:14:10 and 02:14:34 UTC, which is 168 hours after about 02:14 UTC on Nov 17. With the 26 seeded profiles they make 28; there are 13 attempts against 12 seeded. **Whether these are the learner and educator sessions in Sim's Chrome is unconfirmed.** By Sim's instruction they are left to expire naturally.
+
+**Still open.** The hosted database holds the descriptive scenario title until the reseed (C20; same `DEMO_AS_OF`, C07). Reseeding, reopening guest creation and any push are separate decisions for Sim.
