@@ -4,11 +4,11 @@
 **Tickets B4 and B5 are both open and unticked.** B4: pipeline `b4.3` (`6e5beaf`), one paid probe succeeded on Nov 18 ("Nov 16 gate missed; first successful live score on Nov 18, 2026"); the rest of Part B is not authorized. B5: the results page is built locally (`9d311f9`) and checked on that one live result and on fixture rows. **Sim accepted the local implementation at `9d311f9` and the records at `917c524` on Nov 18, with B4 and B5 kept unticked and both features Partial.** Next is submission work (S1 to S5), with scoring and results labeled **Partial**. B5 plan: `/Users/simranpalsingh/.claude/plans/quirky-beaming-russell.md`. Measurements: CHANGELOG 2026-11-18 "B5 results page" and the Evidence Log row.
 
 ## 2. Repository State
-- Branch `main`, 20 commits ahead of `origin/main` (`a751aad`) before this handoff commit. **Not pushed.** Code: `6e5beaf` (`b4.3`), `9d311f9` (B5). Records: `917c524`. Confirm with `git status -sb`.
+- Branch `main`. **Pushed on Nov 18: `a751aad..93bf463` (21 commits); `origin/main` = `93bf463`.** The records commit after it is not pushed. The Vercel deploy the push triggers was not checked. Code: `6e5beaf` (`b4.3`), `9d311f9` (B5). Records: `917c524`. Confirm with `git status -sb`.
 - No uncommitted changes after the records commit. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
 - **Local database** (`shiftready_test` on `localhost`), read back after the B5 browser check: **kill switch on, daily and total budget $0.** No audit row was added by B5. Dev server stopped.
 - **`.env.local`:** Sim reports `MODEL_KILL_SWITCH=true` set and `SCORING_CALIBRATION_ATTEMPTS` removed (Nov 18). Not read by Claude; consistent with `pnpm build` passing.
-- **Hosted database:** unchanged. Migration 0003 not applied; old patient id and title (C21, C20); guests closed; no key on Vercel.
+- **Hosted database:** migration 0003 applied by Sim on Nov 18 (`Applied: 0003_scoring_runs.sql`, Sim's terminal output; not read by Claude). Still: old patient id and title (C21, C20); guests closed; no key on Vercel.
 
 ## 3. State of Play
 - [VERIFIED on the tree committed as `9d311f9`] `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,207 passed, 30 files; `pnpm build` passed with `/learn/attempts/[id]/results`. Subagent review: no leak or access gap; 3 defects fixed with tests; not repeated after the fixes.
@@ -17,7 +17,8 @@
 - [NOT SEEN IN A BROWSER] The panel's "See item feedback" link after a fresh scoring run; the fake-scoring label on the results page.
 - [IN PROGRESS] Nothing.
 - [BLOCKED on Sim] The rest of B4 Part B (six texts and the exact-text repeat; $0.44 reserved each, $2.64 for six). Not authorized.
-- [BLOCKED on Sim] Push; hosted 0003 (before any push); D2, D3, D10; hosted C21 then C20; reopening guests; the token count before quota.
+- [DONE Nov 18] Hosted 0003 (Sim) and the push of `a751aad..93bf463`. [NOT CHECKED] The Vercel deploy.
+- [BLOCKED on Sim] D2, D3, D10; hosted C21 then C20; reopening guests; the token count before quota; any further push.
 - [NOT STARTED] S1 to S5; E6; B6.
 
 ## 4. Modified & Key Files
