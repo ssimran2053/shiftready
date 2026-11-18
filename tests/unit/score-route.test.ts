@@ -20,9 +20,12 @@ import { ModelActionError, ProviderError, runModelAction, type ModelActionDeps }
 import type { Sql } from '@/lib/db';
 import { resolveHandoffItems, type CausalKeyItem } from '@/lib/scoring/causal';
 import {
+  assertScoringConfig,
   buildCountRequest,
   buildScoringRequest,
+  COMMENT_MAX,
   createSdkClient,
+  cutComment,
   fakeClient,
   freezeRun,
   handleResponse,
@@ -32,6 +35,8 @@ import {
   readScoringBounds,
   restoreTarget,
   runMetadata,
+  scoringAttempts,
+  scoringConfig,
   scoringProviderMode,
   ScoringConfigError,
   SCORING_ATTEMPTS,
@@ -132,7 +137,7 @@ describe('request builder (SDD §7.5, CLAUDE.md §6)', () => {
 
   it('run metadata carries the identities, and `fake: true` only for fake runs', () => {
     const real = runMetadata(frozen());
-    expect(real).toMatchObject({ schema: 1, model: 'claude-sonnet-5-5', sdkVersion: '1.7.0', effort: 'medium', thinking: 'adaptive', maxTokens: 16_000, promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.2', buildId: 'local' });
+    expect(real).toMatchObject({ schema: 1, model: 'claude-sonnet-5-5', sdkVersion: '1.7.0', effort: 'medium', thinking: 'adaptive', maxTokens: 16_000, promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.3', buildId: 'local' });
     expect(real).not.toHaveProperty('fake');
     expect(runMetadata(frozen({ fake: true }))).toMatchObject({ fake: true });
   });
@@ -175,6 +180,40 @@ describe('configuration', () => {
     for (const k of Object.keys(ENV_OK)) expect(readScoringBounds({ ...ENV_OK, [k]: undefined })).toBeNull();
     expect(readScoringBounds({ ...ENV_OK, SCORING_MODEL: 'claude-opus-5-5' })).toBeNull();
     for (const bad of ['0', '-1', '1.5', '1e4', ' 300', 'abc', '9007199254740993']) expect(readScoringBounds({ ...ENV_OK, SCORING_MAX_INPUT_TOKENS: bad })).toBeNull();
+  });
+
+  it('calibration attempts: unset is two, "1" is one locally, refused in production and Vercel, other values give no bounds', () => {
+    expect(scoringAttempts({})).toBe(2);
+    expect(SCORING_ATTEMPTS).toBe(2);
+    expect(scoringAttempts({ SCORING_CALIBRATION_ATTEMPTS: '1', NODE_ENV: 'development' })).toBe(1);
+    expect(readScoringBounds(ENV_OK)!.attempts).toBe(2);
+    expect(readScoringBounds({ ...ENV_OK, SCORING_CALIBRATION_ATTEMPTS: '1' })!.attempts).toBe(1);
+    for (const bad of ['0', '2', '3', '', ' 1', '1.0', '01', 'one', '-1']) {
+      expect(scoringAttempts({ SCORING_CALIBRATION_ATTEMPTS: bad })).toBeNull();
+      expect(readScoringBounds({ ...ENV_OK, SCORING_CALIBRATION_ATTEMPTS: bad })).toBeNull();
+    }
+    for (const where of [{ NODE_ENV: 'production' }, { VERCEL: '1' }, { VERCEL: '' }, { VERCEL_ENV: 'preview' }, { VERCEL_ENV: 'production' }]) {
+      for (const v of ['1', '2', '']) {
+        expect(() => scoringAttempts({ SCORING_CALIBRATION_ATTEMPTS: v, ...where })).toThrow(ScoringConfigError);
+        expect(() => readScoringBounds({ ...ENV_OK, SCORING_CALIBRATION_ATTEMPTS: v, ...where })).toThrow(ScoringConfigError);
+      }
+      // Unset: production and Vercel run normally with two attempts.
+      expect(readScoringBounds({ ...ENV_OK, ...where })!.attempts).toBe(2);
+    }
+    // The route modules refuse to load (assertScoringConfig), not only the request.
+    expect(() => assertScoringConfig({ SCORING_CALIBRATION_ATTEMPTS: '1', NODE_ENV: 'production' })).toThrow(ScoringConfigError);
+    expect(() => assertScoringConfig({ SCORING_CALIBRATION_ATTEMPTS: '1', VERCEL: '1' })).toThrow(ScoringConfigError);
+    expect(() => assertScoringConfig({ SCORING_CALIBRATION_ATTEMPTS: '1', VERCEL_ENV: 'preview' })).toThrow(ScoringConfigError);
+    expect(() => assertScoringConfig({ SCORING_CALIBRATION_ATTEMPTS: '1', NODE_ENV: 'development' })).not.toThrow();
+    expect(() => assertScoringConfig({ NODE_ENV: 'production', VERCEL: '1' })).not.toThrow();
+    // The run identity tells a one-attempt run from a two-attempt run.
+    const one = readScoringBounds({ ...ENV_OK, SCORING_CALIBRATION_ATTEMPTS: '1' })!;
+    expect(scoringConfig(one).attempts).toBe(1);
+    expect(freezeRun({ runId: randomUUID(), keyId: randomUUID(), keyVersion: '1.0', items: ITEMS, promptText: 'PROMPT', bounds: one, env: {}, fake: false }).configHash).not.toBe(frozen().configHash);
+    // One generation call is one HTTP request: SDK retries are off.
+    sdkCtor.mockClear();
+    createSdkClient('test-key');
+    expect(sdkCtor).toHaveBeenCalledWith(expect.objectContaining({ maxRetries: 0 }));
   });
 
   it('margin: a decimal from 0 to 1 with at most six places', () => {
@@ -228,7 +267,14 @@ describe('response handling: B3 exactly once per response', () => {
     ['invalid_json', response('{not json')],
     ['schema_failure', response(JSON.stringify({ items: [] }))],
     ['schema_failure', response(JSON.stringify({ ...goodOutput(), items: [{ ...goodOutput().items[0], verdict: 'blocked_by_unrecognized_cue' }] }))],
-    ['schema_failure', response(JSON.stringify({ ...goodOutput(), items: [{ ...goodOutput().items[0], comment: 'x'.repeat(201) }] }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), items: goodOutput().items.map((i, n) => (n === 0 ? { ...i, comment: 7 } : i)) }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), sbarOrderComment: 7 }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), sbarOrderComment: null }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), cexComments: [{ domain: 'content', comment: 7 }] }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), cexComments: null }))],
+    // b4.3: a fourth mini-CEX entry is dropped only when it is valid; an invalid one still fails the response.
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), cexComments: [...['setting', 'content', 'organization'].map((domain) => ({ domain, comment: 'ok' })), { domain: 'bedside_manner', comment: 'ok' }] }))],
+    ['schema_failure', response(JSON.stringify({ ...goodOutput(), cexComments: [...['setting', 'content', 'organization'].map((domain) => ({ domain, comment: 'ok' })), { domain: 'content' }] }))],
     ['causal_input', response(JSON.stringify({ ...goodOutput(), items: goodOutput().items.slice(0, 2) }))],
     ['causal_input', response(JSON.stringify({ ...goodOutput(), items: [...goodOutput().items, goodOutput().items[0]] }))],
     ['causal_input', response(JSON.stringify({ ...goodOutput(), items: [...goodOutput().items.slice(0, 2), { ...goodOutput().items[2], keyItemId: randomUUID() }] }))],
@@ -245,6 +291,68 @@ describe('response handling: B3 exactly once per response', () => {
     expect((err as ProviderError).usage).toEqual({ inputTokens: 100, outputTokens: 50 });
     expect((err as ProviderError).final).toBe(false);
     expect(spy.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  describe('display text (b4.3): shortened in code, the original HandoffScore is the final check', () => {
+    const withComment = (comment: string) => ({ ...goodOutput(), items: goodOutput().items.map((i, n) => (n === 0 ? { ...i, comment } : i)) });
+    const cex = (n: number, comment = 'ok') => ['setting', 'organization', 'communication', 'content', 'clinical_judgment'].slice(0, n).map((domain) => ({ domain, comment }));
+
+    it('a 201-character item comment is accepted, stored form is 200, and the change is recorded; raw is untouched', () => {
+      const out = withComment('x'.repeat(201));
+      const r = handleResponse(response(JSON.stringify(out)), TRANSCRIPT, keyItems());
+      expect(r.output.items[0]!.comment).toBe('x'.repeat(200));
+      expect(r.adjustments).toEqual({ shortenedComments: [{ field: 'items.comment', keyItemId: out.items[0]!.keyItemId, originalLength: 201 }], droppedCexEntries: 0 });
+      expect(HandoffScore.safeParse(r.output).success).toBe(true);
+      expect(r.raw).toEqual(out);
+      expect((r.raw as typeof out).items[0]!.comment).toHaveLength(201);
+    });
+
+    it('a cutoff that falls inside an emoji ends on a whole character (199 units), and passes the original schema', () => {
+      const comment = 'x'.repeat(199) + '😀' + ' tail';
+      expect(comment.charCodeAt(199)).toBeGreaterThanOrEqual(0xd800);
+      expect(comment.charCodeAt(199)).toBeLessThanOrEqual(0xdbff);
+      const r = handleResponse(response(JSON.stringify(withComment(comment))), TRANSCRIPT, keyItems());
+      const stored = r.output.items[0]!.comment;
+      expect(stored).toBe('x'.repeat(199));
+      expect(stored).toHaveLength(199);
+      // No lone surrogate: the stored text survives a UTF-8 round trip unchanged.
+      expect(Buffer.from(stored, 'utf8').toString('utf8')).toBe(stored);
+      expect(HandoffScore.safeParse(r.output).success).toBe(true);
+      expect(r.adjustments.shortenedComments).toEqual([expect.objectContaining({ field: 'items.comment', originalLength: comment.length })]);
+      // An emoji that ends exactly at the limit is kept whole.
+      expect(cutComment('x'.repeat(198) + '😀' + 'yy')).toBe('x'.repeat(198) + '😀');
+      expect(cutComment('x'.repeat(198) + '😀')).toHaveLength(COMMENT_MAX);
+      // Text that was already malformed: a lone high surrogate at the cut is removed; the cut itself never
+      // creates a lone surrogate, and it does not repair one the provider sent elsewhere.
+      expect(cutComment('x'.repeat(199) + '\ud83d' + 'yy')).toBe('x'.repeat(199));
+      expect(cutComment('x'.repeat(199) + '\ude00' + 'yy')).toBe('x'.repeat(199) + '\ude00');
+    });
+
+    it('exactly 200 characters and exactly three mini-CEX entries are untouched and nothing is recorded', () => {
+      const out = { ...withComment('y'.repeat(200)), sbarOrderComment: 'z'.repeat(200), cexComments: cex(3, 'c'.repeat(200)) };
+      const r = handleResponse(response(JSON.stringify(out)), TRANSCRIPT, keyItems());
+      expect(r.output).toEqual(out);
+      expect(r.adjustments).toEqual({ shortenedComments: [], droppedCexEntries: 0 });
+    });
+
+    it('four valid mini-CEX entries: the first three are kept and one drop is recorded, separately from shortening', () => {
+      const out = { ...goodOutput(), sbarOrderComment: 's'.repeat(250), cexComments: [...cex(2), { domain: 'communication', comment: 'c'.repeat(300) }, { domain: 'content', comment: 'd'.repeat(999) }] };
+      const r = handleResponse(response(JSON.stringify(out)), TRANSCRIPT, keyItems());
+      expect(r.output.cexComments).toEqual([...cex(2), { domain: 'communication', comment: 'c'.repeat(200) }]);
+      expect(r.output.sbarOrderComment).toBe('s'.repeat(200));
+      expect(r.adjustments).toEqual({
+        shortenedComments: [{ field: 'sbarOrderComment', originalLength: 250 }, { field: 'cexComments.comment', index: 2, originalLength: 300 }],
+        droppedCexEntries: 1,
+      });
+      expect((r.raw as typeof out).cexComments).toHaveLength(4);
+    });
+
+    it('verdict, evidence, certainty and ids are never changed by shortening', () => {
+      const out = withComment('x'.repeat(500));
+      const r = handleResponse(response(JSON.stringify(out)), TRANSCRIPT, keyItems());
+      const strip = (o: { items: { comment: string }[] }) => o.items.map(({ comment: _c, ...rest }) => rest);
+      expect(strip(r.output)).toEqual(strip(out));
+    });
   });
 
   it('usage counts every billed input category', () => {
@@ -283,6 +391,20 @@ describe('response handling: B3 exactly once per response', () => {
     expect(r.attempts).toBe(2);
     expect(d.writeAudit).toHaveBeenCalledTimes(2);
     expect(kept.get(r.attempts)).toBe(spy.mock.results[spy.mock.results.length - 1]!.value);
+  });
+
+  it('with one attempt reserved, a retryable failure makes exactly one call (calibration probe)', async () => {
+    const d = deps();
+    const gen = vi.fn(async () => response(JSON.stringify({ items: 'x' })));
+    const err = await runModelAction(fakeSql, { ...spec, bounds: { ...spec.bounds, attempts: 1 } }, async () => {
+      const raw = await gen();
+      handleResponse(raw, TRANSCRIPT, keyItems());
+      return { output: null };
+    }, d).catch((e: unknown) => e);
+    expect(err).toMatchObject({ reason: 'provider_failed' });
+    expect(gen).toHaveBeenCalledTimes(1);
+    expect(d.startAttempt).toHaveBeenCalledTimes(1);
+    expect(d.writeAudit).toHaveBeenCalledTimes(1);
   });
 
   it('two failures give provider_failed after exactly two calls', async () => {
@@ -360,12 +482,12 @@ describe('pipeline identity', () => {
     'lib/scoring/quotes.ts': '49e98834bc6cc8f1256d4aaa254b397974a78fb6ef66874d368154bde92ed7b0',
     'lib/confidence.ts': '8988b78f5a0e3bbedde3ef4d29e82ed6b58464c5cfb8ff4516f5be1f74a7794d',
     'lib/scoring/causal.ts': '17c40c520eb4b45fd390fd53fcc9ef16436b4637a5c200b0139a062c8c0aff2f',
-    'lib/scoring.ts': '637487c050439363fe3d5fddc27a6323b8510c7a79dde8ee2726bd70c219cf43',
+    'lib/scoring.ts': '6728ff42ffbba0ee7a375966288541e04be8ac084fa696a95b1fdd9fab3f92d8',
     'prompts/handoff-score.v2.md': '6d7c7155e8b6dff0d53aea6e8f7145687161a7170ac4e5c023ecf02ff18eee71',
     'lib/ai/anthropic.ts': 'bf01aaf7e544d4ba9f0df9db672b08c3654282a293c79a279e18676a98331e9e',
   };
   it(`pipeline version ${SCORING_PIPELINE_VERSION} matches the pinned source hashes`, () => {
-    expect(SCORING_PIPELINE_VERSION).toBe('b4.2');
+    expect(SCORING_PIPELINE_VERSION).toBe('b4.3');
     const actual = Object.fromEntries(Object.keys(PINS).map((f) => [f, createHash('sha256').update(read(f)).digest('hex')]));
     expect(actual).toEqual(PINS);
   });

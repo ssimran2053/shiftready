@@ -370,7 +370,7 @@ describe.skipIf(!url)('B4 scoring runs (submit, rescore, recovery, storage)', ()
       expect(gen.request_id).not.toBe(pre.request_id);
       const sj = f!.scoring_json;
       expect(sj).toMatchObject({ schema: 1, runId: a.scoring_run_id, actionId: gen.request_id, preflightAuditId: pre.id, attemptsUsed: 1,
-        promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.2', buildId: 'local', keyVersion: '1.0', fake: false, sbarOrderComment: 'order' });
+        promptVersion: 'handoff-score.v2', pipelineVersion: 'b4.3', buildId: 'local', keyVersion: '1.0', fake: false, sbarOrderComment: 'order' });
       expect((sj.coverage as Record<string, number>).underReview).toBe(body.underReviewCount);
       expect(sj.inputs).toMatchObject({ promptText: expect.stringContaining('<transcript>') });
       expect((sj.inputs as { keySnapshot: unknown[] }).keySnapshot).toHaveLength(11);
@@ -492,6 +492,102 @@ describe.skipIf(!url)('B4 scoring runs (submit, rescore, recovery, storage)', ()
       expect(await json(await r.submit(l, id))).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'failed' });
       expect((await attempt(id)).x).toBe(a.x);
       expect(c.calls.gen).toBe(2);
+    });
+
+    it('calibration probe (SCORING_CALIBRATION_ATTEMPTS=1): a retryable failure makes exactly one generation call, one marker, one audit row', async () => {
+      await setLimits({});
+      const c = counting({ mode: 'fake_fail' });
+      const r = routes({ client: c.factory, env: { ...ENV, SCORING_CALIBRATION_ATTEMPTS: '1' } });
+      const l = await learner();
+      const id = await r.start(l);
+      expect(await json(await r.submit(l, id))).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'failed', scoringNotice: 'failed' });
+      expect(c.calls).toEqual({ count: 1, gen: 1 });
+      const usage = await usageOf(l.id);
+      expect(usage).toHaveLength(1);
+      expect(usage[0]!.attempts_started).toBe(1);
+      const [reserved] = await sql<{ attempts_reserved: number; reserved_microusd: string }[]>`select attempts_reserved, reserved_microusd::text from model_usage where actor_id = ${l.id}`;
+      // One call at the bounds: 30,000 x $2/M + 16,000 x $10/M = $0.22.
+      expect(reserved).toEqual({ attempts_reserved: 1, reserved_microusd: '220000' });
+      expect((await auditsOf(id)).filter((x) => x.flow === 'handoff_score')).toHaveLength(1);
+      expect(await feedbackOf(id)).toHaveLength(0);
+    });
+
+    it('default (setting unset): the same failure reserves and makes two generation calls ($0.44 reserved)', async () => {
+      await setLimits({});
+      const c = counting({ mode: 'fake_fail' });
+      const r = routes({ client: c.factory });
+      const l = await learner();
+      const id = await r.start(l);
+      expect((await json(await r.submit(l, id))).scoringStatus).toBe('failed');
+      expect(c.calls).toEqual({ count: 1, gen: 2 });
+      const [reserved] = await sql<{ attempts_reserved: number; reserved_microusd: string }[]>`select attempts_reserved, reserved_microusd::text from model_usage where actor_id = ${l.id}`;
+      expect(reserved).toEqual({ attempts_reserved: 2, reserved_microusd: '440000' });
+    });
+
+    it('the calibration setting in production or Vercel, or with a bad value: no provider call of any kind', async () => {
+      await setLimits({});
+      for (const extra of [{ NODE_ENV: 'production' }, { VERCEL: '1' }, { VERCEL_ENV: 'preview' }]) {
+        const c = counting();
+        const r = routes({ client: c.factory, env: { ...ENV, SCORING_CALIBRATION_ATTEMPTS: '1', ...extra } });
+        const l = await learner();
+        const id = await r.start(l);
+        const res = await r.submit(l, id);
+        expect(res.status).toBeGreaterThanOrEqual(500);
+        // The refusal text stays in the server log; the client gets the generic error.
+        const text = await res.text();
+        expect(text).not.toMatch(/SCORING_|calibration|Vercel|production/i);
+        expect(c.calls).toEqual({ count: 0, gen: 0 });
+        // The submission itself is saved and locked; only scoring was refused, and nothing is left running.
+        expect(await attempt(id)).toMatchObject({ status: 'submitted', scoring_status: 'not_started', transcript: TEXT, scoring_run_id: null });
+        expect(await auditsOf(id)).toHaveLength(0);
+        expect(await usageOf(l.id)).toHaveLength(0);
+      }
+      for (const bad of ['0', '2', '3', '', 'one']) {
+        const c = counting();
+        const r = routes({ client: c.factory, env: { ...ENV, SCORING_CALIBRATION_ATTEMPTS: bad } });
+        const l = await learner();
+        const id = await r.start(l);
+        expect(await json(await r.submit(l, id))).toEqual({ attemptId: id, status: 'submitted', scoringStatus: 'not_started', scoringNotice: 'unavailable' });
+        expect(c.calls).toEqual({ count: 0, gen: 0 });
+      }
+    });
+
+    it('b4.3: over-length comments and a fourth mini-CEX entry are stored shortened with no retry; the audit row keeps the raw response', async () => {
+      await setLimits({});
+      const long = 'L'.repeat(199) + '😀' + ' and more';
+      const out = variantOutput('h4_covered');
+      out.items[0]!.comment = long;
+      out.sbarOrderComment = 'S'.repeat(201);
+      out.cexComments = ['setting', 'organization', 'communication', 'content'].map((domain) => ({ domain, comment: 'fine' }));
+      const c = counting({ gen: async () => raw(out) });
+      const r = routes({ client: c.factory });
+      const l = await learner();
+      const id = await r.start(l);
+      expect((await json(await r.submit(l, id))).scoringStatus).toBe('succeeded');
+      expect(c.calls).toEqual({ count: 1, gen: 1 });
+      const [f] = await feedbackOf(id);
+      expect(f!.scoring_json.attemptsUsed).toBe(1);
+      expect(f!.scoring_json.sbarOrderComment).toBe('S'.repeat(200));
+      expect(f!.scoring_json.shortenedComments).toEqual([
+        { field: 'items.comment', keyItemId: out.items[0]!.keyItemId, originalLength: long.length },
+        { field: 'sbarOrderComment', originalLength: 201 },
+      ]);
+      expect(f!.scoring_json.droppedCexEntries).toBe(1);
+      const [stored] = await sql<{ comment: string }[]>`select comment from feedback_items where feedback_id = ${f!.id} and key_item_id = ${out.items[0]!.keyItemId}`;
+      expect(stored!.comment).toBe('L'.repeat(199));
+      const [cexRow] = await sql<{ n: number }[]>`select jsonb_array_length(cex_comments_json) as n from feedback where id = ${f!.id}`;
+      expect(cexRow!.n).toBe(3);
+      const gen = (await auditsOf(id)).filter((x) => x.flow === 'handoff_score');
+      expect(gen).toHaveLength(1);
+      expect(gen[0]!.output_json).toEqual({ attempt: 1, ok: true, output: out });
+      // A run with nothing to shorten records empty values, not missing ones.
+      const l2 = await learner();
+      const plain = routes({ client: counting({ gen: async () => raw(variantOutput('h4_covered')) }).factory });
+      const id2 = await plain.start(l2);
+      await plain.submit(l2, id2);
+      const [f2] = await feedbackOf(id2);
+      expect(f2!.scoring_json.shortenedComments).toEqual([]);
+      expect(f2!.scoring_json.droppedCexEntries).toBe(0);
     });
 
     it('paused by either kill switch: transcript saved, zero token-count and generation calls, no reservation or audit row', async () => {

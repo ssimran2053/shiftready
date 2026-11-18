@@ -50,7 +50,7 @@ import {
 // ---------------------------------------------------------------------------
 
 /** Changes with any change to the pinned pipeline files (tests/unit/score-route.test.ts). */
-export const SCORING_PIPELINE_VERSION = 'b4.2';
+export const SCORING_PIPELINE_VERSION = 'b4.3';
 export const SCORING_PROMPT_VERSION = 'handoff-score.v2';
 export const SCORING_REQUIRED_MODEL = 'claude-sonnet-5-5';
 export const SCORING_EFFORT = 'medium';
@@ -58,6 +58,10 @@ export const SCORING_EFFORT = 'medium';
 export const SCORING_SDK_VERSION = '1.7.0';
 /** One retry: at most two generation calls, both reserved up front. SDK retries are off. */
 export const SCORING_ATTEMPTS = 2;
+/** Display comments are stored at no more than this many UTF-16 units (SDD §7.5). */
+export const COMMENT_MAX = 200;
+/** At most this many mini-CEX comments are stored (SDD §7.5). */
+export const CEX_MAX = 3;
 export const SCORING_PROVIDER_TIMEOUT_MS = 30_000;
 /** Route maxDuration in seconds; the two route files repeat it as a literal (Next needs a static value). */
 export const SCORING_MAX_DURATION_S = 90;
@@ -71,27 +75,71 @@ const SBAR_ORDER = ['S', 'B', 'A', 'R', 'READBACK'];
 // Structured output (SDD §7.5)
 // ---------------------------------------------------------------------------
 
+const VERDICT = z.enum(['covered', 'partial', 'missed']);
+const CERTAINTY = z.enum(['high', 'medium', 'low']);
+const CEX_DOMAIN = z.enum(['setting', 'organization', 'communication', 'content', 'clinical_judgment', 'professionalism']);
+
+/** The contract (SDD §7.5): sent to the API as the output format, and the final check before B3 and storage. */
 export const HandoffScore = z.object({
   items: z.array(
     z.object({
       keyItemId: z.string().uuid(),
-      verdict: z.enum(['covered', 'partial', 'missed']),
+      verdict: VERDICT,
       evidence: z.string(),
-      comment: z.string().max(200),
-      certainty: z.enum(['high', 'medium', 'low']),
+      comment: z.string().max(COMMENT_MAX),
+      certainty: CERTAINTY,
     }),
   ),
-  sbarOrderComment: z.string().max(200),
-  cexComments: z
-    .array(
-      z.object({
-        domain: z.enum(['setting', 'organization', 'communication', 'content', 'clinical_judgment', 'professionalism']),
-        comment: z.string().max(200),
-      }),
-    )
-    .max(3),
+  sbarOrderComment: z.string().max(COMMENT_MAX),
+  cexComments: z.array(z.object({ domain: CEX_DOMAIN, comment: z.string().max(COMMENT_MAX) })).max(CEX_MAX),
 });
 export type HandoffScoreOutput = z.infer<typeof HandoffScore>;
+
+/**
+ * First check of a provider response (Sim, Nov 18; pipeline b4.3). The API does not enforce string lengths
+ * or array sizes (the SDK removes them from the schema it sends), so a response is not failed for a long
+ * display comment or a fourth mini-CEX entry. Everything else is as strict as HandoffScore: every item and
+ * every mini-CEX entry, including a fourth or later one, must be valid.
+ */
+const HandoffScoreLenient = z.object({
+  items: z.array(z.object({ keyItemId: z.string().uuid(), verdict: VERDICT, evidence: z.string(), comment: z.string(), certainty: CERTAINTY })),
+  sbarOrderComment: z.string(),
+  cexComments: z.array(z.object({ domain: CEX_DOMAIN, comment: z.string() })),
+});
+
+export type ShortenedComment =
+  | { field: 'items.comment'; keyItemId: string; originalLength: number }
+  | { field: 'sbarOrderComment'; originalLength: number }
+  | { field: 'cexComments.comment'; index: number; originalLength: number };
+/** What code changed in the provider's display text before storage. The audit row keeps the response as returned. */
+export type OutputAdjustments = { shortenedComments: ShortenedComment[]; droppedCexEntries: number };
+
+/** At most COMMENT_MAX UTF-16 units, never ending inside a surrogate pair. */
+export function cutComment(s: string): string {
+  if (s.length <= COMMENT_MAX) return s;
+  const last = s.charCodeAt(COMMENT_MAX - 1);
+  return s.slice(0, last >= 0xd800 && last <= 0xdbff ? COMMENT_MAX - 1 : COMMENT_MAX);
+}
+
+/** Shortens display comments and keeps the first CEX_MAX mini-CEX entries. Verdicts, evidence and ids are untouched. */
+export function shortenDisplayText(o: z.infer<typeof HandoffScoreLenient>): { output: z.infer<typeof HandoffScoreLenient>; adjustments: OutputAdjustments } {
+  const shortenedComments: ShortenedComment[] = [];
+  const items = o.items.map((i) => {
+    if (i.comment.length <= COMMENT_MAX) return i;
+    shortenedComments.push({ field: 'items.comment', keyItemId: i.keyItemId, originalLength: i.comment.length });
+    return { ...i, comment: cutComment(i.comment) };
+  });
+  if (o.sbarOrderComment.length > COMMENT_MAX) shortenedComments.push({ field: 'sbarOrderComment', originalLength: o.sbarOrderComment.length });
+  const cexComments = o.cexComments.slice(0, CEX_MAX).map((c, index) => {
+    if (c.comment.length <= COMMENT_MAX) return c;
+    shortenedComments.push({ field: 'cexComments.comment', index, originalLength: c.comment.length });
+    return { ...c, comment: cutComment(c.comment) };
+  });
+  return {
+    output: { items, sbarOrderComment: cutComment(o.sbarOrderComment), cexComments },
+    adjustments: { shortenedComments, droppedCexEntries: Math.max(0, o.cexComments.length - CEX_MAX) },
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -123,9 +171,24 @@ export function scoringProviderMode(env: Record<string, string | undefined> = pr
   throw new ScoringConfigError('SCORING_FAKE_PROVIDER must be "ok" or "fail" (local checks only). Scoring refuses to run.');
 }
 
+/**
+ * `SCORING_CALIBRATION_ATTEMPTS=1` (Sim, Nov 18): local calibration only. One generation call and no retry,
+ * so a stop rule can be read before a second paid call. Unset means SCORING_ATTEMPTS. Set to anything in
+ * production or a Vercel environment, it is refused. Any other value is null (bounds unset: `unavailable`).
+ */
+export function scoringAttempts(env: Record<string, string | undefined> = process.env): number | null {
+  const v = env.SCORING_CALIBRATION_ATTEMPTS;
+  if (v === undefined) return SCORING_ATTEMPTS;
+  if (env.NODE_ENV === 'production' || isSet(env.VERCEL) || isSet(env.VERCEL_ENV)) {
+    throw new ScoringConfigError('SCORING_CALIBRATION_ATTEMPTS is set in a production or Vercel environment. Remove it; scoring refuses to run.');
+  }
+  return v === '1' ? 1 : null;
+}
+
 /** Called when a scoring route module loads, so a misconfigured server refuses to start the route. */
 export function assertScoringConfig(env: Record<string, string | undefined> = process.env): void {
   scoringProviderMode(env);
+  scoringAttempts(env);
 }
 
 /** `marginPpm`: the input margin in parts per million, so the planned input is exact integer arithmetic. */
@@ -152,8 +215,9 @@ export function readScoringBounds(env: Record<string, string | undefined> = proc
   const maxInputTokens = positiveInt(env.SCORING_MAX_INPUT_TOKENS);
   const maxOutputTokens = positiveInt(env.SCORING_MAX_OUTPUT_TOKENS);
   const ppm = marginPpm(env.SCORING_INPUT_MARGIN);
-  if (maxInputTokens === null || maxOutputTokens === null || ppm === null) return null;
-  return { model: SCORING_REQUIRED_MODEL, maxInputTokens, maxOutputTokens, attempts: SCORING_ATTEMPTS, marginPpm: ppm };
+  const attempts = scoringAttempts(env);
+  if (maxInputTokens === null || maxOutputTokens === null || ppm === null || attempts === null) return null;
+  return { model: SCORING_REQUIRED_MODEL, maxInputTokens, maxOutputTokens, attempts, marginPpm: ppm };
 }
 
 /** Planned reservation input: ceil(count × (1 + margin)), exact. */
@@ -445,11 +509,14 @@ export function usageOf(r: RawResponse): Usage {
   return { inputTokens: input, outputTokens: u.output_tokens };
 }
 
-export type ParsedResponse = { output: HandoffScoreOutput; resolved: ResolvedHandoff };
+/** `raw`: the provider's JSON as returned (for the audit row). `output`: after shortening, valid against HandoffScore. */
+export type ParsedResponse = { output: HandoffScoreOutput; resolved: ResolvedHandoff; raw: unknown; adjustments: OutputAdjustments };
 
 /**
  * Validates one response and runs B3 on it once. Throws ProviderError (with usage) on a refusal, a
  * max_tokens stop, unparseable JSON, a schema failure or CausalInputError, so runModelAction retries once.
+ * Schema check in two steps: lenient (no display-length or count limits), shorten, then the original
+ * HandoffScore as the final check. Only that validated object reaches B3 and storage.
  */
 export function handleResponse(
   r: RawResponse,
@@ -471,7 +538,10 @@ export function handleResponse(
   } catch {
     throw new ProviderError('invalid_json', usage);
   }
-  const parsed = HandoffScore.safeParse(json);
+  const lenient = HandoffScoreLenient.safeParse(json);
+  if (!lenient.success) throw new ProviderError('schema_failure', usage);
+  const { output: shortened, adjustments } = shortenDisplayText(lenient.data);
+  const parsed = HandoffScore.safeParse(shortened);
   if (!parsed.success) throw new ProviderError('schema_failure', usage);
   let resolved: ResolvedHandoff;
   try {
@@ -484,7 +554,7 @@ export function handleResponse(
     if (err instanceof CausalInputError) throw new ProviderError('causal_input', usage);
     throw err;
   }
-  return { output: parsed.data, resolved };
+  return { output: parsed.data, resolved, raw: json, adjustments };
 }
 
 // ---------------------------------------------------------------------------
@@ -675,6 +745,7 @@ type StoreInput = {
   frozen: FrozenRun;
   transcript: string;
   output: HandoffScoreOutput;
+  adjustments: OutputAdjustments;
   resolved: ResolvedHandoff;
   actionId: string;
   preflight: { auditId: string; inputTokens: number; plannedInputTokens: number };
@@ -705,6 +776,8 @@ async function store(sql: Sql, s: StoreInput): Promise<'stored' | 'superseded'> 
     plannedInputTokens: s.preflight.plannedInputTokens,
     attemptsUsed: s.attemptsUsed,
     sbarOrderComment: s.output.sbarOrderComment,
+    shortenedComments: s.adjustments.shortenedComments,
+    droppedCexEntries: s.adjustments.droppedCexEntries,
     coverage: { ...resolved.coverage },
     fake: frozen.fake,
     inputs: { keySnapshot: frozen.keySnapshot, promptText: frozen.promptText },
@@ -811,6 +884,7 @@ async function dbKillSwitch(sql: Sql): Promise<boolean> {
 export async function scoreAttempt(sql: Sql, session: Session, attemptId: string, trigger: Trigger, overrides: Partial<ScoringDeps> = {}): Promise<ScoreOutcome> {
   const d: ScoringDeps = { ...defaultScoringDeps(), ...overrides, hooks: { ...(overrides.hooks ?? {}) } };
   const mode = scoringProviderMode(d.env);
+  scoringAttempts(d.env);
 
   const c = await claim(sql, session, attemptId, trigger);
   if (c.kind !== 'claimed') return c;
@@ -941,7 +1015,8 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
     const raw = await client.generate(body);
     const parsed = handleResponse(raw, transcript, keyItems, d.resolve);
     byAttempt.set(attempt, parsed);
-    return { output: frozen.fake ? { fake: true, response: parsed.output } : parsed.output, usage: usageOf(raw) };
+    // The audit row keeps the response as the provider returned it, before any shortening.
+    return { output: frozen.fake ? { fake: true, response: parsed.raw } : parsed.raw, usage: usageOf(raw) };
   };
 
   let result: { actionId: string; attempts: number };
@@ -987,6 +1062,7 @@ export async function scoreAttempt(sql: Sql, session: Session, attemptId: string
       frozen,
       transcript,
       output: accepted.output,
+      adjustments: accepted.adjustments,
       resolved: accepted.resolved,
       actionId: result.actionId,
       preflight: { auditId: preflightAuditId, inputTokens: count, plannedInputTokens: planned },
