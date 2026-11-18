@@ -1,10 +1,10 @@
-# Handoff — Wed Nov 18, 2026 (B5 built locally; B4 and B5 unticked; submission work is next)
+# Handoff — Wed Nov 18, 2026 (B5 accepted by Sim as a local build; B4 and B5 unticked; submission work is next)
 
 ## 1. Current Objective
-**Tickets B4 and B5 are both open and unticked.** B4: pipeline `b4.3` (`6e5beaf`), one paid probe succeeded on Nov 18 ("Nov 16 gate missed; first successful live score on Nov 18, 2026"); the rest of Part B is not authorized. B5: the results page is built locally (`9d311f9`) and checked on that one live result and on fixture rows. Next is submission work (S1 to S5), with scoring and results labeled **Partial**. B5 plan: `/Users/simranpalsingh/.claude/plans/quirky-beaming-russell.md`. Measurements: CHANGELOG 2026-11-18 "B5 results page" and the Evidence Log row.
+**Tickets B4 and B5 are both open and unticked.** B4: pipeline `b4.3` (`6e5beaf`), one paid probe succeeded on Nov 18 ("Nov 16 gate missed; first successful live score on Nov 18, 2026"); the rest of Part B is not authorized. B5: the results page is built locally (`9d311f9`) and checked on that one live result and on fixture rows. **Sim accepted the local implementation at `9d311f9` and the records at `917c524` on Nov 18, with B4 and B5 kept unticked and both features Partial.** Next is submission work (S1 to S5), with scoring and results labeled **Partial**. B5 plan: `/Users/simranpalsingh/.claude/plans/quirky-beaming-russell.md`. Measurements: CHANGELOG 2026-11-18 "B5 results page" and the Evidence Log row.
 
 ## 2. Repository State
-- Branch `main`, 19 commits ahead of `origin/main` (`a751aad`) before this handoff's records commit. **Not pushed.** Code: `6e5beaf` (`b4.3`), `9d311f9` (B5). Confirm with `git status -sb`.
+- Branch `main`, 20 commits ahead of `origin/main` (`a751aad`) before this handoff commit. **Not pushed.** Code: `6e5beaf` (`b4.3`), `9d311f9` (B5). Records: `917c524`. Confirm with `git status -sb`.
 - No uncommitted changes after the records commit. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
 - **Local database** (`shiftready_test` on `localhost`), read back after the B5 browser check: **kill switch on, daily and total budget $0.** No audit row was added by B5. Dev server stopped.
 - **`.env.local`:** Sim reports `MODEL_KILL_SWITCH=true` set and `SCORING_CALIBRATION_ATTEMPTS` removed (Nov 18). Not read by Claude; consistent with `pnpm build` passing.
@@ -55,4 +55,4 @@
 - Carried over: importing the SDK outside `lib/ai/`; reading `.env.local`; changing env mid-run; B3 twice per response; SDK retries; counting tokens before the kill switches; idempotent `normalize`; the Supabase transaction pooler. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-Sim reviews the B5 result, then S1 (status tags and honest-claims pass) and S4 (video script from measured numbers). Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md and the CHANGELOG entries of 2026-11-18. Verify `git status -sb` and run `pnpm vitest run`. Then plan S1 and S4 in Plan Mode, keeping scoring and results Partial."
+S1 (status tags and honest-claims pass) and S4 (video script from measured numbers). Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md and the CHANGELOG entries of 2026-11-18. Verify `git status -sb` and run `pnpm vitest run`. Then plan S1 and S4 in Plan Mode, keeping scoring and results Partial."
