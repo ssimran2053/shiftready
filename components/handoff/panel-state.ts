@@ -96,8 +96,10 @@ export type RetryRoute = 'rescore' | 'submit' | null;
 
 /**
  * Which request a retry sends, from the stored scoringStatus (not from the notice; fourth review):
- * failed → /rescore; not_started → the same-text submit; running → "Check again", a same-text submit,
- * which never claims a fresh lease. The one notice rule: too_long_to_score offers no retry of the same text.
+ * failed → /rescore; not_started → the same-text submit; running → "Check again", a same-text submit.
+ * A same-text submit never starts a new run from `failed`; /rescore would. Neither claims a fresh lease: both
+ * answer `running` while the lease is fresh and both reclaim a stale one. The one notice rule:
+ * too_long_to_score offers no retry of the same text.
  */
 export function retryRoute(v: Pick<ScoringView, 'scoringStatus' | 'notice' | 'closed'>): RetryRoute {
   if (v.notice === 'too_long_to_score' || v.closed) return null;
@@ -214,7 +216,7 @@ export function panelReducer(s: PanelState, a: PanelAction): PanelState {
       if (s.phase !== 'submitted' || !s.checking) return s;
       const since = runningSinceAfter(s.runningSince, a.view, a.at);
       if (since !== null && a.at !== undefined && a.at - since >= RUNNING_GIVE_UP_MS) {
-        return { ...s, view: { ...a.view, closed: true }, checking: false, error: SCORE_GAVE_UP, runningSince: since };
+        return { ...s, view: { ...a.view, closed: true }, checking: false, error: null, runningSince: since };
       }
       return { ...s, view: a.view, checking: false, error: null, runningSince: since };
     }
@@ -275,8 +277,8 @@ export function checkAction(o: HttpOutcome, at?: number): PanelAction {
 /** The status line for a submitted attempt, chosen by code from the reply. Every case says the text is saved. */
 export function scoringMessage(v: ScoringView | null): string {
   if (v === null || v.scoringStatus === 'succeeded') return SAVED;
-  // A closed `running` view (the check bound passed) no longer invites a check; the error line says why.
-  if (v.scoringStatus === 'running') return v.closed ? SAVED : SCORING_RUNNING;
+  // A closed `running` view (the check bound passed) no longer invites a check (Sim's wording, Nov 18).
+  if (v.scoringStatus === 'running') return v.closed ? SCORE_GAVE_UP : SCORING_RUNNING;
   switch (v.notice) {
     case 'paused':
       return NOTICE_PAUSED;

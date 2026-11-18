@@ -516,13 +516,13 @@ describe('hand-off panel: the C27 "Check again" loop (fix of Nov 17)', async () 
   it('a running reply at or after the bound closes the check with a true message (C27 loop resolved)', () => {
     let s = submittedRunning();
     s = checkAt(s, reply('running'), T0 + ps.RUNNING_GIVE_UP_MS);
-    expect(s).toMatchObject({ checking: false, error: labels.SCORE_GAVE_UP, view: { scoringStatus: 'running', closed: true } });
+    expect(s).toMatchObject({ checking: false, error: null, view: { scoringStatus: 'running', closed: true } });
     expect(ps.retryRoute(s.view!)).toBeNull();
     expect(ps.retryLabel(s.view)).toBeNull();
     expect(ps.panelReducer(s, { type: 'check' })).toBe(s);
-    // Found in the browser check: the status line must not still invite a check.
-    expect(ps.scoringMessage(s.view)).toBe(labels.SAVED);
-    expect(labels.SCORE_GAVE_UP).toMatch(/still saved/);
+    // One status line (a live region), Sim's wording of Nov 18; it no longer invites a check.
+    expect(ps.scoringMessage(s.view)).toBe('Your hand-off is saved. This page has stopped checking for a score.');
+    expect(labels.SCORE_GAVE_UP).toBe('Your hand-off is saved. This page has stopped checking for a score.');
     expect(labels.SCORE_GAVE_UP).not.toMatch(/\bpass|\bfail|not (been )?(saved|submitted)/i);
     // Starting a new attempt is still possible.
     expect(ps.panelReducer(s, { type: 'start' }).phase).toBe('starting');
