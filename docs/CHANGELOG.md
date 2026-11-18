@@ -917,3 +917,29 @@ Commits `4ab6ea5` (migration), `a8a4bd4` (audit), `555eee7` (scoring core), `d7e
   - (a) apply migration 0003 to the hosted database **before** any push that deploys the B4 routes;
   - (b) decide the token count before quota: the token-count preflight and its audit row come before the 60-per-hour limit and the budget, so retries by a learner who is rate-limited or out of budget still make unmetered `countTokens` requests.
 - **B4 stays open** pending Sim's separate approval of paid calibration (Part B).
+
+## 2026-11-18 — B4 pipeline b4.3: display comments shortened in code; one-attempt calibration setting (Sim)
+
+Commit `6e5beaf`. REQ-FUNC-025, 026, 027 (retry), 129; SDD §7.5. Plan: `/Users/simranpalsingh/.claude/plans/jazzy-tickling-petal.md`, Step 1 only, approved by Sim on Nov 18 after two rounds with a separate reviewer. **No paid call, no key, no push, no hosted change. B4 stays open; paid access is closed.**
+
+**Review of Part A first (read in full, nothing changed).** `lib/scoring.ts`, `lib/ai/anthropic.ts`, the prompt, both routes, migration 0003, the panel state and the diffs to `lib/audit.ts` and `lib/attempts.ts` match the approved plan. Two things led to this change; one is recorded as a limit.
+
+**A deliberate change to which provider responses are accepted.**
+- **Why.** The SDK's structured-output helper removes string-length and array-size limits from the schema it sends and checks them only afterwards. So a response with one 201-character comment, or a fourth mini-CEX entry, failed validation, cost a paid retry and could end `failed`. **How often real responses exceed the limits is not known**; no real call has been made.
+- **What.** `handleResponse` now checks in two steps. First a lenient schema, equal to `HandoffScore` without the 200-unit and three-entry limits: every item and every mini-CEX entry, including a fourth or later one, must still be valid, or the response fails and is retried as before. Then code cuts each over-length comment to at most 200 UTF-16 units, never inside a surrogate pair, and keeps the first three mini-CEX entries. **Then the original `HandoffScore` is the final check**; only that object reaches B3 and storage. The schema sent to the API is unchanged.
+- **Recorded.** `feedback.scoring_json.shortenedComments` (field, key item id or index, original length) and `droppedCexEntries` (count), kept apart. The audit row holds the provider's JSON as returned, unshortened. Before, it held the validated object, which had unknown keys removed; it now keeps them.
+- **Never changed by this:** verdict, evidence, certainty, key item ids.
+
+**New environment variable (approved by Sim): `SCORING_CALIBRATION_ATTEMPTS`.** Local calibration only. Unset: two generation calls at most (one retry), as before. `1`: one call and no retry, so the first paid probe can be stopped before a second call. Any other value, including an empty one: bounds are unset and scoring replies `unavailable`. Set to anything in production or any Vercel environment: refused, at route load and on each request, with no provider call; the submission is still saved and the client sees only the generic error. It is part of `configHash`. In `.env.example` it is a commented-out line, because an empty value is not the same as unset. With it in `.env.local`, `pnpm build` fails by design: remove it before building.
+
+**Reservation amounts (read from the code, pinned by tests).** `reserve_model_action` reserves `attempts × (maxInputTokens × input price + maxOutputTokens × output price)`, from the bounds. The input margin does not enter it; it only decides whether the counted input fits. At 30,000 / 16,000 tokens and $2 / $10 per million: $0.22 for one attempt, $0.44 for two.
+
+**Subagent review of the diff (read-only; it ran both test files and a scratch script).** No defect and no gap. Three weak tests, all tightened before the commit: the refused-setting test now asserts the saved submission, no `running` state and no configuration text in the reply; `assertScoringConfig` is tested with the setting; type failures of `sbarOrderComment` and of a mini-CEX comment, and lone surrogates at the cut, are tested. Noted, not changed: text that the provider sent already malformed (a lone low surrogate) is not repaired.
+
+**Measured (local, on `6e5beaf`).** `pnpm tsc --noEmit`: exit 0. `pnpm vitest run tests/unit/score-route.test.ts`: 62 passed (49 before). `pnpm vitest run`: 1,160 passed, 28 files (1,143 before). `pnpm build`: passed.
+
+**Known limit, recorded, not changed.** The hand-off is placed inside `<transcript>` unescaped, so a learner can type a closing tag. The quote check and holds still apply. Part B is to include a text with a typed `</transcript>`.
+
+**Corrections to earlier records.** "Check in Part B" for the stripped limits (B4 Part A entry, recorded item 3) is replaced by this entry. A Vercel log without "prompt file unreadable" proves nothing while bounds are unset or a kill switch is on, because the run returns before the prompt is read: **prompt loading on Vercel stays open** until the deployed artifact is shown to hold the file or a read on Vercel loads it.
+
+**Not run.** Any paid call. Part B (one $0.22 probe first) needs Sim's separate approval.
