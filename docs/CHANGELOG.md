@@ -1117,3 +1117,25 @@ Records only; no code changed. KNOWN_ISSUES C21, step toward C02 (REQ-NONFUNC-02
 - Two unexpired guest profiles exist, expiring 2026-11-24 02:14:10 and 02:14:34 UTC, which is 168 hours after about 02:14 UTC on Nov 17. With the 26 seeded profiles they make 28; there are 13 attempts against 12 seeded. **Whether these are the learner and educator sessions in Sim's Chrome is unconfirmed.** By Sim's instruction they are left to expire naturally.
 
 **Still open.** The hosted database holds the descriptive scenario title until the reseed (C20; same `DEMO_AS_OF`, C07). Reseeding, reopening guest creation and any push are separate decisions for Sim.
+
+## 2026-11-18 — C20 applied to the hosted database: reseed, neutral scenario title (Sim)
+
+Records only; no code changed. KNOWN_ISSUES C20, C21 step (3), C07; step toward C02 (REQ-NONFUNC-026, REQ-FUNC-008). Sim approved planning and read-only checks first, then **Sim ran the hosted seed** after the plan came back. Claude ran only read-only transactions against the hosted database. **No change to `access_limits`, no guest or session touched, hosted guests still closed. Not pushed.**
+
+**Planning checks (read-only).**
+- `DEMO_AS_OF`: all 8 hosted snapshots had `as_of` 2026-11-20T02:00:00Z, the same instant as `2026-11-19T18:00:00-08:00`; `.env.hosted` supplies that value. **Vercel's production variable was not read by Claude** (the browser pane was not signed in to Vercel; no CLI). The only record of it is C07 (Nov 14).
+- Target of `.env.hosted`: `aws-1-us-west-1.pooler.supabase.com:5432/postgres`, project ref `ojrblswdyizaucdnikln` (session pooler, C10). `content/`, `scripts/` and `lib/` are identical between the deployed commit `6616bb3` and the local tree.
+- Commit boundaries of `scripts/seed.ts`, read from the code: units (2 statements), profiles (1 statement), chart (1 transaction), scenario with secrets, key and items (1 transaction), incidents (1 transaction per unit), seeded attempts (1 transaction), snapshots (1 transaction, identical rows left alone).
+- Expected change, from a comparison of seed-owned data between hosted and the local database (content hashes, session time zone UTC): only `scenarios.title` and `scenario_secrets.script_json`. Everything else already matched.
+
+**Seed (run by Sim).** `DEMO_AS_OF=2026-11-19T18:00:00-08:00 pnpm tsx --env-file=.env.hosted scripts/seed.ts`. Output: units 2, profiles 26, chart lines 20, key items 11, seeded attempts 12; 4-West 25 and 3 North 17 synthetic incident reports; 4-West deterioration `alert`, fall safety `watch`, hand-off and medication `none`; 3 North all `none`.
+
+**Read-back after the seed (same target and ref).**
+- `scenarios.title` is "Bed 12: Patient hand-off"; `script_json` now has `resultsTitle`. Scenario id, type, version 1.0, status and `scenario_json` unchanged. Every seed-owned comparison now equals the local database.
+- Chart line 1 reads `Patient/synthetic-bed12`. Patient `7f34fad2-c6fc-4f3a-bb04-1386acb8150f`, `synthetic-bed12`, content unchanged (row rewritten). The 20 chart-line ids, 11 key-item ids and 8 snapshot ids are unchanged by fingerprint.
+- 4-West deterioration snapshot at 2026-11-20T02:00:00Z: `alert`, same id (`cd8aa9cf-78b4-4588-b1eb-cd39c46fb54d`) and same content hash as before the seed. `readUnitWarnings` (the app's read function), called from a scratch script inside a read-only transaction with an in-memory educator object for 4-West: status ok, one deterioration Alert banner, "about 75%", 4 against baseline mean 0.875; fall safety Watch (3 against 0.375); hand-off and medication None.
+- Unchanged against the observed baseline: 28 profiles, 2 guest profiles, 13 attempts (12 seeded, 1 not), 42 incident reports, 8 snapshots, 0 `audit_log`, 0 `model_usage`, no price row. The non-seed attempt `b102e42b-027a-4963-b73a-a740e5321292` (in progress, no transcript) and both guest rows with their profile rows keep their row versions and expiries; both guests are still on notice `typed-1`. `access_limits` keeps its row version: kill switch on, both budgets 0, guest creation 0 and 0, session hours null, `updated_at` 2026-11-17 02:15:08 UTC.
+
+**Not verified.** No deployed page was opened after the reseed: that needs a new guest (creation is closed) or accepting `typed-2` in an existing session, which Sim ruled out; it belongs to the reopening step. Vercel's `DEMO_AS_OF` and `MODEL_KILL_SWITCH` were not read. The seed's own start and end times were not recorded.
+
+**Still open.** Reopening guest creation (168 hours, 10 per address per hour, 100 overall; kill switch on, budgets $0), S5, and any push: each Sim's separate decision.
