@@ -1,6 +1,6 @@
 # ShiftReady video script (ticket S4)
 
-Draft for Sim's review; pending recording. REQ-NONFUNC-041; `docs/06b` §3. Written Wed Nov 18, 2026. Target 2:55, under the 3-minute limit. One narrator (Sim). Local footage.
+Script approved by Sim on Nov 18, 2026, as committed at `2d08378`. Ticket S4 stays open until the captioned recording is complete and its runtime is confirmed under three minutes. REQ-NONFUNC-041; `docs/06b` §3. Written Wed Nov 18, 2026. Target 2:55, under the 3-minute limit. One narrator (Sim). Local footage.
 
 The video shows only what runs. There is no voice call, policy answer or huddle footage. No live scoring is shown: the results segment replays the stored Nov 18 result. Two different things are on screen, and the narration separates them: a **seeded unit-level Alert** (many synthetic learners and synthetic incident reports) and **one learner's stored result**.
 
@@ -63,7 +63,18 @@ Run on the local dev server in the original guest pane, with the database kill s
 - The results page is titled "Bed 12: Falling Pressure and Low Potassium" and carries the synthetic banner and "Not clinically reviewed".
 - No console errors and no server errors during the rehearsal.
 
+**Educator path (0:15-0:40), rehearsed Nov 18 in a separate browser (Sim's Chrome), approved by Sim**
+
+| Step | Result | Measured |
+|---|---|---|
+| "Continue as Guest — Educator" on `/login` | `/educator` opened directly, with no notice step. The count of guest profiles was 10 before and 10 after, so the browser already held a valid educator guest session and no new guest was created | Server reply 97 ms, then 66 ms |
+| `/educator` | Alert banner for recognizing deterioration: "about 75% of new nurses missed a critical recognizing deterioration cue this week, and delayed-escalation and missed-lab reports are above baseline." "Incident reports this week: 4 (baseline weekly mean 0.875, threshold 2.875)." Fall safety is Watch | n/a |
+| Click "Review evidence" | Drill-down with both signals, the eight baseline weeks, mean 0.875, SD 0.599, threshold above 2.875, and "Alert needs both signals above threshold within 7 days. One signal alone is Watch." | 351 ms from click to page on the first load of the route |
+
+- The original learner pane was not used for this and still holds the stored result's session.
+- **Two things the narration and caption say are not on these screens.** The pages do not name potassium: the two cues at about 75% appear as "Critical cue 5" and "Critical cue 6". The pages give the report total and the two category names, not the 3 and 1 split. Both come from the seed records, so the caption carries them.
+- The drill-down is about 3,200 px tall at 1728 px wide; Signal A and Signal B sit side by side below the banner.
+
 **Not rehearsed**
-- The educator path (0:15-0:40). It needs a new educator guest in a separate browser session. Local guest creation is already open (100 per hour), so no limit needs changing, but creating the guest and accepting the notice are local writes left to Sim.
 - The spoken read-through and the full runtime.
 - Dev-server timings are from `next dev`; they are not timings of a production build.

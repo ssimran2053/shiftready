@@ -19,7 +19,8 @@
 - [BLOCKED on Sim] The rest of B4 Part B (six texts and the exact-text repeat; $0.44 reserved each, $2.64 for six). Not authorized.
 - [DONE Nov 18] Hosted 0003 (Sim) and the push of `a751aad..93bf463`. [NOT CHECKED] The Vercel deploy.
 - [BLOCKED on Sim] D2, D3, D10; hosted C21 then C20; reopening guests; the token count before quota; any further push.
-- [NOT STARTED] S1 to S5; E6; B6.
+- [DONE Nov 18] S1 (`submission/feature-status.md`, `2d08378`, wording approved by Sim). [SCRIPT APPROVED, NOT TICKED] S4 (`submission/video-script.md`): waits for the captioned recording and a confirmed runtime under three minutes.
+- [NOT STARTED] S2, S3, S5; E6; B6.
 
 ## 4. Modified & Key Files
 - `lib/results.ts`: `readResults`, `buildResultsView`, `verifiedQuote`, `listOwnAttempts`.
@@ -56,4 +57,4 @@
 - Carried over: importing the SDK outside `lib/ai/`; reading `.env.local`; changing env mid-run; B3 twice per response; SDK retries; counting tokens before the kill switches; idempotent `normalize`; the Supabase transaction pooler. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-S1 (status tags and honest-claims pass) and S4 (video script from measured numbers). Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md and the CHANGELOG entries of 2026-11-18. Verify `git status -sb` and run `pnpm vitest run`. Then plan S1 and S4 in Plan Mode, keeping scoring and results Partial."
+Sim records the video from `submission/video-script.md` (learner footage in the original guest pane, educator footage in a separate browser) and confirms the runtime. Then S2 and S3, reusing the wording and number labels of `submission/feature-status.md`. Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md and `submission/feature-status.md`. Verify `git status -sb` and run `pnpm vitest run`. Then plan S2 and S3 in Plan Mode, keeping scoring and results Partial."

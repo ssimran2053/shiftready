@@ -1015,3 +1015,26 @@ Commit `9d311f9`. REQ-FUNC-034, 035, 036, 067; shows REQ-FUNC-028 and 029. Plan:
 
 **Status.** B4 and B5 are both unticked. Hand-off scoring and the results page are **Partial**: one local live result (Nov 18, 2026) and test rows.
 
+
+## 2026-11-18 — S1 feature status and S4 video script: wording approved; S1 done, S4 open (Sim)
+
+Commit `2d08378` (two files: `submission/feature-status.md`, `submission/video-script.md`). REQ-NONFUNC-022, 027, 041. **No code, no model call, no paid access, no push, no hosted change.** Plan: `/Users/simranpalsingh/.claude/plans/gentle-honking-music.md`, approved by Sim on Nov 18 after a reviewer check whose four points all held.
+
+**Sim's decisions (Nov 18)**
+- The wording of both files is approved as committed at `2d08378`.
+- **S1 is complete.** **S4 stays unticked** until the captioned recording is complete and its runtime is confirmed under three minutes; the script itself is approved.
+- B4 and B5 stay unticked. Hand-off scoring and the results page stay **Partial**.
+- Local footage; Sim is the only narrator; Sim does the spoken read-through and the recording.
+
+**What the Partial wording separates.** Measured on one local live result (Nov 18); verified on fixture rows only; not checked (two browser items, the live runs not made, hosted scoring and results). The educator dashboard's Nov 14 hosted check is kept apart from "hosted scoring and results".
+
+**Corrected in review, before the commit.** The first draft said the four seeded reports were all delayed escalation; they are 3 delayed-escalation and 1 missed-lab-follow-up (entry of 2026-11-12, E1). "Below the design targets" was replaced by each 10-seed mean beside its own target: sensitivity 33% against at least 80% (missed), positive predictive value 25% against at least 60% (missed), 0.07 false Alerts per 26 control unit-weeks against at most 1 (met).
+
+**Measured (local).** Banned-wording search on both files: no hits. Narration: 330 words, counted by script. `pnpm tsc --noEmit`: exit 0. `pnpm vitest run`: 1,207 passed, 30 files. `pnpm build`: passed.
+
+**Rehearsal (local dev server; kill switch on and both budgets $0, read back before and after each run; audit rows unchanged at 14).**
+- Learner path, original guest pane: `/learn` lists the attempt; the results page shows 8 / 0 / 1 / 2 / 0 and the dependency sentence on both items. "Chart line #14" on the missed item highlights line #14 and its three items and scrolls to the line (about 1.5 to 1.7 s); "3 key items" on the line clears, and again highlights and scrolls back (about 1.4 s). **The item list and the chart are one column, so an item and its line are never on screen together.**
+- Educator path, a separate browser, approved by Sim: the Alert banner, "Incident reports this week: 4 (baseline weekly mean 0.875, threshold 2.875)", and the drill-down (351 ms on the first load). The browser already held a valid educator guest session: guest profiles were 10 before and 10 after, and no notice step appeared. **The pages do not name potassium (the cues read "Critical cue 5" and "Critical cue 6", K12) and do not show the 3 and 1 split; the video's caption carries both.**
+- Estimated speech, computed and not spoken: about 2:12 at 150 words per minute, about 2:32 at 130, in a 2:55 script.
+
+**Not done.** The recording, the spoken read-through and the runtime check. The claims check on the deck and form answers (S2, S3 not written). Anything hosted.
