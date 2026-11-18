@@ -1,13 +1,13 @@
-# Handoff — Wed Nov 18, 2026 (hosted C21 rename and C20 reseed done and read back; reopening next; hosted guests still closed)
+# Handoff — Wed Nov 18, 2026 (hosted C21, C20 done; hosted guests reopened and checked live; S5 next)
 
 ## 1. Current Objective
-**Hosted judge access (KNOWN_ISSUES C02), then S5.** REQ-NONFUNC-026, REQ-FUNC-008; S tickets REQ-NONFUNC-022, 027, 041, 042. Open in order, each on Sim's own approval: hosted patient-id rename (C21), hosted reseed (C20), reopen guest creation, S5 checks. In parallel: Sim's recording (S4), then S2 (deck) and S3 (form answers). **B4 and B5 stay unticked; hand-off scoring and results stay Partial.** Plan file of this session: `/Users/simranpalsingh/.claude/plans/gentle-honking-music.md`.
+**S5, with S4, S2, S3. Hosted judge access (C02) is open as of Nov 18.** REQ-NONFUNC-026, REQ-FUNC-008; S tickets REQ-NONFUNC-022, 027, 041, 042. Open in order, each on Sim's own approval: hosted patient-id rename (C21), hosted reseed (C20), reopen guest creation, S5 checks. In parallel: Sim's recording (S4), then S2 (deck) and S3 (form answers). **B4 and B5 stay unticked; hand-off scoring and results stay Partial.** Plan file of this session: `/Users/simranpalsingh/.claude/plans/gentle-honking-music.md`.
 
 ## 2. Repository State
-- Branch `main`. `origin/main` = `6616bb3` (pushed Nov 18, `93bf463..6616bb3`, 9 commits). Local is ahead by records commits only: `ee8285f`, `fd56669`, `0d61d13`, `85a5fb2` (hosted C21), and the hosted C20 records commit. Confirm with `git status -sb`.
+- Branch `main`. `origin/main` = `6616bb3` (pushed Nov 18, `93bf463..6616bb3`, 9 commits). Local is ahead by records commits only: `ee8285f`, `fd56669`, `0d61d13`, `85a5fb2` (hosted C21), `03e92c1` (hosted C20), and the reopening records commit. Confirm with `git status -sb`.
 - No uncommitted changes after the handoff commit. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
 - **Local database** (`shiftready_test`), read back after the last browser check: kill switch on, both budgets $0, audit rows 14. Dev server stopped.
-- **Hosted:** production serves `6616bb3` (Vercel deployment `3LontH9v4`). Hosted database (project ref `ojrblswdyizaucdnikln`, confirmed by Sim), read back Nov 18: patient id `synthetic-bed12` (C21 applied), kill switch on, both budgets 0, guest creation 0 and 0, session hours null, no price row, 28 profiles, 13 attempts, 0 audit rows. **Reseeded by Sim (C20): title "Bed 12: Patient hand-off", 4-West deterioration Alert unchanged.** Two unexpired guest profiles (expire 2026-11-24 02:14 UTC) and `access_limits.updated_at` 2026-11-17 02:15:08 UTC: observed, origin unconfirmed, left alone. Vercel's `MODEL_KILL_SWITCH` not read.
+- **Hosted:** production serves `6616bb3` (Vercel deployment `3LontH9v4`). Hosted database (project ref `ojrblswdyizaucdnikln`, confirmed by Sim), read back Nov 18: patient id `synthetic-bed12` (C21 applied), kill switch on, both budgets 0, no price row, 0 audit rows. **Guest creation open since Nov 18 22:51 UTC: 168 hours, 10 per address per hour, 100 per hour.** 30 profiles, 4 guests, 14 attempts after the live check (two test guests and one test attempt from Claude's check, left to expire Nov 25). **Reseeded by Sim (C20): title "Bed 12: Patient hand-off", 4-West deterioration Alert unchanged.** Two unexpired guest profiles (expire 2026-11-24 02:14 UTC) and `access_limits.updated_at` 2026-11-17 02:15:08 UTC: observed, origin unconfirmed, left alone. Vercel's `MODEL_KILL_SWITCH` not read.
 
 ## 3. State of Play
 - [VERIFIED on `d5bcbc7`, unchanged since] `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,229 passed, 30 files, 15 of 15 consecutive runs by exit status (7.4 to 7.9 s); `pnpm build` passed.
@@ -17,7 +17,8 @@
 - [IN PROGRESS] Nothing.
 - [VERIFIED, hosted, Nov 18] C21: dry run 46 + 1 + 1 rolled back with an identical read-back; apply `APPLIED: renamed`; second run `already_renamed`; internal id `7f34fad2-c6fc-4f3a-bb04-1386acb8150f` kept, old id nowhere, 20 chart lines and 1 scenario on the patient (CHANGELOG 2026-11-18, C21 hosted).
 - [VERIFIED, hosted, Nov 18] C20: seed run by Sim with `DEMO_AS_OF=2026-11-19T18:00:00-08:00`; read-back equals the local seed-owned data; non-seed attempt, both guests and `access_limits` unchanged; `readUnitWarnings` returns the Alert. No deployed page opened (CHANGELOG 2026-11-18, C20 hosted).
-- [BLOCKED on Sim] Reopening guests; S5; reading Vercel's `DEMO_AS_OF` and `MODEL_KILL_SWITCH`; the recording and its runtime (S4 unticked); the rest of B4 Part B (not authorized); the token count before quota; pushing the local records commits.
+- [VERIFIED, hosted, Nov 18] C02 reopened: fresh guest learner (neutral title, `Patient/synthetic-bed12` badge, hand-off saved, scoring paused) and fresh guest educator (4-West Alert, demo date Nov 19 6:00 PM PST) on the live site, in the app's browser pane; not a literal incognito window (CHANGELOG 2026-11-18, C02 reopened).
+- [BLOCKED on Sim] S5; reading Vercel's `DEMO_AS_OF` and `MODEL_KILL_SWITCH`; the recording and its runtime (S4 unticked); the rest of B4 Part B (not authorized); the token count before quota; pushing the local records commits.
 - [NOT STARTED] S2, S3; E6; B6.
 
 ## 4. Modified & Key Files
@@ -42,7 +43,7 @@
 - No failing checks known.
 - The original results-pane guest is still on `typed-1`: Sim accepts the notice there once before recording. If that cookie is lost, the Nov 18 result cannot be opened (fallback is Sim's choice).
 - Sim's Chrome holds valid hosted learner and educator sessions; closed creation does not end them. Neither accepted `typed-2`.
-- No hosted page has been opened since the reseed: the first live check of the neutral title, the chart badge and the Alert comes with the first fresh guest after reopening.
+- Hosted guest creation is open to anyone with the URL until Sim closes it; scoring is closed, so the cost exposure is database rows only (limits 10 per address and 100 overall per hour, five new attempts per guest per hour). Close it and run `pnpm guests:cleanup` at the end of judging.
 - No CI workflow runs the tests; the new scheduling makes the full run about 7.7 s.
 - First sign-in on a production build was not checked in a browser. Prompt loading on Vercel is still open. Hosted scoring closed, so no judge can open a results page.
 - Deadline Fri Nov 20, 10:29 AM PT; submit Thu Nov 19.
@@ -55,4 +56,4 @@
 - Carried over: `psql` through a shell variable in zsh; `.ts` scratch scripts with top-level `await`; checking Vercel prompt packaging with bounds unset; reading `.env.local`; the Supabase transaction pooler. Use `/opt/homebrew/bin/pnpm`.
 
 ## 8. Exact Next Step
-With Sim's approval, plan the reopening: Sim sets `guest_session_hours = 168`, `guest_creates_per_addr_per_hour = 10`, `guest_creates_per_hour = 100` (kill switch and budgets untouched); read back; then a fresh guest learner and educator on the live site (neutral title, `Patient/synthetic-bed12` badge, 4-West Alert). Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md and KNOWN_ISSUES C02, C20, C21. Verify `git status -sb` and run `pnpm vitest run`. Then plan the reopening and S5 in Plan Mode and wait for my approval of each step."
+S5: re-test the live URL in a literal incognito window (both guest buttons, the Alert, a saved hand-off), then Sim submits on the portal and saves the confirmation. Before that: Sim's recording (S4), then S2 (deck) and S3 (form answers). Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md, @HANDOFF.md and KNOWN_ISSUES C02, C20, C21. Verify `git status -sb` and run `pnpm vitest run`. Then plan S5, S2 and S3 in Plan Mode and wait for my approval of each step."
