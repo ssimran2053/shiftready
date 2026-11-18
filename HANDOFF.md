@@ -19,7 +19,8 @@
 - [BLOCKED on Sim] The rest of B4 Part B (six texts and the exact-text repeat; $0.44 reserved each, $2.64 for six). Not authorized.
 - [DONE Nov 18] Hosted 0003 (Sim) and the push of `a751aad..93bf463`. [NOT CHECKED] The Vercel deploy.
 - [DONE Nov 18, pushed as `93bf463..6616bb3`; Vercel reports the deploy complete; no hosted page opened] D2, D3, D10 decided; `typed-2` notice (`c755f10`); C23 attempt limit (`78b01c9`) and body cap (`5c4e041`).
-- [BLOCKED on Sim] Hosted browser check of the deploy; hosted C21 then C20; reopening guests; the token count before quota. (C33, the flaky full test run, is resolved locally by running database test files one at a time.)
+- [DONE Nov 18] Hosted check of the `6616bb3` deploy: Vercel mapping confirmed; signed out, `/learn` and `/educator` redirect to `/login` and both guest buttons show "Guest access is not open yet." Sim's Chrome holds existing hosted learner and educator sessions that reach the `typed-2` notice (not accepted, left untouched). [NOT VERIFIED] Hosted database settings, kill switch, budgets.
+- [BLOCKED on Sim] Hosted C21 then C20; reopening guests; the token count before quota. (C33, the flaky full test run, is resolved locally by running database test files one at a time.)
 - [DONE Nov 18] S1 (`submission/feature-status.md`, `2d08378`, wording approved by Sim). [SCRIPT APPROVED, NOT TICKED] S4 (`submission/video-script.md`): waits for the captioned recording and a confirmed runtime under three minutes.
 - [NOT STARTED] S2, S3, S5; E6; B6.
 
