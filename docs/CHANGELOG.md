@@ -943,3 +943,28 @@ Commit `6e5beaf`. REQ-FUNC-025, 026, 027 (retry), 129; SDD §7.5. Plan: `/Users/
 **Corrections to earlier records.** "Check in Part B" for the stripped limits (B4 Part A entry, recorded item 3) is replaced by this entry. A Vercel log without "prompt file unreadable" proves nothing while bounds are unset or a kill switch is on, because the run returns before the prompt is read: **prompt loading on Vercel stays open** until the deployed artifact is shown to hold the file or a read on Vercel loads it.
 
 **Not run.** Any paid call. Part B (one $0.22 probe first) needs Sim's separate approval.
+
+## 2026-11-18 — B4 Part B, probe only: first successful live score (Sim)
+
+**Nov 16 gate missed; first successful live score on Nov 18, 2026.** One paid probe, authorized by Sim for exactly this: pipeline `b4.3` (`6e5beaf`), local dev server, local database, seeded transcript 1 (`h4_missed`, 584 characters), `SCORING_CALIBRATION_ATTEMPTS=1`. **B4 stays open and unticked.** Further calibration and any push need Sim's separate approval. Nothing hosted was touched.
+
+**Setup (local database `shiftready_test` on `localhost`, host checked before any write).** Price row `claude-sonnet-5-5` at 2,000,000 / 10,000,000 micro-USD per million tokens. Kill switch off. Both budgets set to the amount already used (41,334 micro-USD, five settled fake-provider rows) plus 220,000, so the database admitted one reservation and would have refused a second. This replaced the plan's flat $5 for the probe, with Sim's agreement. The key and the environment values were set by Sim in `.env.local`; Claude did not read the file.
+
+**Result (measured; all values from the stored rows and the browser).**
+- Attempt `50b461c7-5127-4ab4-a29c-84a89e3916a2`: `submitted`, scoring `succeeded`. Feedback `122db552-d2b6-4999-b9e0-e3258bbf767c` with 11 stored item rows.
+- Provider requests: one token count and one generation call (one attempt reserved, one started). No retry.
+- Learner-visible counts: 8 covered, 0 partly covered, 1 missed, 2 not counted (they depend on the missed potassium cue), 0 held for educator review, 11 key items, 1 critical item missed. No acuity-inversion flag. No fake label.
+- Time: **9.46 s end to end**, from the submit request to the learner's reply (browser resource timing); 8.61 s for the generation call and 0.27 s for the token count (`audit_log.latency_ms`). **This is one observation, not a limit and not a typical value.** It is under the 20 s of REQ-NONFUNC-005 for this one run; a run with a retry was not observed.
+- Tokens: token count 3,533; planned input 3,887 (count plus 10%); billed input 3,533; billed output 1,367.
+- Money: 220,000 micro-USD ($0.22) reserved, settled at 20,736 micro-USD ($0.020736). Nothing outstanding.
+- **`sbarOrderComment` came back at 201 characters and was stored at 200**; `scoring_json.shortenedComments` records it, and the audit row keeps the original 201-character text. Zero mini-CEX entries were dropped (three returned). Under `b4.2` this response would have failed validation.
+- All eight covered items carry a quote found in the hand-off, with offsets. The potassium item is `missed`; the transcript does not mention potassium.
+
+**Stop rules, none triggered:** outcome `succeeded`; end-to-end time under 20 s; no provider timeout; billed input not above planned input.
+
+**Open follow-up for B5.** One blocked item ("States what to follow up and reassess…", model verdict `partial`) is stored with `hold_json.context = 'passed'` and with `context_not_checked` among its `tierReasons`. The two disagree. The item is `blocked_by_unrecognized_cue`, is not under review and awards no credit, so no count is affected. Not investigated. B5 must not show hold reasons for such an item until this is understood.
+
+**Shutdown, verified by reading back after the probe.** Database kill switch on; daily and total budget 0; the price row remains (it cannot be used with the switch on and budgets at 0); dev server stopped. Sim sets `MODEL_KILL_SWITCH=true` and removes `SCORING_CALIBRATION_ATTEMPTS` from `.env.local`.
+
+**Not covered by this probe.** The retry path with a real provider; the other six planned texts (seeded transcripts 2 and 3, the 4,000-character case, both C28 texts, the injected-instruction text); the exact-text repeat; anything on Vercel. One run says nothing about how often comments exceed 200 characters.
+
