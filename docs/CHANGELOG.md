@@ -1374,3 +1374,7 @@ Tickets S1, S2, S3, S4; REQ-NONFUNC-022, 027, 041, 042. **No app code changed, n
 **S2 is unticked.** It was ticked on Sim's approval of the earlier PDF; the rebuilt PDF has not been approved. S3 stays ticked: Sim approved the new form wording and the counts were re-measured.
 
 **Not done / not verified.** The other ten pages were not viewed again as images (their text is unchanged). The slide 11 link was not clicked in a PDF viewer. Provider retention terms are still open, now with visitor text really going to the provider. S4 is not recorded.
+
+## 2026-11-18 — S2 ticked again: Sim approved the rebuilt deck PDF (Sim)
+
+Sim approved `submission/ShiftReady-deck.pdf` as rebuilt after hosted scoring was opened (16 pages, 661,866 bytes; slide 11 has the guest instructions). S2 is ticked again with an Evidence Log row. S4 and S5 stay unticked. Not pushed.
