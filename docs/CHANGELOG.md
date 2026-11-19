@@ -1619,3 +1619,16 @@ On Sim's approval ("migrate and push").
 **Hosted database, one write (2026-11-19 04:24:43 UTC).** Target `aws-1-us-west-1.pooler.supabase.com:5432/postgres`, project ref `ojrblswdyizaucdnikln`, checked by the script before it connected; it ran with `--env-file=.env.hosted` and Claude did not read that file. A read-only run came first: `0001` to `0003` applied, exactly `0004_guest_huddle_cleanup.sql` pending, 0 digest rows, 8 guest profiles, kill switch off, budgets daily 2,000,000 and total 5,000,000 micro-USD, one price row (`claude-sonnet-5-5`). Then `migrate()`: `Applied: 0004_guest_huddle_cleanup.sql`. Read back: four migrations listed, `cleanup_expired_guests` now holds the private-huddle rule, digest rows, guests, limits and prices unchanged. No table or row was changed; the migration replaces one function.
 
 **Push.** `main` pushed after the migration (the range and the deployment check are in the Evidence Log row and the next entry).
+
+## 2026-11-18 — `main` pushed (`c5778eb..7b5f5af`); new build seen on the live site; hosted check with guests still owed (Sim)
+
+**Before the push.** One full run failed 3 tests in `tests/db/reviews.test.ts` (404 where 200 was expected). Cause: the test helper `seededItem` picked the first seeded item of a verdict from any unit, and the extra seeded 3 North item has a random id that sorted first on that run. A test fault, not a product fault; it had passed on every earlier run today. The helper now filters to 4-West (`7b5f5af`). After the fix: `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,332 passed, twice in a row; `pnpm build` exit 0.
+
+**Push.** `git push origin main`: `c5778eb..7b5f5af` (25 commits: B6, the six UI commits, E6, the going-live texts, the deck, the records and the test fix). Hosted migration 0004 had been applied first.
+
+**Live site, public pages only, about 1 minute after the push** (`https://shiftready-mauve.vercel.app`, browser pane; Vercel itself was not read, so the deployed commit is inferred from the pages).
+- `/limitations` did not have the section at first load and had "AI huddle drafts" 30 seconds later: the new build went live in that window.
+- `/educator`, with a guest session the pane already held, redirected to `/notice?as=educator` showing eleven lines including the huddle line: notice `typed-4` gates existing guests as intended. **The notice was not accepted.**
+- `/api/health`: `{"status":"ok"}`.
+
+**Not done: the hosted check with guests.** Nothing was accepted, created or clicked as a guest. Still unverified on the hosted site: the dashboard button label, the review queue, the first "Draft huddle" through the route (one paid call from the hosted budget; also the proof that `content/policies` is in the deployed bundle), edit and approve, and `/learn` showing no huddle. **Until that check passes, the submission texts describe a hosted build that has been deployed but not exercised.** S4 and S5 are open.
