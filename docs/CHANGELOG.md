@@ -1549,3 +1549,17 @@ Ticket E6 (REQ-FUNC-093 to 099, 128, 132), on the plan Sim approved on Nov 18 (r
 - The approved video script says to click "Review evidence"; with these commits the button reads "Review evidence and draft huddle".
 - Editor copy has no spec wording and is draft text for Sim. Subagent spec review not run.
 - `.claude/launch.json` (untracked) gained a second entry, `shiftready-start-3100`, for the built app.
+
+## 2026-11-18 — E6: one real huddle generation on the local database, a page bug found and fixed, browser click-through (Sim)
+
+Sim approved one real call. **E6 is still unticked; ticking is Sim's decision.** Local only, nothing pushed.
+
+**The call.** Made once, by a script that called `generateHuddle` directly for a local guest educator on the seeded 4-West Alert. One attempt, no retry. The local database and environment were both closed (both kill switches on, budgets 0). For this run only: the database switch was opened with budgets that fit exactly one reservation (27,000 micro-USD), the environment switch was overridden in that process, and the stored limits were restored afterwards and read back (kill switch on, budgets 0). `.env.local` was not changed.
+
+**Measured.** Token-count preflight 1,971 input tokens (limit 6,000). Generation: 1,971 input, 551 output tokens, 5.7 s, `claude-sonnet-5-5`, audited `ok`. Cost 9,452 micro-USD (**$0.009452**) against the 27,000 reserved. Result: a draft of **104 words** that passed every code check on the first response. Citations: H4 to POL-LAB-009 v1.4 §3 and POL-COM-003 v3.1 §2, both among the approved links; nothing about H5 or POL-ESC-007. The script states the chart fact (potassium 3.1, repeat BMP pending) as the chart line and the policy text as what the policies ask; it adds no threshold or time limit. One sample is not a rate: nothing here says how often a response passes.
+
+**Bug found by this check, fixed.** With a huddle stored, the evidence page answered 500 under `next start`: inside a page render the bundled `new URL(..., import.meta.url)` is not a Node URL and `readFileSync` refused it. Tests and the script do not go through the bundler, so they passed. Policy files and the mapping are now located from `process.cwd()` and a fixed folder. **A hosted deployment would need those files traced into the server bundle; not checked.** The prompt file still uses the URL form, as scoring's does, and is read only in the route.
+
+**Browser, built app on port 3100, as that guest educator (1360 px).** Draft shown with the two excerpts beside the script; 114 words blocks Save and shows the message; an edit to 106 words saved (PATCH 200); a request with an old revision answered 409; approval without the confirmation answered 400; ticking the confirmation enabled "Approve private huddle"; approval showed "Approved · private to you." read-only with both correct options marked; "Revise huddle" returned it to a draft with the confirmation cleared; re-approved. The dashboard lists it as "Approved · private to you." with a link; `/learn` as a guest learner shows no huddle. No sideways scroll. The only console errors were my three deliberate refused requests.
+
+**Still not verified.** The "Draft huddle" button itself was not clicked: the real call went through the function, not the route (the route is tested only for the existing-huddle reply and input validation). The "Policy updated" path and the non-guest path are covered by tests only. One approved private huddle and its audit and usage rows are left in the local database.

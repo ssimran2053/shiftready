@@ -12,6 +12,7 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { TransactionSql } from 'postgres';
 import { z } from 'zod';
 import { createAnthropicClient, jsonOutputFormat } from '@/lib/ai/anthropic';
@@ -141,22 +142,24 @@ export function parsePolicyFile(text: string): PolicyVersion {
 }
 
 /**
- * Every policy file, each read through its own literal path so the bundler ships exactly these files with
- * the server code. A unit test fails when content/policies holds a file missing from this list.
+ * Every policy file, by name, under content/policies of the running app. The path is built from
+ * process.cwd() and a fixed folder: a bundled `new URL(..., import.meta.url)` is not a Node URL inside a
+ * page render, and readFileSync refuses it (seen under `next start`, Nov 18, 2026). A unit test fails when
+ * the folder holds a policy file missing from this list.
  */
-const POLICY_SOURCES: ReadonlyArray<{ name: string; read: () => string }> = [
-  { name: 'POL-COM-003.v3.1.md', read: () => readFileSync(new URL('../content/policies/POL-COM-003.v3.1.md', import.meta.url), 'utf8') },
-  { name: 'POL-ESC-007.v2.1.md', read: () => readFileSync(new URL('../content/policies/POL-ESC-007.v2.1.md', import.meta.url), 'utf8') },
-  { name: 'POL-FLD-011.v1.2.md', read: () => readFileSync(new URL('../content/policies/POL-FLD-011.v1.2.md', import.meta.url), 'utf8') },
-  { name: 'POL-LAB-009.v1.4.md', read: () => readFileSync(new URL('../content/policies/POL-LAB-009.v1.4.md', import.meta.url), 'utf8') },
-  { name: 'POL-SAFE-014.v2.0.md', read: () => readFileSync(new URL('../content/policies/POL-SAFE-014.v2.0.md', import.meta.url), 'utf8') },
-  { name: 'POL-SAFE-014.v3.0.md', read: () => readFileSync(new URL('../content/policies/POL-SAFE-014.v3.0.md', import.meta.url), 'utf8') },
+export const POLICY_FILE_NAMES: readonly string[] = [
+  'POL-COM-003.v3.1.md',
+  'POL-ESC-007.v2.1.md',
+  'POL-FLD-011.v1.2.md',
+  'POL-LAB-009.v1.4.md',
+  'POL-SAFE-014.v2.0.md',
+  'POL-SAFE-014.v3.0.md',
 ];
-export const POLICY_FILE_NAMES: readonly string[] = POLICY_SOURCES.map((s) => s.name);
+const policyPath = (name: string) => path.join(process.cwd(), 'content', 'policies', name);
 
 /** Reads every policy file. Not cached: a changed file is seen on the next read. */
 export function loadPolicies(): PolicyVersion[] {
-  return POLICY_SOURCES.map((s) => parsePolicyFile(s.read()));
+  return POLICY_FILE_NAMES.map((name) => parsePolicyFile(readFileSync(policyPath(name), 'utf8')));
 }
 
 /**
@@ -185,7 +188,7 @@ export type CueLink = z.infer<typeof CueLink>;
 const CueMapFile = z.object({ links: z.array(CueLink) });
 
 export function loadCueLinks(): CueLink[] {
-  return CueMapFile.parse(JSON.parse(readFileSync(new URL('../content/policies/cue-policy-map.json', import.meta.url), 'utf8'))).links;
+  return CueMapFile.parse(JSON.parse(readFileSync(policyPath('cue-policy-map.json'), 'utf8'))).links;
 }
 
 /** The seeded id of a key item (the same derivation as `seedId` in scripts/seed.ts; a unit test compares them). */
