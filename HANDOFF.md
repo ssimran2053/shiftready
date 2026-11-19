@@ -1,60 +1,63 @@
-# Handoff — Wed Nov 18, 2026, night (E6 and B6 are live; S4 and S5 left)
+# Handoff — Wed Nov 18, 2026, late night (demo accounts are live; S4 and S5 left)
 
 ## 1. Current Objective
-**Phase L5, Submission: Sim's S4 recording on the live build, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. This session built ticket **E6** (educator huddle; REQ-FUNC-093 to 099, 128, 132) and took E6 and B6 (REQ-FUNC-068, 069) live. S1, S2, S3 and E6 are ticked. S4, S5, B4, B5 and B6 are unticked.
+**Phase L5, Submission: Sim's S4 recording on the live build, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. This session built and released ticket **"L1.2 follow-up — Demo accounts"** (REQ-FUNC-001, documented partial): username and password accounts beside guest access. S1, S2, S3 and E6 are ticked (S2 and S3 on the new wording). S4, S5, B4, B5 and B6 are unticked.
 
 ## 2. Repository State
-- Branch `main`. Pushed through `39d250f`; HEAD is the handoff commit on top, **local only** (a push redeploys production). Confirm with `git status -sb`.
-- No uncommitted changes. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json` (now has a second entry, `shiftready-start-3100`). Never read: `.env.local`, `.env.hosted`.
-- Hosted database: migration 0004 applied 2026-11-19 04:24 UTC; one private huddle and one review decision from the check; spend about $0.031 of $5.
+- Branch `main`. Pushed through `1699df8` (live). HEAD is the handoff commit, with `dce9c96` and `9b13046` under it, **local only** (a push redeploys production). Confirm with `git status -sb`.
+- Branch `demo-accounts` is merged; it can be deleted.
+- No uncommitted changes. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
+- Hosted database: migrations 0001 to 0006; `account_signup_open` true, `account_days` 60; kill switch off, daily $2, total $5 (Sim: leave as is); 7 demo accounts (6 judge, 1 Sim's test), about 13 guests.
+- Local database: 0001 to 0006; signup open; kill switch on, budgets 0; six local judge accounts and three check accounts.
 
 ## 3. State of Play
-- [VERIFIED on `76bd8f3`] `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,332 passed, 38 files; `pnpm build` exit 0.
-- [VERIFIED on hosted build `7b5f5af`, browser, existing guest sessions] Notice `typed-4`; "Review evidence and draft huddle"; review queue 132 items, one decision saved; one "Draft huddle" through the route (105 words, $0.009512); save, confirm, "Approved · private to you."; `/learn` shows none.
-- [VERIFIED on `76bd8f3`, local `next start` on `127.0.0.1:3100`, test sessions] Non-guest "Approve & publish to unit"; learner `/learn` shows a real 64-word huddle with no answers; "Policy updated: needs re-review", Revise, re-approve (fake content, `7b5f5af`).
-- [VERIFIED after the push of `39d250f`] Live `/api/health` ok; the hosted huddle still loads.
+- [VERIFIED on `63975db`] `pnpm tsc --noEmit` exit 0; `pnpm test` 1,382 passed, 41 files; `pnpm build` passed.
+- [VERIFIED locally, `ea3824e`, dev server with `SCORING_FAKE_PROVIDER=ok`] A demo learner's fake-scored result reopened after sign-out and sign-in; a second demo educator did not see the first one's approved private huddle.
+- [VERIFIED on hosted, operator connection] `Applied: 0005, 0006`; `shiftready_app` cannot execute `provision_demo_account`, the owner can; the app's connections run as `shiftready_app` (`pg_stat_activity`).
+- [VERIFIED on the live site, `63975db`, browser] Existing guest cookies work with no new notice; fresh guest learner and educator; signup refused while closed; `learner1` and `educator1` signed in (Sim typed the passwords); public signup: Sim registered, signed out, signed back in.
+- [VERIFIED after the push of `1699df8`] Vercel `success`; `/api/health` 200; `/login` 200.
+- [VERIFIED] Counts by script: summary 1,991 of 2,000 (1,999 if a line break counts as two); built 1,489 of 1,500 (1,497). Deck 16 pages, 663,783 bytes; pages 4, 8, 9, 11 changed and viewed. Sim approved the wording.
 - [IN PROGRESS] Nothing.
-- [BLOCKED on Sim] S4 recording and link; S5 portal submission.
+- [BLOCKED on Sim] S4 recording and link; S5 portal submission and any personal attestation.
 
 ## 4. Modified & Key Files
-- `lib/huddle.ts`: policies 75-180; cue mapping 181-259; request 260-360; output checks 361-454; stored record and reads 455-659; generate 660-869; edit, approve, revise 870-970; routes 971-1051.
-- `lib/huddle-shared.ts`: types and wording for the browser.
-- `content/policies/*.md` (six, verbatim from `06a` §5) and `cue-policy-map.json` (five links Sim reviewed).
-- `prompts/huddle-generator.v2.md` (in use; v1 kept).
-- `db/migrations/0004_guest_huddle_cleanup.sql`; `next.config.ts` (policy file tracing).
-- `app/api/educator/huddle-generate/`, `huddles/[id]/` (`route.ts`, `approve/`, `revise/`).
-- `components/educator/HuddleEditor.tsx`, `HuddleList.tsx`; `components/learner/UnitHuddles.tsx`; `app/globals.css` 1903-2041.
-- `lib/auth.ts` (notice `typed-4`); `app/limitations/page.tsx`.
-- `submission/*` (huddle is Partial; deck rebuilt, 662,633 bytes).
-- Tests: `tests/unit/huddle.test.ts`, `huddle-editor.test.ts`, `tests/db/huddle.test.ts`.
+- `db/migrations/0005_demo_accounts.sql` (254 lines): accounts, sessions, attempts; locked issue, change, rename; cleanup.
+- `db/migrations/0006_app_role.sql` (76): `shiftready_app`, table grants, four owner-run credential functions.
+- `lib/account-rules.ts` (123): client-safe rules and fixed texts. `lib/accounts.ts` (262): server-only hashing and account calls. `lib/account-routes.ts` (135): route options, cookies.
+- `lib/auth.ts`: account notice 44-59; `SessionKind` 64; `loadSession` 169-207; `continueAsGuest` 250-293 (C35 revoke); `acceptNotice` 297.
+- `app/api/account/{signup,signin,signout,username,password}/route.ts`.
+- `components/auth/AccountForm.tsx`, `components/shared/AccountSettings.tsx`; settings pages under `/learn/settings`, `/educator/settings`; `app/globals.css` 2043 onward.
+- `scripts/demo-accounts.ts`: operator provisioning of the six judge accounts.
+- Tests: `tests/db/demo-accounts.test.ts`, `tests/db/app-role.test.ts`, `tests/unit/account-rules.test.ts`.
+- `submission/*`: slide 11, risks and data slides, both form answers, feature status.
 
 ## 5. Active Decisions & Constraints
-- **Policy text comes from files and a hand-reviewed mapping**, not tables. H5 has no link, so a huddle about H5 alone is refused.
-- **A guest's huddle is private**; publishing to learners needs a non-guest educator, which the demo has no sign-in for.
-- **Approval is code checks plus the educator's recorded confirmation.** No model support check; `policy_version_ids` stays empty (K14).
-- **Prompt v2 asks for 95 words; the code limit stays 110** (locked). With v1, 1 of 3 real drafts was rejected as too long.
-- Bounds: 6,000 input, 1,500 output, one attempt. Huddle drafts share the hosted scoring budget (daily $2, total $5).
-- `lib/scoring.ts` is pinned by B4: import from it, never edit it.
-- Paid calls, hosted changes, every push and any portal action need Sim's approval for that step. Commit format `CLAUDE.md` §9.
+- **A demo account is a private guest profile with a password** (`isGuest` stays true), so a self-registered educator can never publish to the unit. `Session.kind` comes from the database.
+- **Password rule (Sim): 8 to 128 characters, any two of four character types.** Demo policy; revisit for a pilot.
+- **Accounts last 60 days from the last sign-in; sessions 7 days.** "60 days" is fixed text tied to `account_days`.
+- **The app connects as `shiftready_app`; operator scripts use the owner role.** Every new table or function needs a grant in its migration (`app-role.test.ts` enforces tables).
+- **Hosted scoring stays open** on the $5 budget; the texts say so.
+- **Supabase Data API is off** (Sim, saved and reloaded). The `anon` and `authenticated` grants on 25 tables remain: revoke them before ever turning it on.
+- No Supabase Auth, no RLS, no Google sign-in, no email verification, no password recovery.
+- Claude does not type passwords into the live site. Paid calls, hosted changes, every push and any portal action need Sim's approval for that step.
 
 ## 6. Risks & Failing Checks
 - No failing checks known.
-- **Prompt v2 has not run on the hosted site**; the next hosted "Draft huddle" is its first. One v2 sample exists (64 words, local).
-- A rejected draft shows "Something went wrong. Try again later." and still costs about $0.01.
-- Guest sign-up was not re-tested on the new build (existing sessions were used).
-- A stale approved huddle shows "Approved · published to the unit." beside the re-review flag; nothing says learners no longer see it.
-- A reseed that changes warning evidence stops while a huddle points at the snapshot (K07); one huddle exists on hosted and one locally.
-- Deck slide 9 says cues appear as numbers; a huddle's script names the cue to its educator.
+- **The six hosted judge passwords are in a chat transcript** (the command was run from the chat). Replace them if that chat could be seen by others; the script never resets a password, so that needs a manual step.
+- Not run on hosted as a demo account or under the app role: a scored hand-off and a huddle draft (paid).
+- Not checked on hosted: an educator registered through the public form; rename; password change.
+- `video-script.md` still describes guest-only access; the sign-in page now shows the account form.
+- The texts say 1,332 tests (measured earlier on Nov 18); the suite is now 1,382.
+- `shiftready.app` (Porkbun) fails TLS; no text uses it. A Vercel redirect to it briefly took the live address down on Nov 18.
 - Deadline Fri Nov 20, 10:29 AM Pacific; submit Thu Nov 19.
 
 ## 7. Dead Ends (Do Not Retry)
-- `new URL(..., import.meta.url)` for files read during a page render fails under `next start`; locate them from `process.cwd()`.
-- A directory URL does not build under Turbopack.
-- Chaining `build | grep && git commit` hides a failed build; check the exit code.
-- The fake provider is refused under `next start`; local browser checks of generation need a script that injects it, or a real call.
-- Do not run a second dev server; use the `shiftready-start-3100` entry (built app) and `127.0.0.1` for separate cookies.
-- A scratch script cannot import `postgres` directly; import `lib/db.ts`.
-- Earlier dead ends still hold: `/opt/homebrew/bin/pnpm`; `PROJECT_STATE.md` is over the Read limit; export the deck from a uniquely named PPTX copy.
+- A request to `/rest/v1/` without a key answers 401 whether the Data API is on or off; it proves nothing.
+- GitHub has no deployment records for this repository; the Vercel dashboard needs Sim's sign-in.
+- A second `next dev` in this folder conflicts with a running one: use a detached worktree with a symlinked `.env.local` and env vars passed on the command line.
+- The fake scoring provider is refused under `next start`.
+- Reading `.env.local` from a one-off `node -e` is denied; use a `tsx` script that calls `loadLocalEnv`.
+- Earlier dead ends still hold (see Git history of this file).
 
 ## 8. Exact Next Step
 Sim records S4 on the live build. Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md and @HANDOFF.md. Run `git status -sb` and `pnpm vitest run`. Report the test count and the unpushed commits, then wait for my S4 video link before preparing S5."
