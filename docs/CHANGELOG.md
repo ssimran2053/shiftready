@@ -1797,3 +1797,11 @@ On Sim's instruction ("finish anything left then push"). The training-only Watch
 - Educator: guest button, notice, `/educator` with the "about 75%" Alert and a Watch, "Review evidence and draft huddle", the drill-down with the 2.875 threshold and the "Draft huddle" button. No console errors in either session.
 
 **Not checked on the live site.** The private preview (it needs a huddle, and a draft is a paid call); a submit in SBAR sections style; a scored result for one; demo-account sign-in on this build. Hosted scoring was left as it was (open on Sim's $5 budget); nothing was changed in the hosted database. The deck and form answers do not mention either change and still say 1,332 tests.
+
+## 2026-11-18 — Test count in the submission texts changed to 1,410; deck rebuilt; waiting for Sim's approval (Sim)
+
+On Sim's instruction. "1,332 automated tests" became "1,410 automated tests" in `deck-content.md` (slides 3 and 7), `build-deck.py`, `form-answers.md` section 2.2 and `feature-status.md` section 3. 1,410 is `pnpm test` on `11d1163` (42 files, all passed, late Nov 18); the sentence still says "locally on Nov 18 (measured)". The two numbers have the same length, so the form answer counts are unchanged (summary 1,991 of 2,000; built 1,489 of 1,500). Earlier notes that record what was approved with 1,332 were left as written.
+
+**Deck.** Rebuilt with `python-pptx` 1.0.2 from an earlier scratch environment and the template in Sim's Downloads; PowerPoint exported a uniquely named copy. 16 pages, 663,731 bytes (limit 5 MB; was 663,783). Page text against the approved PDF: only pages 3 and 7 differ, and only in that number. Both pages were viewed as images; nothing moved or overlaps. **S2 and S3 stay ticked on the approved wording; this change needs Sim's approval before S5.**
+
+Also: one pointer in `HANDOFF.md` section 4 corrected (where the new code sits in `HandoffPanel.tsx`).

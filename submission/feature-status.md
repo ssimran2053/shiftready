@@ -1,6 +1,6 @@
 # ShiftReady feature status (ticket S1)
 
-Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count, and again that day after Sim opened hosted scoring and one hosted score succeeded. The educator review queue row was changed later on Nov 18 after the queue was built locally; that row and the test count were approved by Sim on Nov 18 and are true of the hosted site only after the build is deployed. The huddle row, the button label and the test count (1,332) were changed again on Nov 18 after E6 was built and Sim decided that E6 and the review queue go live; Sim approved that wording on Nov 18; it is true of the hosted site only after the build is deployed and checked. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count, and again that day after Sim opened hosted scoring and one hosted score succeeded. The educator review queue row was changed later on Nov 18 after the queue was built locally; that row and the test count were approved by Sim on Nov 18 and are true of the hosted site only after the build is deployed. The huddle row, the button label and the test count (1,332) were changed again on Nov 18 after E6 was built and Sim decided that E6 and the review queue go live; Sim approved that wording on Nov 18; it is true of the hosted site only after the build is deployed and checked. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed. **Late Nov 18: the test count in section 3 was changed from 1,332 to 1,410, measured that night; not yet approved by Sim.**
 
 Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; what is missing is named), **Planned** (not built).
 
@@ -74,7 +74,7 @@ Scope: results, timings, rates and counts of evidence. Navigation details (chart
 | Sensitivity 33% (range 20% to 60%); design target at least 80%; missed | Modeled, 10-seed mean | `submission/backtest/MULTI_SEED.md`; REQ-NONFUNC-019 |
 | Positive predictive value 25%; design target at least 60%; missed | Modeled, 10-seed mean | same |
 | 0.07 false Alerts per 26 control unit-weeks; design target at most 1; met | Modeled, 10-seed mean | same |
-| 1,332 automated tests, all passing | Measured, local, Nov 18 | `pnpm vitest run` |
+| 1,410 automated tests, all passing | Measured, local, Nov 18 | `pnpm vitest run` |
 
 The back-test generator and the alert rule share assumptions. The back-test checks the logic, not real-world prediction.
 

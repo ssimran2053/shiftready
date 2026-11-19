@@ -13,13 +13,13 @@
 - [VERIFIED on `df8dd5d`] `pnpm tsc --noEmit` exit 0; `pnpm build` passed. [VERIFIED on `11d1163`] `pnpm test`: 1,410 passed, 42 files.
 - [VERIFIED locally, dev server, fresh guests] SBAR sections: style switch, reload in each style, "Assessment:" typed inside Background stays there; a 4,000-character free text shows 4,011 / 4,000 in sections and loses nothing; a submit locks the joined text with its headings. Private preview on a test row: label, script, questions without answers, citations.
 - [VERIFIED on the live site, `11d1163`] Vercel status `success`; `/api/health` and `/login` 200; guest learner: notice, chart, SBAR sections typed and restored after a reload, nothing submitted; guest educator: Alert, Watch, drill-down, "Draft huddle" button. No console errors.
-- [VERIFIED by reading, `2d13ec0`] Deck and form answers: nothing made false by the release; no rebuild.
+- [VERIFIED by page text compare and by viewing pages 3 and 7] Deck rebuilt for the test count only: 16 pages, 663,731 bytes; nothing else differs from the approved PDF.
 - [IN PROGRESS] Nothing.
 - [BLOCKED on Sim] Approval of `submission/video-script.md` section 5 and the two added sentences in `feature-status.md`; the S4 recording and link; S5 and any personal attestation.
 
 ## 4. Modified & Key Files
 - `components/handoff/sbar.ts` (123 lines): join, exact split, kept boxes (`SbarPair`), stored style.
-- `components/handoff/HandoffPanel.tsx`: style state and the two effects after `start`'s definition point; the style fieldset and four boxes in the editor block.
+- `components/handoff/HandoffPanel.tsx`: style state, then `sections`, the two effects, `editSection` and `chooseStyle` just before `start`; the style fieldset and four boxes in the editor block.
 - `components/handoff/draft.ts`: `sr:style:v1:` entry, kept and deleted with the draft; `sr:handoff-style:v1`.
 - `components/educator/HuddleEditor.tsx`: `LearnerPreview`, `canPreview`. `components/learner/UnitHuddles.tsx`: `LearnerHuddleCard`. `lib/huddle-shared.ts`: `learnerHuddleContent`, preview wording.
 - Tests: `tests/unit/handoff-sbar.test.ts`, `tests/unit/huddle-editor.test.ts`.
@@ -39,7 +39,7 @@
 - No hand-off typed in sections has been scored by a model.
 - The preview shot in the video needs a huddle owned by the recording session.
 - Draft wording not yet confirmed: "Hand-off style", "Free text", "SBAR sections", the guided-practice hint.
-- The texts say 1,332 tests (a dated measurement); the suite is 1,410.
+- The texts and the deck (pages 3 and 7, rebuilt, 663,731 bytes) now say 1,410 tests; that change awaits Sim's approval.
 - The six hosted judge passwords are in an earlier chat transcript.
 - Deadline Fri Nov 20, 10:29 AM Pacific; submit Thu Nov 19.
 

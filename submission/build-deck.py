@@ -193,7 +193,7 @@ def build(template, out):
 
     # Slide 3 (the two paragraphs are the counted text of deck-content.md)
     textbox(s[2], TOP2 + 0.1, [
-        ("ShiftReady is a solo project by a computer science student. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. The work, all from November 2026, covers a Next.js and TypeScript web app, a Postgres database, an explainable early warning rule, a back-test harness, a scoring pipeline that pairs a Claude model with checks run by code, and guest access for judges. The repository has 1,332 automated tests, all passing locally on November 18 (measured).", {"after": 10}),
+        ("ShiftReady is a solo project by a computer science student. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. The work, all from November 2026, covers a Next.js and TypeScript web app, a Postgres database, an explainable early warning rule, a back-test harness, a scoring pipeline that pairs a Claude model with checks run by code, and guest access for judges. The repository has 1,410 automated tests, all passing locally on November 18 (measured).", {"after": 10}),
         "I am not a clinician, and no clinician has reviewed the content. Clinical content is labeled \"Not clinically reviewed\". " + SYNTHETIC + " The first step on the path to a pilot is review by qualified nursing educators and clinicians.",
     ], 12.5, left=0.4, width=9.2)
 
@@ -279,7 +279,7 @@ def build(template, out):
         "- **Synthetic back-test results, 10-seed mean:** sensitivity 33%, positive predictive value 25%, 0.07 false Alerts per 26 control unit-weeks. Two of three targets are missed (slide 6).",
         "- **One local observation of live scoring** (Nov 18, local build): 8 of 11 key items covered, 0 partly covered, 1 missed, 2 not counted, 0 held; 1 critical item missed.",
         "- **One hosted observation of live scoring** (Nov 18, live site): 6 of 11 key items covered, 3 partly covered, 0 missed, 0 not counted, 2 held; 0 critical items missed.",
-        "- 1,332 automated tests, all passing locally on Nov 18 (measured).",
+        "- 1,410 automated tests, all passing locally on Nov 18 (measured).",
         ("- The live site was checked on Nov 18 through both guest buttons.", {"after": 10}),
         "**Not done:** no formal user study or clinical evaluation has been conducted, and nothing was tested in a hospital.",
     ], 10, left=0.4, width=9.2)
