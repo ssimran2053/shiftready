@@ -1,10 +1,13 @@
 // Ticket A3 (REQ-FUNC-010, 011). Approved scenarios of the learner's own unit. Read-only.
 // The unit comes from the session, never from the request.
+// Ticket E6 (F098): UnitHuddles shows only approved unit huddles; a guest educator's private huddle is never listed.
 // Ticket B5 (C18): RecentAttempts lists only the caller's own submitted hand-offs, by the neutral title.
 import Link from 'next/link';
 import { RecentAttempts } from '@/components/learner/RecentAttempts';
 import { ScenarioList } from '@/components/learner/ScenarioList';
+import { UnitHuddles } from '@/components/learner/UnitHuddles';
 import { db } from '@/lib/db';
+import { listLearnerHuddles } from '@/lib/huddle';
 import { requirePageSession } from '@/lib/page-session';
 import { listOwnAttempts } from '@/lib/results';
 import { listScenarios } from '@/lib/scenarios';
@@ -16,6 +19,7 @@ export default async function LearnPage() {
   const session = await requirePageSession('learner');
   const { unitName, scenarios } = await listScenarios(db(), session);
   const attempts = await listOwnAttempts(db(), session);
+  const huddles = await listLearnerHuddles(db(), session);
   return (
     <main className="page-shell app-shell">
       <header className="page-heading page-heading--wide">
@@ -48,6 +52,7 @@ export default async function LearnPage() {
           </ol>
         </aside>
       </div>
+      <UnitHuddles huddles={huddles} />
       <RecentAttempts attempts={attempts} />
       <p className="page-actions">
         <Link href="/limitations">Limits and assumptions</Link> · <Link href="/login">Back to sign-in</Link>

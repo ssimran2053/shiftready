@@ -1,9 +1,12 @@
 // Ticket E5 (REQ-FUNC-084, 086, 087, 089, 090, 125). The educator's own unit, from the stored snapshot.
+// Ticket E6 (F098): HuddleList shows the educator's own huddles and the unit's approved ones.
 // Read-only: nothing is evaluated or written here. B6 adds the link to the review queue. The unit comes from the session, never from the request.
 import Link from 'next/link';
 import { EducatorDashboard, SuppressedUnit, WarningNotice } from '@/components/educator/EducatorDashboard';
+import { HuddleList } from '@/components/educator/HuddleList';
 import { NO_APPLICABLE_KEY } from '@/components/educator/labels';
 import { db } from '@/lib/db';
+import { listEducatorHuddles } from '@/lib/huddle';
 import { requirePageSession } from '@/lib/page-session';
 import { GROUP_TOO_SMALL } from '@/lib/warning/display';
 import { readSuppressedDemoCard, readUnitWarnings, WARNINGS_UNAVAILABLE } from '@/lib/warning/load';
@@ -16,6 +19,7 @@ export default async function EducatorPage() {
   const sql = db();
   const warnings = await readUnitWarnings(sql, session);
   const card = await readSuppressedDemoCard(sql, session);
+  const huddles = await listEducatorHuddles(sql, session);
   return (
     <main className="page-shell app-shell">
       <header className="page-heading page-heading--wide">
@@ -47,6 +51,7 @@ export default async function EducatorPage() {
           suppressedCard={card}
         />
       )}
+      <HuddleList huddles={huddles} />
       <p className="page-actions">
         <Link href="/limitations">Limits and assumptions</Link> · <Link href="/login">Back to sign-in</Link>
       </p>
