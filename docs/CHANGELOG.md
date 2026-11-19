@@ -1249,3 +1249,7 @@ Commits `cc709fe`, `8d15bc8`, `51559d8`. Tickets S3 and S2; REQ-NONFUNC-022, 027
 ## 2026-11-18 — S2 ticked: Sim approved the final deck PDF (Sim)
 
 Sim approved `submission/ShiftReady-deck.pdf` (`3d4475f`; 16 pages, 661,177 bytes; slide 11 has the guest instructions). S2 is ticked with an Evidence Log row. S3, S4 and S5 stay unticked. Not pushed.
+
+## 2026-11-18 — Push `b76c25b..124f8a8`; deployment not checked; handoff (Sim)
+
+On Sim's approval, `git push origin main` moved `origin/main` from `b76c25b` to `124f8a8` (15 commits: records, submission files, the back-test diagnostic script and its two tests). No app code changed since `6616bb3`. **Not checked:** which commit production serves after the push, and the guest flow on it. `HANDOFF.md` rewritten for the S3, S4 and S5 steps.
