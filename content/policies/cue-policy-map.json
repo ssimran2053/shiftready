@@ -1,13 +1,11 @@
 {
-  "_note": "Ticket E6. Which mock policy sections support a huddle about a missed cue. A cue with no reviewed link is unsupported and a huddle is refused for it. Mock content, not clinically reviewed. A link counts only when \"reviewed\" is true; Sim sets that after reading the cue beside the exact excerpt.",
+  "_note": "Ticket E6. Which mock policy sections support a huddle about a missed cue. A cue with no reviewed link is unsupported and a huddle is refused for it. Mock content, not clinically reviewed. A link counts only when \"reviewed\" is true.",
+  "_review": "Sim, Nov 18, 2026, for the local synthetic prototype: the five links below approved after reading each cue beside its exact excerpt. Struck: H2, H6 and H10 to POL-ESC-007 v2.1 section 2 (thresholds and a time limit). H5 stays unmapped. Source of each claim: the Bed 12 chart supplies patient facts (for H4, potassium 3.1 and the pending repeat BMP); the policy excerpt supports only what it states (for H4, mentioning the pending lab and who will follow it up; for H10, giving a contingency plan, with no threshold or time limit).",
   "links": [
-    { "scenario": "bed12", "purpose": "handoff", "code": "H2", "policyId": "POL-COM-003", "version": "3.1", "section": "3", "reviewed": false },
-    { "scenario": "bed12", "purpose": "handoff", "code": "H2", "policyId": "POL-ESC-007", "version": "2.1", "section": "2", "reviewed": false },
-    { "scenario": "bed12", "purpose": "handoff", "code": "H4", "policyId": "POL-LAB-009", "version": "1.4", "section": "3", "reviewed": false },
-    { "scenario": "bed12", "purpose": "handoff", "code": "H4", "policyId": "POL-COM-003", "version": "3.1", "section": "2", "reviewed": false },
-    { "scenario": "bed12", "purpose": "handoff", "code": "H6", "policyId": "POL-ESC-007", "version": "2.1", "section": "2", "reviewed": false },
-    { "scenario": "bed12", "purpose": "handoff", "code": "H7", "policyId": "POL-COM-003", "version": "3.1", "section": "3", "reviewed": false },
-    { "scenario": "bed12", "purpose": "handoff", "code": "H10", "policyId": "POL-COM-003", "version": "3.1", "section": "4", "reviewed": false },
-    { "scenario": "bed12", "purpose": "handoff", "code": "H10", "policyId": "POL-ESC-007", "version": "2.1", "section": "2", "reviewed": false }
+    { "scenario": "bed12", "purpose": "handoff", "code": "H2", "policyId": "POL-COM-003", "version": "3.1", "section": "3", "reviewed": true },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H4", "policyId": "POL-LAB-009", "version": "1.4", "section": "3", "reviewed": true },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H4", "policyId": "POL-COM-003", "version": "3.1", "section": "2", "reviewed": true },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H7", "policyId": "POL-COM-003", "version": "3.1", "section": "3", "reviewed": true },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H10", "policyId": "POL-COM-003", "version": "3.1", "section": "4", "reviewed": true }
   ]
 }

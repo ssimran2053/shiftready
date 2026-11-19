@@ -15,6 +15,14 @@ export const HUDDLE_APPROVED_UNIT = 'Approved · published to the unit.';
 export const HUDDLE_NO_POLICY = 'No approved policy supports a huddle on this cue, so no draft was written.';
 export const HUDDLE_CITATION_INACTIVE = 'The draft cited a policy section that is not approved for this cue, so it was not kept.';
 
+export const HUDDLE_PAUSED = 'Huddle drafting is paused for this demo. Try again later.';
+export const HUDDLE_CONFIRM_REQUIRED = 'Confirm that the excerpts support the script and both questions before approving.';
+export const HUDDLE_STALE_REVISION = 'This huddle was changed in another tab or window. Reload to see the current version.';
+export const HUDDLE_EVIDENCE_CHANGED = 'The warning evidence changed since this huddle was drafted. Open the evidence again.';
+export const HUDDLE_NOT_ALERT = 'A huddle can be drafted only from an Alert.';
+export const HUDDLE_POLICY_CHANGED = 'A cited policy changed. Use "Revise huddle" to attach the current excerpts.';
+export const HUDDLE_BUSY = 'A draft is already being written. Wait a moment, then reload.';
+
 export const QUESTION_STEPS = ['recognize_analyze', 'act'] as const;
 export type QuestionStep = (typeof QUESTION_STEPS)[number];
 export const QUESTION_STEP_LABEL: Readonly<Record<QuestionStep, string>> = Object.freeze({
@@ -75,6 +83,8 @@ export type EducatorHuddle = {
   citations: HuddleCitation[];
   edited: boolean;
   needsReReview: boolean;
+  /** What approval would refuse about the current text. Empty when it would pass the code checks. */
+  problems: ContentProblem[];
   approvedAt: string | null;
   /** True when the viewer created it and may edit, approve or revise it. */
   mine: boolean;

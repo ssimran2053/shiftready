@@ -1,6 +1,6 @@
 // Ticket E6 (REQ-FUNC-094, 095, 096, 099, 132). Pure parts of the huddle: policy files, eligibility,
 // the cue mapping, the request, the output checks and the fake provider. No database, no network.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { seedId } from '@/scripts/seed';
@@ -27,6 +27,7 @@ import {
   loadPolicies,
   parseHuddleResponse,
   parsePolicyFile,
+  POLICY_FILE_NAMES,
   questionsValid,
   scriptNamesPolicy,
   supportedCues,
@@ -102,6 +103,11 @@ describe('policy files', () => {
       expect(spec, `${p.policyId} ${p.version}`).toContain('```markdown\n' + file + '```');
       expect(p.isMock).toBe(true);
     }
+  });
+
+  it('lists every file of content/policies, so none is silently ignored', () => {
+    const onDisk = readdirSync(path.join(ROOT, 'content/policies')).filter((f) => f.endsWith('.md')).sort();
+    expect([...POLICY_FILE_NAMES].sort()).toEqual(onDisk);
   });
 
   it('parses front matter and numbered sections, a section holding its subsections', () => {
@@ -184,6 +190,43 @@ describe('cue mapping', () => {
     expect(body).toContain(H4.label);
     expect(body).not.toContain(H5.label);
     expect(body).not.toContain('chart line for H5');
+  });
+
+  describe('the committed mapping (Sim, Nov 18, 2026)', () => {
+    const committed = loadCueLinks();
+
+    it('holds exactly the five approved links, all reviewed, none to the escalation policy, none for H5', () => {
+      expect(committed.map((l) => `${l.code} ${l.policyId} ${l.version} §${l.section}`)).toEqual([
+        'H2 POL-COM-003 3.1 §3',
+        'H4 POL-LAB-009 1.4 §3',
+        'H4 POL-COM-003 3.1 §2',
+        'H7 POL-COM-003 3.1 §3',
+        'H10 POL-COM-003 3.1 §4',
+      ]);
+      expect(committed.every((l) => l.reviewed)).toBe(true);
+    });
+
+    it('H4 and H5 firing together: only H4 and its approved excerpts enter the generation request', () => {
+      const cues = supported([H4, H5], committed);
+      expect(cues.map((c) => c.code)).toEqual(['H4']);
+      expect(allExcerpts(cues).map((e) => `${e.policyId} §${e.section}`)).toEqual(['POL-LAB-009 §3', 'POL-COM-003 §2']);
+      const content = buildHuddleRequest('PROMPT', cues).messages[0]!.content;
+      expect(content).toContain(H4.label);
+      expect(content).not.toContain(H5.label);
+      expect(content).not.toContain('chart line for H5');
+      expect(content).not.toContain('POL-ESC-007');
+      expect(content).not.toContain('within 15 minutes');
+    });
+
+    it('H5 firing alone: nothing is supported, so the huddle is refused', () => {
+      expect(supported([H5], committed)).toEqual([]);
+    });
+
+    it('the H10 excerpt carries no threshold or time limit', () => {
+      const h10 = cue('H10', 'Gives an if-then plan, including when to call the provider');
+      const [c] = supported([h10], committed);
+      expect(c!.excerpts.map((e) => e.excerpt)).toEqual(['State what to watch for and when to call the provider.']);
+    });
   });
 
   it('ignores a link that is not reviewed, names a superseded or future version, another unit, or a missing section', () => {

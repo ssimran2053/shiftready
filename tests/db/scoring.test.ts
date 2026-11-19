@@ -98,7 +98,7 @@ describe.skipIf(!url)('B4 migration 0003_scoring_runs', () => {
 
   it('migrates a clean database, and a second run has nothing pending', async () => {
     const sql = await fresh('clean');
-    expect(await migrate(sql)).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql', '0003_scoring_runs.sql']);
+    expect(await migrate(sql)).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql', '0003_scoring_runs.sql', '0004_guest_huddle_cleanup.sql']);
     expect(await migrate(sql)).toEqual([]);
   });
 });
