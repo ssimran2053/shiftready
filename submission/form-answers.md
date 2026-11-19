@@ -1,6 +1,6 @@
 # ShiftReady portal form answers (ticket S3)
 
-Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and await Sim's approval; they are true of the live site only after that build is deployed.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and approved by Sim that day; they are true of the live site only after that build is deployed.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
@@ -110,7 +110,7 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 | Affiliation | Independent | Sim, Nov 18 |
 | Live URL | `https://shiftready-mauve.vercel.app` | Checked on Nov 18 |
 | Login | None needed. Use "Continue as Guest" for the learner or the educator | Checked on Nov 18 |
-| Deck | `submission/ShiftReady-deck.pdf` | Rebuilt again on Nov 18 for the educator review queue: 16 pages, 662,308 bytes, limit 5 MB. **Awaits Sim's approval** (pages 3, 7, 9, 11 and 15 changed). The PDF approved earlier is in git at `c5778eb` |
+| Deck | `submission/ShiftReady-deck.pdf` | Rebuilt again on Nov 18 for the educator review queue: 16 pages, 662,308 bytes, limit 5 MB. Approved by Sim on Nov 18 (pages 3, 7, 9, 11 and 15 changed). The PDF approved earlier is in git at `c5778eb` |
 | Video link | to be added | Not recorded yet (ticket S4) |
 
 ## 4. Confirmations

@@ -1418,3 +1418,7 @@ On Sim's instruction the submission texts now describe B6. **They are true of th
 
 **Open.** S2 and S3 are unticked until Sim approves the five pages and section 2.2. The results page still says "Educator review is not part of this build yet" for held items (`components/results/labels.ts`); that is app text and was not changed. The slide 11 link was not clicked in a PDF viewer.
 
+## 2026-11-18 — S2 and S3 ticked again: Sim approved the review-queue wording and the rebuilt deck (Sim)
+
+Sim approved the reworded texts and the five changed deck pages (3, 7, 9, 11, 15) of `submission/ShiftReady-deck.pdf` (662,308 bytes) as committed at `a3010fd`. S2 and S3 are ticked. **B6 is still not pushed:** the approved texts are true of the live site only after it is deployed and checked there. The results-page sentence about educator review was not changed.
+
