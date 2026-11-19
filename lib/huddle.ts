@@ -51,8 +51,14 @@ import {
   type LearnerHuddle,
 } from './huddle-shared';
 
-export const HUDDLE_PROMPT_VERSION = 'huddle-generator.v1';
-export const HUDDLE_PIPELINE_VERSION = 'e6.1';
+/**
+ * v2 (Sim, Nov 18, 2026): the prompt asks for at most HUDDLE_PROMPT_TARGET_WORDS, below the code limit of
+ * C.HUDDLE_MAX_WORDS, which is unchanged. With v1 ("at most 110 words") two real drafts came back at 104
+ * and 105 words and a third was over 110 and rejected. The margin is a prompt setting, not a locked constant.
+ */
+export const HUDDLE_PROMPT_VERSION = 'huddle-generator.v2';
+export const HUDDLE_PROMPT_TARGET_WORDS = 95;
+export const HUDDLE_PIPELINE_VERSION = 'e6.2';
 export const HUDDLE_MODEL = 'claude-sonnet-5-5';
 export const HUDDLE_EFFORT = 'medium';
 export const HUDDLE_SDK_VERSION = '1.7.0';
@@ -271,7 +277,7 @@ export type HuddleOutput = z.infer<typeof HuddleOutput>;
 
 let promptCache: string | null = null;
 export function loadHuddlePrompt(): string {
-  if (promptCache === null) promptCache = readFileSync(new URL('../prompts/huddle-generator.v1.md', import.meta.url), 'utf8');
+  if (promptCache === null) promptCache = readFileSync(new URL('../prompts/huddle-generator.v2.md', import.meta.url), 'utf8');
   return promptCache;
 }
 
