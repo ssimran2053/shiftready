@@ -1611,3 +1611,11 @@ Sim approved the wording of the entry above (huddle sentence, notice `typed-4`, 
 **Open.** S3 is ticked on Sim's approval of the wording. **S2 stays unticked until Sim has viewed the six changed pages.** Slide 9 still says cues appear as numbers on the educator pages; that remains true of the evidence page, but a huddle's script names the missed cue to its educator. Nothing is pushed; the texts are true of the live site only after the deploy and the hosted check.
 
 **S2 ticked.** Sim approved the six changed pages on Nov 18, 2026 (`20f3480`). The deck is true of the live site only after the deploy and the hosted check.
+
+## 2026-11-18 — Hosted migration 0004 applied; `main` pushed for E6 and B6 (Sim)
+
+On Sim's approval ("migrate and push").
+
+**Hosted database, one write (2026-11-19 04:24:43 UTC).** Target `aws-1-us-west-1.pooler.supabase.com:5432/postgres`, project ref `ojrblswdyizaucdnikln`, checked by the script before it connected; it ran with `--env-file=.env.hosted` and Claude did not read that file. A read-only run came first: `0001` to `0003` applied, exactly `0004_guest_huddle_cleanup.sql` pending, 0 digest rows, 8 guest profiles, kill switch off, budgets daily 2,000,000 and total 5,000,000 micro-USD, one price row (`claude-sonnet-5-5`). Then `migrate()`: `Applied: 0004_guest_huddle_cleanup.sql`. Read back: four migrations listed, `cleanup_expired_guests` now holds the private-huddle rule, digest rows, guests, limits and prices unchanged. No table or row was changed; the migration replaces one function.
+
+**Push.** `main` pushed after the migration (the range and the deployment check are in the Evidence Log row and the next entry).
