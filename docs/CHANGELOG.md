@@ -1654,3 +1654,18 @@ On Sim's approval ("run the check"), then Sim's request to verify the three item
 **Noticed, not changed.** A stale approved huddle shows "Approved · published to the unit." next to "Policy updated: needs re-review"; nothing on the educator's page says learners no longer see it.
 
 **Still true.** The non-guest and policy-change paths cannot be reached on the hosted site (no non-guest sign-in; policies change only with a deploy). One hosted generation and one local generation are two samples, not a rate. The hosted check used existing sessions, so guest sign-up was not re-tested on this build. This entry and the previous one are local commits, not pushed. S4 and S5 are open.
+
+## 2026-11-18 — A third real generation was rejected as over 110 words; learner view with real content not shown; push held (Sim)
+
+Sim asked for a test that a learner actually sees a real huddle (the earlier local learner check used the fake provider, so the page showed "Fake option A"), then a push.
+
+**What happened.** One real generation was made on the local database as a temporary non-guest test educator (same procedure as before: local limits opened for one reservation, restored to closed and read back). **The response was rejected by the code check `content_too_long`: the script was over 110 words.** 1,971 input and 563 output tokens, 4.6 s, 9,572 micro-USD ($0.009572). No draft was stored, the claim row was cleared, and the audit row records the failed attempt. One attempt, no retry, as built.
+
+**What this means.**
+- **Real generations so far: 2 kept, 1 rejected** (local 104 words, hosted 105 words, local over 110). Three samples, not a rate, but the two kept drafts sit within six words of the limit: the prompt tells the model "at most 110 words" and it writes right up to it.
+- On the hosted site a guest educator whose draft is rejected sees "Something went wrong. Try again later." and can click again; each rejected response still costs about $0.0096 of the shared budget.
+- **Not verified:** a learner page showing a real model-written huddle. The non-guest publish path is verified with fake content only.
+
+**Not done.** No second call was made: it was not approved, and the failure is a finding to decide on first. The two test profiles were removed. **Nothing was pushed**; the two earlier records commits and this one are local.
+
+**Options for Sim.** (a) Give the prompt a margin (ask for at most 95 words; the code limit stays 110) as a new prompt version, then one paid call to check it and to show the learner view. (b) Retry the current prompt once, accepting that some drafts will be rejected. (c) Leave it and say so in the limits.
