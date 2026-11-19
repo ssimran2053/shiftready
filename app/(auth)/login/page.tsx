@@ -18,9 +18,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="auth-intro">
           <p className="eyebrow">ShiftReady</p>
           <h1>
-            Better hand-offs.
+            Hand-off practice.
             <br />
-            More confident care.
+            Unit early warning.
           </h1>
           <p>A space for nursing practice and a clearer view of the learning needs across your unit.</p>
           <ul className="intro-features">
