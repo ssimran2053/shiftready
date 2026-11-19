@@ -1761,3 +1761,7 @@ Sim set the role's password in Supabase, changed production `DATABASE_URL` in Ve
 
 Sim approved the updated deck (pages 4, 8, 9 and 11) and form answers as pushed in `1699df8`: summary 1,991 of 2,000, built 1,489 of 1,500, deck 16 pages and 663,783 bytes. S2 and S3 stay ticked, now on these texts. Left for S5: Sim's captioned recording and its link (S4), the portal submission, and the saved confirmation. Still open: the judge passwords are in a chat transcript; the Data API rights on 25 hosted tables.
 
+## 2026-11-18 — Supabase Data API switched off by Sim (reported; not confirmed from outside)
+
+Sim switched off "Enable Data API" in the Supabase dashboard (screenshot seen, toggle off, with the Save button still showing). This answers the finding that `anon` and `authenticated` hold full rights on 25 tables: with the API off, those rights have no public route. The grants themselves are unchanged. **Not confirmed independently:** a request to `/rest/v1/` without a key answers 401 "No API key found" whether the API is on or off, and the database holds no setting that shows it. The app was unaffected: health 200, sign-in page 200, a sign-in probe answered 401 from the database. If the Data API is ever turned back on, revoke the grants first.
+
