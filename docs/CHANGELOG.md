@@ -1502,3 +1502,50 @@ Sim saw the hand-off under the chart, not beside it. The app's preview pane was 
 **Measured in the running app** (window width, page area, result): 1360, 1120, side by side; 1150, 910, side by side; 1100, 860, stacked; 950 (top-bar navigation), 950, side by side; 610, 610, stacked with the "Go to hand-off" link. No sideways scroll at any of the five. So a window between 1000 and about 1136 px stacks, because the sidebar takes 240 px there.
 
 **Checks.** `pnpm tsc --noEmit` exit 0; `pnpm vitest run --project unit` 947 passed; `pnpm build` passed. Not pushed.
+
+## 2026-11-18 — E6 educator huddle built locally: generate, edit, confirm, approve, revise; not pushed, no real model call (Sim)
+
+Ticket E6 (REQ-FUNC-093 to 099, 128, 132), on the plan Sim approved on Nov 18 (revision 2, after two review rounds). Commits `5d1d588`..`4cd56a3`, local only. **E6 is not ticked:** no real Claude call has been made, and the editor's clicks were not exercised in a browser. Submission texts are unchanged and still say the huddle is Planned, which is true of the hosted site.
+
+**Sim's decisions.**
+- **Policy text comes from files.** The six mock policy version records of `06a` §5 are copied verbatim into `content/policies/`. No policy tables.
+- **Explicit cue-to-policy mapping** (`content/policies/cue-policy-map.json`), reviewed by Sim cue beside excerpt. Approved: H2 and H7 to POL-COM-003 v3.1 §3; H4 to POL-LAB-009 v1.4 §3 and POL-COM-003 v3.1 §2; H10 to POL-COM-003 v3.1 §4. Struck: H2, H6 and H10 to POL-ESC-007 v2.1 §2 (thresholds and a time limit). H5 stays unmapped. Source of each claim: the chart supplies patient facts (potassium 3.1, the pending repeat BMP); an excerpt supports only what it states.
+- **Guests (D11):** a guest educator's huddle is private to that guest. Wording "Approve private huddle" and "Approved · private to you."; "Approve & publish to unit" is for a non-guest educator.
+- **Question shape:** a stem, four distinct non-empty options and one integer answer index (the SDD does not define it).
+- **Bounds, provisional and local:** 6,000 input tokens on the complete request, 1,500 output tokens, one attempt, `claude-sonnet-5-5`.
+- **Migration 0004**, local only.
+
+**How it works.**
+- **Filter before any provider request:** unit, `status: approved`, effective date on or before the warning's date, not superseded, and a reviewed link for a fired cue. Only the linked sections are sent. No supported fired cue: `refused: no_approved_policy`, with no token count and no call.
+- **Claim, not a held lock.** A committed row marks the run; it carries `created_by` and `audience` from its first moment. Simultaneous requests under a fresh lease make one generation call. A claim older than 120 s may be taken over; the claim id stops the abandoned run from writing, **but its provider call may already have been made and billed.**
+- **Order:** authorize, current Alert, existing huddle, policy filter, both kill switches, claim, token-count preflight (audited), reserve and one call through `runModelAction`, output checks, store under the warning's lock with the `evidenceHash` (C08).
+- **Output checks in code:** non-empty script of at most 110 words; at least one citation; every citation is an excerpt that was sent; the script names each cited policy's title, version and effective date; two questions in order with valid options.
+- **Stored with the draft:** each excerpt's text, section, version and SHA-256. Every view renders citations from that record.
+- **Edit and approve** are owner-only and conditional on the revision the educator saw. Approval rechecks ownership, unit, revision, the warning's evidence hash and level, every cited excerpt against the files, and the content rules, then stores `content_hash` and the educator's confirmation against it.
+- **Policy change:** a huddle whose excerpt is no longer what the files give shows "Policy updated: needs re-review" and is withheld from `/learn`. "Revise huddle" (owner only, no model call) returns it to draft with the current excerpts and clears the approval and confirmation. With no eligible excerpt left it cannot be approved.
+- **Reads enforce the audience** on the evidence page, the dashboard and `/learn`. A learner's page data has no draft, cue label, excerpt record or answer index.
+
+**What approval verifies, and what it does not.** A matching excerpt proves the citation exists and is approved for that cue. It does not establish that the script or the quiz answers follow from it, especially after an edit. That rests on the educator, who must tick "I have read the supporting excerpts and confirm they support this script and both questions." The confirmation is recorded with the content hash.
+
+**Deviations from the specs (explicit).**
+- F094, F096, F099 and SDD §10 steps 1 and 2: policy files and a reviewed mapping replace policy tables, embeddings and the 0.72 gate.
+- F128 and SDD §10 step 7: **no model support check at approval**; code checks and the educator's confirmation only. **`policy_version_ids` stays empty**; cited versions are in `summary_json`. `reviewed_needed` is computed on read, not written.
+- SDD §5 `HuddleRes`: the reply also carries the whole educator view and `created`; a third status `generating` exists.
+- A fourth route, `POST /api/educator/huddles/:id/revise`, is not in the SDD. Revise is also allowed on a draft whose policy changed (the plan named approved huddles only), because that draft had no other way forward.
+- K11 closed locally: the banner button is the `06a` §7.3 text "Review evidence and draft huddle" again.
+
+**Found and fixed while building.**
+- Migration 0004's first version treated a digest with no `audience` as unknown (SQL NULL), so a protected guest was selected and the foreign key stopped the cleanup. The existing guest-access test caught it; the condition now uses `coalesce`.
+- The first commits of steps 2 and 3 were made on a failing build (a directory URL the bundler cannot resolve; my command chain hid the exit code). They were redone before anything else was built on them; policy files are now read through literal paths. Every commit in the range builds.
+
+**Measured on `4cd56a3` (local).** `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,331 passed in 38 files (1,263 expected before: 68 added, of which 22 database, 32 huddle unit, 14 editor and list); `pnpm build` exit 0, no warnings; `pnpm db:migrate` applied 0004 to the local database. Browser, the built app on port 3100 as an existing guest educator and guest learner: dashboard button reads "Review evidence and draft huddle"; the evidence page shows the Huddle section with the guest note, the content label and "Draft huddle"; `/learn` shows no huddle; no console errors; no sideways scroll.
+
+**Not done or not verified.**
+- **No real Claude call.** The prompt has never met the model; the token bound and the output checks are untested against real output.
+- **"Draft huddle" was not clicked in a browser**, so the draft, edit, save, confirm, approve and revise screens were not seen live. `.env.local` does not set the fake provider, so a click could have made a paid call; the fake provider is refused under `next start`; and a second dev server was not started beside the other session's. Those states are covered by rendered-HTML tests and the route tests.
+- The seeded Alert fires H4 and H5 (drill-down cues 5 and 6). Only H4 is supported, so the demo huddle is about H4.
+- The non-guest path (publish to unit, learner sees it) is shown by tests only: the build has no non-guest sign-in.
+- The hosted database does not have migration 0004. Nothing is pushed.
+- The approved video script says to click "Review evidence"; with these commits the button reads "Review evidence and draft huddle".
+- Editor copy has no spec wording and is draft text for Sim. Subagent spec review not run.
+- `.claude/launch.json` (untracked) gained a second entry, `shiftready-start-3100`, for the built app.
