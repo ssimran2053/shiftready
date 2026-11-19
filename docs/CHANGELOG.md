@@ -1726,3 +1726,14 @@ Sim chose "add a prompt margin" after the rejected draft above, and had asked fo
 
 **Found while reading hosted, not changed.** `anon` and `authenticated` hold full rights (select, insert, update, delete, truncate) on the other 25 tables in `public`, and no table has row-level security. If the project's Data API is on, anyone holding the project's anon key can read and write those tables without going through the app, the scoring key and `scenario_secrets` included. The three account tables are excluded by 0006. Needs Sim's decision.
 
+## 2026-11-18 — Production guest check passed on the build with demo accounts; signup still closed (Sim)
+
+The redirect from `shiftready-mauve.vercel.app` to `shiftready.app` was gone when rechecked (Sim is fixing the domain; `shiftready.app` itself still fails TLS and is not used in any submission text). Checked on `https://shiftready-mauve.vercel.app` (Nov 19 about 06:35 UTC), Vercel `success` for `63975db`:
+- **New build served:** `/login` shows both guest buttons and the demo account form with the pilot note; `/api/health` 200.
+- **Existing guest sessions** (signed cookies issued before this deploy, learner and educator): both pages opened with no new notice; the learner's earlier submitted hand-off was listed.
+- **Signup closed:** `POST /api/account/signup` answered 403 "New demo accounts are not open right now. Guest access still works."
+- **Sign-out:** the guest sign-out cleared both sessions and `/educator` then led to `/login`.
+- **Fresh guests:** a new guest learner and a new guest educator each saw the unchanged guest notice, accepted it and reached their pages; the review queue opened. No console errors.
+
+**Not done yet.** The app still connects as the owner role (C34 is shown in the catalog only). No judge accounts, signup closed, submission texts unchanged. The served commit was inferred from the page content and Vercel's status, not read from the Vercel dashboard. The earlier check guest in this browser was signed out and can no longer be opened.
+
