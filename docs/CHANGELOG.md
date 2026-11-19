@@ -1422,3 +1422,25 @@ On Sim's instruction the submission texts now describe B6. **They are true of th
 
 Sim approved the reworded texts and the five changed deck pages (3, 7, 9, 11, 15) of `submission/ShiftReady-deck.pdf` (662,308 bytes) as committed at `a3010fd`. S2 and S3 are ticked. **B6 is still not pushed:** the approved texts are true of the live site only after it is deployed and checked there. The results-page sentence about educator review was not changed.
 
+
+## 2026-11-18 — Four pieces ported from the Nov 13 frontend preview copy; local only (Sim)
+
+Sim asked for a comparison of the zipped copy `ShiftReady copy-frontend-preview-20261113-221828` with the current frontend, then chose four pieces to port. No ticket; UI only; after the Nov 17 feature freeze, on Sim's instruction. The copy is the repo at `a1adb90` (Nov 13) plus a restyle; it has none of A3, A5, B5 or B6.
+
+**Taken.**
+- `app/icon.svg`: the copy's cross, in the current accent colour.
+- `app/not-found.tsx` and `app/error.tsx`: the repo had neither. The 404 page has one "Back to sign-in" link; the copy's link to the educator dashboard and its educator wording were dropped, because learners see this page too. The error page shows no error detail and keeps "This does not mean there are no warnings."
+- `components/educator/IncidentChart.tsx` with `tests/unit/incident-chart.test.ts` (4 tests): the stored weekly incident counts as bars, with a table of dates and counts. No bars and no table when the feed is missing or the baseline is incomplete.
+- `components/educator/AlertDrilldown.tsx`: the chart is placed in the Signal B card above the existing figures. Nothing else on the drill-down changed; all text from `lib/warning/display.ts` is as before.
+- `app/(auth)/login/page.tsx`: two columns (intro and the guest card), one column under 800 px. The "SR" badge is gone. The heading of the card is now an `h2`; the page `h1` is the intro headline.
+- `app/globals.css`: styles appended for the above, written with the current colour tokens.
+
+**Changed on the way in.** The chart's two headline numbers (this week, historical average) were left out, because the list under the chart shows both. Baseline bars are grey and the current week is the accent colour, not amber, so the bar does not read as a warning level. Chart text is 12 px or larger (the copy used 10 and 11 px). The headline is spelled "Better hand-offs." to match the app.
+
+**Not taken.** The sidebar and top bar (`AppChrome.tsx`), the palette and type override, the drill-down redesign other than the chart, the dashboard heading changes, and the `next.config.ts` edit. Also not taken, for cause: the copy's `/learn` placeholder shows the title "Bed 12: Falling Pressure and Low Potassium" (KNOWN_ISSUES Q1, C20); the copy's `lib/warning/load.ts` reads scoring-key labels into the educator drill-down, which any guest can open (K12 stays open and needs Sim's decision on that exposure); the copy replaced the recommendation and banner sentences from `lib/warning/display.ts` with new wording and edited two test expectations to match.
+
+**Checks.** `pnpm tsc --noEmit` exit 0. `pnpm vitest run --project unit`: 940 passed, 23 files (936 before). `pnpm build` passed, with `/icon.svg` and `/_not-found` in the route list. Browser, local dev server: `/login` at desktop width and at 375 px; an unknown address shows the 404 page with HTTP 404. The drill-down was viewed as a static render of the component with the fixture data of `tests/unit/educator-dashboard.test.ts`.
+
+**Not verified.** The drill-down in the running app with seeded data (no guest educator session was opened). The error page (no failure was forced). The database tests were not run; no file they cover changed.
+
+**Open.** Not pushed. The intro line "More confident care." is the copy's wording and reads as an outcome claim; Sim to keep or replace it. The submission texts and deck say 1,252 tests; the full count would now be 1,256 if the database tests still pass (not run here). Deck or video footage of the sign-in page or the drill-down shows the earlier look.

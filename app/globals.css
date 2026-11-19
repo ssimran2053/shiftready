@@ -1316,3 +1316,172 @@ textarea:focus-visible {
   min-height: 5rem;
   resize: vertical;
 }
+
+/* Ported from the Nov 13 frontend preview (no ticket, UI only): two-column sign-in and the incident chart. */
+.auth-layout {
+  width: min(100%, 64rem);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(1.5rem, 6vw, 4rem);
+}
+
+.auth-layout .auth-card {
+  width: 100%;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.auth-intro h1 {
+  margin-block: var(--space-4);
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.12;
+}
+
+.auth-intro > p:not(.eyebrow) {
+  max-width: 26rem;
+  color: var(--muted);
+}
+
+.intro-features {
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.intro-features li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.9375rem;
+}
+
+.intro-features .status-icon {
+  color: var(--accent);
+}
+
+.auth-note {
+  margin: var(--space-5) 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.incident-chart {
+  margin: var(--space-4) 0;
+}
+
+.incident-chart--empty p {
+  margin: 0;
+}
+
+.incident-chart__bars {
+  height: 9rem;
+  padding-top: 1.5rem;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.incident-chart__col {
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.incident-chart__bar {
+  position: relative;
+  width: 100%;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--line-strong);
+}
+
+.incident-chart__col--current .incident-chart__bar {
+  background: var(--accent);
+}
+
+.incident-chart__bar > span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.incident-chart__labels {
+  margin-top: var(--space-1);
+  display: flex;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.incident-chart__labels > span {
+  min-width: 0;
+  flex: 1;
+}
+
+.incident-chart__labels > span:last-child {
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.incident-chart figcaption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.incident-chart__table {
+  margin-bottom: var(--space-4);
+  font-size: 0.875rem;
+}
+
+.incident-chart__table summary {
+  color: var(--accent-strong);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.incident-chart__table table {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+}
+
+.incident-chart__table caption {
+  padding-bottom: var(--space-2);
+  color: var(--muted);
+  text-align: left;
+}
+
+.incident-chart__table th,
+.incident-chart__table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.incident-chart__table td,
+.incident-chart__table th[scope="col"]:last-child {
+  text-align: right;
+}
+
+@media (max-width: 800px) {
+  .auth-layout {
+    width: min(100%, 31rem);
+    grid-template-columns: 1fr;
+  }
+
+  .intro-features {
+    display: none;
+  }
+}

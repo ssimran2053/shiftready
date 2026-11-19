@@ -1,4 +1,6 @@
 // Ticket L1.2 (F001 lean deviation): guest access for judges. No email or password.
+// The two-column intro is UI only, ported from the Nov 13 frontend preview (no ticket).
+import { StateIcon } from '@/components/ui/StateIcon';
 import { continueAsEducator, continueAsLearner } from './actions';
 
 const ERRORS: Record<string, string> = {
@@ -12,22 +14,52 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const message = typeof error === 'string' ? ERRORS[error] : undefined;
   return (
     <main className="page-shell auth-shell">
-      <section className="auth-card" aria-labelledby="login-title">
-        <div className="brand-mark" aria-hidden="true">SR</div>
-        <div className="page-heading">
-          <h1 id="login-title">ShiftReady</h1>
-          <p>Training prototype. Every patient, chart and incident report is synthetic.</p>
+      <div className="auth-layout">
+        <div className="auth-intro">
+          <p className="eyebrow">ShiftReady</p>
+          <h1>
+            Better hand-offs.
+            <br />
+            More confident care.
+          </h1>
+          <p>A space for nursing practice and a clearer view of the learning needs across your unit.</p>
+          <ul className="intro-features">
+            <li>
+              <StateIcon name="chart" />
+              Understand the signals behind each warning
+            </li>
+            <li>
+              <StateIcon name="group" />
+              Keep the focus on learning, not ranking
+            </li>
+            <li>
+              <StateIcon name="info" />
+              Explore safely with synthetic data
+            </li>
+          </ul>
         </div>
-        {message ? <p className="message message--error status-with-icon" role="alert">{message}</p> : null}
-        <div className="button-stack">
-          <form action={continueAsLearner}>
-            <button className="button button--primary button--full" type="submit">Continue as Guest — Learner</button>
-          </form>
-          <form action={continueAsEducator}>
-            <button className="button button--secondary button--full" type="submit">Continue as Guest — Educator</button>
-          </form>
-        </div>
-      </section>
+        <section className="auth-card" aria-labelledby="login-title">
+          <div className="page-heading">
+            <p className="eyebrow">Welcome to ShiftReady</p>
+            <h2 id="login-title">Choose your workspace</h2>
+            <p>Training prototype. Every patient, chart and incident report is synthetic.</p>
+          </div>
+          {message ? <p className="message message--error status-with-icon" role="alert">{message}</p> : null}
+          <div className="button-stack">
+            <form action={continueAsLearner}>
+              <button className="button button--primary button--full" type="submit">Continue as Guest — Learner</button>
+            </form>
+            <form action={continueAsEducator}>
+              <button className="button button--secondary button--full" type="submit">Continue as Guest — Educator</button>
+            </form>
+          </div>
+          <p className="auth-note">
+            Guest access. No personal account needed.
+            <br />
+            You&apos;ll review a short notice before entering.
+          </p>
+        </section>
+      </div>
     </main>
   );
 }

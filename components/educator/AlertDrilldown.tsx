@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { StateIcon } from '@/components/ui/StateIcon';
 import { WarningLabels } from './EducatorDashboard';
+import { IncidentChart } from './IncidentChart';
 import { FAMILY_LABEL, GROUP_TOO_SMALL } from '@/lib/warning/display';
 import type { WarningDetail } from '@/lib/warning/load';
 import {
@@ -112,6 +113,7 @@ export function AlertDrilldown({ detail }: { detail: WarningDetail }) {
                   Window: the unit week starting {formatDay(ev.signalB.weekStart, detail.timezone)}, through the date above, compared with
                   the {num(t.INCIDENT_BASELINE_WEEKS!)} weeks before it. Counts: {ev.family.signalB.description}.
                 </p>
+                <IncidentChart evidence={ev.signalB} timezone={detail.timezone} />
                 <dl className="metric-list">
                   <Metric label="This week" value={String(ev.signalB.count)} />
                   {ev.signalB.baselineMean !== null && ev.signalB.baselineSd !== null && ev.signalB.threshold !== null ? (
