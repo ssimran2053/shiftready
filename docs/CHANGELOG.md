@@ -1876,3 +1876,8 @@ E5 follow-up, REQ-FUNC-085. Plan approved by Sim after two rounds of reviewer co
 **Submission texts, prepared and not yet approved by Sim.** `docs/KNOWN_ISSUES.md` K12 closed. `feature-status.md`: the dashboard row and the test count (1,416, Nov 19). `video-script.md`: the 0:15-0:40 caption no longer says the cue name is not on the page and keeps the 3 and 1 caveat; section 4 calls them two cues with the same rounded percentage; narration unchanged. Slide 9 limit cell (reviewer's wording): "The Alert banner identifies the cue family. The evidence page names each contributing cue and shows its dependency when applicable." Slides 3 and 7, `form-answers.md` section 2.2 and the public README: 1,416 tests, November 19 (same length; form counts unchanged).
 
 **Deck rebuilt.** `python build-deck.py` with `python-pptx` 1.0.2 in a new scratch environment, template from Sim's Downloads, PowerPoint export of a uniquely named copy. 16 pages, 663,888 bytes. Page text compared with the previous PDF: only pages 3, 7 and 9 differ; all three viewed as images, nothing overlaps or leaves the page. Sim reviews the PDF before the portal submission. `HANDOFF.md` is not updated yet.
+
+## 2026-11-19 — Sim approved the K12 submission texts and the rebuilt deck (Sim)
+
+Approved as prepared in `0a7a830`: slide 9's limit cell, the test count of 1,416 (slides 3 and 7, form answer 2.2, feature status, README), the video caption and section 4 note, and the rebuilt PDF (16 pages, 663,888 bytes; pages 3, 7 and 9 changed). Pushed on Sim's request. S2 and S3 stand on these texts. S4 and S5 remain; `HANDOFF.md` is not updated yet.
+
