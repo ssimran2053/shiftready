@@ -1,6 +1,6 @@
 # ShiftReady feature status (ticket S1)
 
-Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. All patients, learners and incident reports are synthetic. Clinical content is not clinically reviewed.
+Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; what is missing is named), **Planned** (not built).
 

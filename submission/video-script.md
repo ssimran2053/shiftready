@@ -1,6 +1,6 @@
 # ShiftReady video script (ticket S4)
 
-Script approved by Sim on Nov 18, 2026, as committed at `2d08378`. Ticket S4 stays open until the captioned recording is complete and its runtime is confirmed under three minutes. REQ-NONFUNC-041; `docs/06b` §3. Written Wed Nov 18, 2026. Target 2:55, under the 3-minute limit. One narrator (Sim). Local footage.
+Script approved by Sim on Nov 18, 2026, as committed at `2d08378`; the opener's last sentence was changed later on Nov 18 with Sim's approval. Ticket S4 stays open until the captioned recording is complete and its runtime is confirmed under three minutes. REQ-NONFUNC-041; `docs/06b` §3. Written Wed Nov 18, 2026. Target 2:55, under the 3-minute limit. One narrator (Sim). Local footage.
 
 The video shows only what runs. There is no voice call, policy answer or huddle footage. No live scoring is shown: the results segment replays the stored Nov 18 result. Two different things are on screen, and the narration separates them: a **seeded unit-level Alert** (many synthetic learners and synthetic incident reports) and **one learner's stored result**.
 
@@ -8,7 +8,7 @@ The video shows only what runs. There is no voice call, policy answer or huddle 
 
 | Time | Words | Narration | On screen |
 |---|---|---|---|
-| 0:00-0:15 | 38 | "When one new nurse misses a cue in a hand-off, that is one moment. When many miss the same cue, nobody may see the pattern. ShiftReady is a prototype that looks for it. Everything shown here is synthetic." | Title, then the app with the synthetic-data banner |
+| 0:00-0:15 | 42 | "When one new nurse misses a cue in a hand-off, that is one moment. When many miss the same cue, nobody may see the pattern. ShiftReady is a prototype that looks for it. The patient and unit data shown here are synthetic." | Title, then the app with the synthetic-data banner |
 | 0:15-0:40 | 40 | "On synthetic 4-West, about 75% of learners missed the potassium cue in practice. The unit also recorded four reports across two categories, above its alert threshold. Together, those signals triggered this alert. One signal alone does not raise an Alert." | **Separate browser session.** `/educator`: Alert banner, then the drill-down. Caption: "Seeded synthetic unit data. From the seed records, not shown on this page: the cue is the potassium cue, and the 4 reports are 3 delayed-escalation and 1 missed-lab-follow-up. 4 against a threshold of 2.875" |
 | 0:40-1:00 | 41 | "Here's what one learner's hand-off feedback looks like. This Bed 12 hand-off was scored once by a Claude model, on November 18, on my local build. That original run took 9.46 seconds. This is the stored result, not a new run." | **Original guest pane.** `/learn`, "Your submitted hand-offs", the attempt's link. Caption: "One learner, one stored result. Local build. 9.46 s end to end: the original Nov 18 scoring run, one observation" |
 | 1:00-1:35 | 60 | "Results are counts, never a grade: 8 of 11 key items covered, 1 critical item missed. The hand-off never mentions potassium, so that cue is missed. Two more items depend on it: linking low potassium to rhythm risk, and following up the repeat lab. Code marks both Not counted. No credit, and no extra gaps. One missed cue, one gap." | Headline; counts 8 / 0 / 1 / 2 / 0; the "Critical item missed" card with "2 items that depend on it are not counted."; one dependent item with its sentence naming "Reports potassium 3.1 and the pending repeat BMP" |
@@ -43,9 +43,9 @@ Number labels are in `submission/feature-status.md`, section 3.
 
 Run on the local dev server in the original guest pane, with the database kill switch on and both budgets $0, read back before and after. No sign-in, no submit, no model call. The three kinds of figure below are separate and are not added together here.
 
-**Narration word count (counted from section 1):** 38 + 40 + 41 + 60 + 54 + 60 + 37 = 330 words (counted by script from the table).
+**Narration word count (counted from section 1):** 42 + 40 + 41 + 60 + 54 + 60 + 37 = 334 words (counted by script from the table).
 
-**Estimated spoken duration (computed, not spoken):** 330 words at 150 words per minute is about 2:12 of speech, leaving about 0:43 of the 2:55 for clicks, scrolling and pauses. At 130 words per minute it is about 2:32. The densest segment is 2:05-2:33 (60 words in 28 s, about 129 words per minute); the next is 0:00-0:15 (38 words in 15 s, about 152 words per minute). Sim's read-through is the real measure.
+**Estimated spoken duration (computed, not spoken):** 334 words at 150 words per minute is about 2:14 of speech, leaving about 0:41 of the 2:55 for clicks, scrolling and pauses. At 130 words per minute it is about 2:34. The densest segment is now 0:00-0:15 (42 words in 15 s, about 168 words per minute); the next is 2:05-2:33 (60 words in 28 s, about 129 words per minute). Sim's read-through is the real measure.
 
 **Measured click timings (learner path, 1280 x 720 viewport):**
 
