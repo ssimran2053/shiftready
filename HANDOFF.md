@@ -1,4 +1,4 @@
-# Handoff — Wed Nov 18, 2026 (S3 ticked and pushed; judge flow passed on production; S4 and the portal submission left)
+# Handoff — Wed Nov 18, 2026 (hosted scoring opened and proven once; submission texts must be reworded; S4 and the portal submission left)
 
 ## 1. Current Objective
 **Phase L5, Submission: Sim's S4 recording, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. **S4, S5, B4 and B5 are unticked; hand-off scoring and results stay Partial. E6 (huddle) is Planned and unbuilt.**
@@ -27,7 +27,8 @@
 - `PROJECT_STATE.md` (S3 ticked; Evidence Log rows for S3, the push and mapping, and the judge flow), `docs/CHANGELOG.md` (three Nov 18 entries from "S3 ticked" on).
 
 ## 5. Active Decisions & Constraints
-- **Hosted scoring is being enabled for judging (Sim's decision, Nov 18).** Budgets: daily $2, total $5; price row `claude-sonnet-5-5` 2,000,000 / 10,000,000. Notice `typed-3` is built locally. Order: push and deploy the notice; one database write (kill switch off, budgets, price row); one paid hosted probe as a fresh guest; then reword every "scoring is paused" line (deck, form texts, feature status, video script), rebuild, recount, re-approve. Each of those steps needs Sim's approval. If the probe fails: kill switch on, and restore the paused notice wording.
+- **Hosted scoring is open (Sim's decision, Nov 18).** Database switch off, daily $2, total $5, price row `claude-sonnet-5-5`; Vercel `MODEL_KILL_SWITCH` off (Sim); notice `typed-3` live. First hosted score succeeded on `317673d` (attempt `97c0b959-…`, $0.0215, one call). To close: `update access_limits set kill_switch = true`, then restore the paused notice wording.
+- **Submission texts are out of date.** The deck (slides 8, 11, 13 or wherever "paused" appears), both form texts, `feature-status.md` and `video-script.md` say public scoring is paused and that the one live result is local. Reword, rebuild the deck, recount, and get Sim's re-approval before S5. S2 and S3 were ticked on the old texts.
 - **Portal answers:** challenge `[Population Health] Population and Workforce Health Early Warning`; stage `Prototype`; technology `AI agent`, `Software application`, `Analytics`; `Software`; link `https://shiftready-mauve.vercel.app`; conflict: only the "None" box, ticked by Sim in person.
 - **The form has no** title, one-line, success-measure, country or age field.
 - **Deadline:** Fri Nov 20, 10:29 AM Pacific. The form shows local time under an "IST" label; its countdown agrees with Pacific. Submit Thu Nov 19.

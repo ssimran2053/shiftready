@@ -1335,3 +1335,26 @@ Ticket B4. Sim authorized one paid hosted probe ("Run the probe", Nov 18). **No 
 **Cause (by elimination, not read directly).** `lib/scoring.ts` returns `paused` before any provider request only when `MODEL_KILL_SWITCH === 'true'` in the server environment or the database switch is on. The database switch is off. A budget or price refusal would come after the preflight and leave an audit row; there is none. So the running deployment has `MODEL_KILL_SWITCH=true`. Claude cannot read Vercel's variables; Sim has to check the Production value and redeploy after changing it.
 
 **State.** The database still admits scoring; the environment switch is what keeps it closed, so no visitor can trigger a paid call. The live notice (`typed-3`) says hand-offs are sent to Claude for scoring, which is not happening yet. The submission texts still say public scoring is paused, which is currently true in effect.
+
+## 2026-11-18 — First successful hosted score (one probe); hosted scoring is open (Sim)
+
+Ticket B4 (REQ-FUNC-025 to 027, REQ-NONFUNC-005), B5. Sim reported `MODEL_KILL_SWITCH` changed on Vercel and asked for a redeploy ("Done, redeploy"); the paid probe was the one Sim had authorized. **One hosted result, one observation. B4 and B5 stay unticked.**
+
+**Redeploy.** `git push origin main`: `4fe59b9..317673d` (two records commits). Vercel status for `317673d`: `success`, "Deployment has completed" (01:46:28 UTC Nov 19).
+
+**Probe (01:47:16 UTC, production on `317673d`).** Guest learner created in the 01:17 judge flow, in Sim's Chrome through Claude's tools; `typed-3` accepted; new attempt on Bed 12; the same 789-character synthetic hand-off as the refused probe (written by Claude from the synthetic chart; not a seeded transcript). The scenario page answered within 20 s with "Your hand-off is saved." and the counts.
+
+**Result (measured; from the page and the stored rows).**
+- Attempt `97c0b959-1a24-4979-960c-6e5e837802e9`: `submitted`, scoring `succeeded`. Feedback `ff26757c-3692-42ca-8f57-32e64fc4c479`, 11 item rows.
+- Learner-visible counts: 6 covered, 3 partly covered, 0 missed, 0 not counted, 2 held for educator review, 11 key items, 0 critical items missed. The order-of-urgency flag is shown ("A routine item came before an urgent one in your hand-off.").
+- Results page `/learn/attempts/97c0b959-…/results` opens on hosted: the same counts, "You said" quotes, model comments labeled as model text and not clinically reviewed, chart line references, and the note that the 2 held items are not shown. No console errors from the site. Its heading is the scenario's `resultsTitle`, shown only after submission by design.
+- Provider requests: one token count and one generation call (two attempts reserved, one started). No retry.
+- Tokens: count 3,632; billed input 3,632; billed output 1,423. Prompt `handoff-score.v2`, model `claude-sonnet-5-5`.
+- Time: generation 9,748 ms and token count 228 ms (`audit_log.latency_ms`); about 10.1 s from `submitted_at` to settlement. **One observation, not a limit and not a typical value.**
+- Money: 440,000 micro-USD ($0.44) reserved, settled at 21,494 micro-USD ($0.021494). Nothing outstanding. `model_usage` 1 row, `audit_log` 2 rows.
+
+**This confirms on hosted, once:** the Vercel variables are usable (key, model, bounds, switch off), the prompt file loads on Vercel, and migration 0003 storage works.
+
+**State.** Hosted scoring is open to every guest: database switch off, daily $2, total $5, 60 actions per hour per guest and the C23 attempt limit. The attempt from the refused probe (`0ff32755-…`) stays `not_started`.
+
+**Not done / not verified.** The retry path with a real provider; the other Part B texts and the exact-text repeat; a score by a second concurrent guest; whether the 2 held items are correct holds. The token count still runs before the rate limit and the budget. **The deck, both form texts, `feature-status.md` and the video script still say public scoring is paused and that the one live result is local: they are now wrong and must be reworded, rebuilt, recounted and re-approved before submission.** Test guests and attempts from Claude's checks are left to expire; `pnpm guests:cleanup` at the end of judging.
