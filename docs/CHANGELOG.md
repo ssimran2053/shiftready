@@ -1632,3 +1632,25 @@ On Sim's approval ("migrate and push").
 - `/api/health`: `{"status":"ok"}`.
 
 **Not done: the hosted check with guests.** Nothing was accepted, created or clicked as a guest. Still unverified on the hosted site: the dashboard button label, the review queue, the first "Draft huddle" through the route (one paid call from the hosted budget; also the proof that `content/policies` is in the deployed bundle), edit and approve, and `/learn` showing no huddle. **Until that check passes, the submission texts describe a hosted build that has been deployed but not exercised.** S4 and S5 are open.
+
+## 2026-11-18 — Hosted check of E6 and B6 passed with guest sessions; the three unverified paths exercised (Sim)
+
+On Sim's approval ("run the check"), then Sim's request to verify the three items still listed as unverified.
+
+**Hosted site (`https://shiftready-mauve.vercel.app`, build pushed as `7b5f5af`), browser pane, with the guest educator and guest learner sessions the pane already held (no new guest was created).**
+- Notice `typed-4` accepted as the educator; dashboard button reads "Review evidence and draft huddle"; the sidebar and the "Review queue" link are present.
+- **Review queue (B6):** 132 items, filter counts 132 / 9 / 1 / 104 / 18; "Confirm" on the first item saved (POST 200), "Your decision: confirmed", "1 / 132".
+- **"Draft huddle" clicked once, through the route** (`POST /api/educator/huddle-generate` 200): a draft of 105 words with no problems listed, citing Critical Lab Reporting §3 and SBAR Hand-Off Standard §2. Hosted audit: preflight 1,971 input tokens; generation 1,971 input and 557 output tokens, 4.8 s, `ok`. Cost 9,512 micro-USD (**$0.009512**) of 27,000 reserved. Hosted spend is now 31,006 micro-USD in total (daily limit 2,000,000; total limit 5,000,000).
+- **The evidence page reloaded with the stored huddle and its two excerpts**, so `content/policies` is in the deployed bundle (the failure seen locally under `next start` does not occur on Vercel).
+- Edited to 107 words and saved (PATCH 200); confirmation ticked; "Approve private huddle" (POST 200); "Approved · private to you."; the dashboard lists it.
+- Notice accepted as the learner; `/learn` shows no huddle.
+- No console errors. Hosted rows afterwards: one huddle (`approved_published`, `private`, revision 2, content hash stored) and one review decision.
+
+**The three items listed as not verified, now exercised.**
+1. **"Draft huddle" through the route with the real provider:** done on the hosted site, above.
+2. **Non-guest publish to the unit (local, built app on `127.0.0.1:3100`):** a non-guest test educator and a guest test learner were created on the local database with signed test sessions, and the draft came from the deterministic fake provider (no model call; the local limits were opened for one reservation and restored to closed). The educator saw "Approve & publish to unit" and no guest note; before approval the learner page showed nothing; after confirm and approve the page said "Approved · published to the unit." and the learner's `/learn` showed "Unit huddle" with the script, both questions and the citation line, with no "(correct)", no excerpt text, no input, and no `answerIndex` anywhere in the page HTML.
+3. **"Policy updated" (same local sessions):** one sentence of `POL-LAB-009.v1.4.md` §3 was changed on disk for the test. The dashboard and evidence page showed "Policy updated: needs re-review" and `/learn` stopped showing the huddle. "Revise huddle" returned it to a draft showing the changed excerpt, with the confirmation cleared, still off `/learn`. After confirm and approve it was back on `/learn`. The policy file was then restored with `git checkout` (working tree clean; the 32 huddle unit tests pass), and the two test profiles and their huddle were deleted. The local guest's huddle from the real call is still there.
+
+**Noticed, not changed.** A stale approved huddle shows "Approved · published to the unit." next to "Policy updated: needs re-review"; nothing on the educator's page says learners no longer see it.
+
+**Still true.** The non-guest and policy-change paths cannot be reached on the hosted site (no non-guest sign-in; policies change only with a deploy). One hosted generation and one local generation are two samples, not a rate. The hosted check used existing sessions, so guest sign-up was not re-tested on this build. This entry and the previous one are local commits, not pushed. S4 and S5 are open.
