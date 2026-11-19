@@ -1235,3 +1235,13 @@ Commits `cc709fe`, `8d15bc8`, `51559d8`. Tickets S3 and S2; REQ-NONFUNC-022, 027
 **Measured.** PDF 16 pages, 662,917 bytes. Page text compared with the earlier review PDF: only pages 3 and 7 (1,229 to 1,231 tests) and page 6 (the two diagnostic lines) differ. Page 6 viewed as an image: the two lines and the four "Next measures" bullets fit above the footer, no overlap. Page 11 still links to `https://shiftready-mauve.vercel.app`. `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,231 passed, 31 files.
 
 **Not done.** Pages other than 6 were not viewed again as images (their text is unchanged or changed by one number of the same length). The slide 11 link was not clicked in a PDF viewer. No push.
+
+## 2026-11-18 — S2 and S3: Sim's confirmations applied; final-candidate PDF built; both unticked (Sim)
+
+**Sim's answers (Nov 18, in the session).** Country "United States"; age 24; conflict of interest "None" as drafted; no code reused from an earlier project (both `docs/02b` §4.3 items); the IP declaration confirmed with one sentence replaced. "All patient, learner and incident content in the prototype is synthetic or written for the prototype." became the approved synthetic sentence: "The patient charts, seeded learner records and incident reports are synthetic."
+
+**Changed.** `submission/deck-content.md`, `build-deck.py` and `form-answers.md` carry the answers; no `[CONFIRM]` marker is left in the deck. `ShiftReady-deck.pptx` rebuilt; `ShiftReady-deck.pdf` is the final candidate; `ShiftReady-deck-review.pdf` removed so the marked copy cannot be uploaded by mistake.
+
+**Measured.** PDF 16 pages, 661,177 bytes (limit 5 MB). Page text compared with the previous build: only pages 2, 8, 13 and 14 differ, each as intended. Pages 2, 13 and 14 viewed as images: no overlap, nothing off the page. No "CONFIRM" or "Draft" text on any page. Page 11 links to `https://shiftready-mauve.vercel.app`. `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 1,231 passed (31 files) and `pnpm build` passed, on the same code.
+
+**Still open (Sim).** Provider retention terms: not answered; slide 8 keeps "open until verified" and makes no claim, now without the marker. Whether Sim's name may appear only on slides 2 and 13. The country and age wording against the portal's own fields; the portal's field list, limits and challenge window; clicking the slide 11 link in a PDF viewer. S2 and S3 are ticked only after Sim approves the final PDF and the form text. No push.

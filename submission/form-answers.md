@@ -93,9 +93,9 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 
 | # | Field | Draft | What to confirm |
 |---|---|---|---|
-| 1 | Country | **[CONFIRM: country]** | The exact value the portal's country field offers |
-| 2 | Age declaration | **[CONFIRM: age declaration]** | The portal's exact wording and your answer |
-| 3 | Conflict of interest | **[CONFIRM]** Draft: "None." | No relationship with the organizers, partners or judges |
+| 1 | Country | United States (Sim, Nov 18) | Recheck against the value the portal's country field offers |
+| 2 | Age declaration | 24 years old (Sim, Nov 18) | Match the portal's exact wording when filling the field |
+| 3 | Conflict of interest | "None." Confirmed (Sim, Nov 18) | No relationship with the organizers, partners or judges |
 | 4 | "Built during the challenge" | Section 2.2 | The challenge's start date is not in the project records. The text gives dates and does not say "all within the challenge window". Check that against the portal's rule |
 | 5 | Field list | Sections 2 and 3 | The portal's own field labels and limits were not seen. Send any field that is missing here, with its limit |
 | 6 | Title and one-line limits | Section 1 | Limits not known; counts are given so they can be checked |

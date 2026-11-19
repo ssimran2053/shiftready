@@ -1,12 +1,12 @@
 # ShiftReady deck content (ticket S2)
 
-Wording approved by Sim for a review copy on Nov 18, 2026. `build-deck.py` fills a copy of the template from this text; the outputs are `ShiftReady-deck.pptx` and `ShiftReady-deck-review.pdf`. Items marked `[CONFIRM]` are still open. REQ-NONFUNC-022, 027, 041, 042. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`, `docs/02a`, `02b`, `05b`, `06b`.
+Wording approved by Sim for a review copy on Nov 18, 2026. `build-deck.py` fills a copy of the template from this text; the outputs are `ShiftReady-deck.pptx` and `ShiftReady-deck.pdf`. The `[CONFIRM]` items were answered by Sim on Nov 18 (last section). REQ-NONFUNC-022, 027, 041, 042. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`, `docs/02a`, `02b`, `05b`, `06b`.
 
 The Hack2skill template has 16 slides with fixed headings. Its headings are kept as they are. Each section below gives the text that goes under one heading. Slide 16 has no text field and stays as the template has it.
 
 **Labels used on every slide.** "Synthetic back-test result" for the 10-seed means. "One local observation" for the single live scoring result. "Target" for design targets. "Seeded synthetic data" for the 4-West figures. "Published figure" for outside statistics. "Planned" for anything not built.
 
-**Marked for Sim:** every `[CONFIRM]` item, collected in the last section.
+**Sim's confirmations (Nov 18):** recorded in the last section, with what is still open.
 
 ---
 
@@ -21,7 +21,7 @@ The Hack2skill template has 16 slides with fixed headings. Its headings are kept
 
 | S.No | Name | Country | Role | Organization | Age confirmation |
 |---|---|---|---|---|---|
-| 1 | Simranpal Singh | **[CONFIRM: country, as the portal lists it]** | Computer science student; sole developer | Independent | **[CONFIRM: age declaration]** |
+| 1 | Simranpal Singh | United States | Computer science student; sole developer | Independent | 24 |
 
 Rows 2 to 5 stay empty. Solo team.
 
@@ -135,7 +135,7 @@ Source: Kavanagh, J. M., and Sharpnack, P. A. (2021). Crisis in Competency: A De
 - A guest session lasts seven days. After that the guest profile, the address hash and the guest's attempts and feedback are eligible for deletion; deletion is not immediate.
 - Usage and audit records of AI scoring are kept after guest cleanup, and audit records can contain excerpts of a submitted hand-off.
 - Public scoring is paused, so nothing typed on the public site is sent to a model. When scoring is enabled, a submitted hand-off is sent to Anthropic's Claude API.
-- **[CONFIRM: provider retention terms are open until verified. No retention claim is made.]**
+- Provider retention terms are open until verified. No retention claim is made.
 
 ## Slide 9: Risks and safeguards
 
@@ -186,9 +186,9 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 
 ## Slide 13: Pre-existing IP and third-party materials
 
-**Declaration [CONFIRM: each statement, as `docs/02b` §4.2 requires]**
+**Declaration** (confirmed by Sim, Nov 18)
 
-"ShiftReady's concept, specifications and documentation were created by Simranpal Singh before and during this challenge. The software was developed from November 2026; the first commit is dated November 9, 2026. It uses third-party open-source components and a commercial API under their own licenses. All patient, learner and incident content in the prototype is synthetic or written for the prototype. No hospital, university or employer data was used."
+"ShiftReady's concept, specifications and documentation were created by Simranpal Singh before and during this challenge. The software was developed from November 2026; the first commit is dated November 9, 2026. It uses third-party open-source components and a commercial API under their own licenses. The patient charts, seeded learner records and incident reports are synthetic. No hospital, university or employer data was used."
 
 | Item | Owner or license |
 |---|---|
@@ -203,11 +203,11 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 | AI assistance | Specifications and code were written with AI assistance (Claude; early drafts also with Gemini) |
 | FHIR R4, LOINC codes, the NCJMM and AACN frameworks | Used as references and identifiers. No endorsement is implied |
 
-**Restrictions:** none known. **[CONFIRM: no code from an earlier project is reused (`docs/02b` §4.3 lists two items for you to check).]**
+**Restrictions:** none known. No code from an earlier project is reused. (Sim confirmed both `docs/02b` §4.3 items, Nov 18.)
 
 ## Slide 14: Conflict of interest declaration
 
-**[CONFIRM]** Draft: "None. I have no relationship with the organizers, partners or judges of this challenge."
+"None. I have no relationship with the organizers, partners or judges of this challenge."
 
 ## Slide 15: Additional slide: what runs today
 
@@ -240,13 +240,13 @@ No text field in the template. Left unchanged.
 
 ---
 
-## For Sim to confirm
+## Sim's confirmations (Nov 18) and what is still open
 
 | # | Slide | Item |
 |---|---|---|
-| 1 | 2 | Country, exactly as the portal's field lists it |
-| 2 | 2 | Age declaration |
-| 3 | 14 | Conflict-of-interest declaration ("None") |
-| 4 | 8 | Provider retention terms |
-| 5 | 13 | Each sentence of the IP declaration; no reused earlier code |
-| 6 | 1 | Whether your name appears anywhere besides slides 2 and 13 |
+| 1 | 2 | Country: "United States" (confirmed). Recheck against the portal's own value |
+| 2 | 2 | Age: 24 (confirmed) |
+| 3 | 14 | Conflict-of-interest declaration "None" (confirmed) |
+| 4 | 8 | Provider retention terms: **still open.** The slide says so and makes no retention claim |
+| 5 | 13 | IP declaration confirmed with the synthetic sentence narrowed; no reused earlier code (confirmed) |
+| 6 | 1 | Whether your name appears anywhere besides slides 2 and 13: **still open** |

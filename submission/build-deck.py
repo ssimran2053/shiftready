@@ -183,7 +183,7 @@ def build(template, out):
 
     # Slide 2
     tbl = s[1].shapes[3].table
-    row = ["1", "Simranpal Singh", "[[CONFIRM: country, as the portal lists it]]", "Computer science student; sole developer", "Independent", "[[CONFIRM: age declaration]]"]
+    row = ["1", "Simranpal Singh", "United States", "Computer science student; sole developer", "Independent", "24"]
     for c, text in enumerate(row):
         if c == 0:
             continue
@@ -299,7 +299,7 @@ def build(template, out):
         "- A guest session lasts seven days. After that the guest profile, the address hash and the guest's attempts and feedback are eligible for deletion; deletion is not immediate.",
         "- Usage and audit records of AI scoring are kept after guest cleanup, and audit records can contain excerpts of a submitted hand-off.",
         "- Public scoring is paused, so nothing typed on the public site is sent to a model. When scoring is enabled, a submitted hand-off is sent to Anthropic's Claude API.",
-        "- [[CONFIRM: provider retention terms are open until verified. No retention claim is made.]]",
+        "- Provider retention terms are open until verified. No retention claim is made.",
     ], 9, space_after=1.5)
 
     # Slide 9
@@ -352,8 +352,8 @@ def build(template, out):
 
     # Slide 13
     textbox(s[12], TOP2 - 0.02, [
-        "**Declaration** [[CONFIRM: each statement]]",
-        "\"ShiftReady's concept, specifications and documentation were created by Simranpal Singh before and during this challenge. The software was developed from November 2026; the first commit is dated November 9, 2026. It uses third-party open-source components and a commercial API under their own licenses. All patient, learner and incident content in the prototype is synthetic or written for the prototype. No hospital, university or employer data was used.\"",
+        "**Declaration**",
+        "\"ShiftReady's concept, specifications and documentation were created by Simranpal Singh before and during this challenge. The software was developed from November 2026; the first commit is dated November 9, 2026. It uses third-party open-source components and a commercial API under their own licenses. The patient charts, seeded learner records and incident reports are synthetic. No hospital, university or employer data was used.\"",
     ], 8.5, space_after=2)
     table(s[12], 2.22, [3.7, 5.7], [
         ["Item", "Owner or license"],
@@ -368,12 +368,11 @@ def build(template, out):
         ["AI assistance", "Specifications and code were written with AI assistance (Claude; early drafts also with Gemini)"],
         ["FHIR R4, LOINC codes, the NCJMM and AACN frameworks", "Used as references and identifiers. No endorsement is implied"],
     ], 8, row_h=0.2)
-    textbox(s[12], 4.6, ["**Restrictions:** none known. [[CONFIRM: no code from an earlier project is reused.]]"], 8.5)
+    textbox(s[12], 4.6, ["**Restrictions:** none known. No code from an earlier project is reused."], 8.5)
 
     # Slide 14
     textbox(s[13], TOP2 + 0.15, [
-        "[[CONFIRM]]",
-        "Draft: \"None. I have no relationship with the organizers, partners or judges of this challenge.\"",
+        "\"None. I have no relationship with the organizers, partners or judges of this challenge.\"",
     ], 12, left=0.4)
 
     # Slide 15: the template puts its label near the bottom; it moves to the heading position.
