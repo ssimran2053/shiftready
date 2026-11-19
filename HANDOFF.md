@@ -1,13 +1,13 @@
-# Handoff — Wed Nov 18, 2026 (S3 ticked, local only; S4 and S5 left)
+# Handoff — Wed Nov 18, 2026 (S3 ticked and pushed; judge flow passed on production; S4 and the portal submission left)
 
 ## 1. Current Objective
 **Phase L5, Submission: Sim's S4 recording, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. **S4, S5, B4 and B5 are unticked; hand-off scoring and results stay Partial. E6 (huddle) is Planned and unbuilt.**
 
 ## 2. Repository State
-- Branch `main`. `origin/main` = `a3dbee5` (pushed Nov 18, `124f8a8..a3dbee5`). Local is ahead by the records commit after it, **not pushed**. Confirm with `git status -sb`.
+- Branch `main`. `origin/main` = `a3dbee5` (pushed Nov 18, `124f8a8..a3dbee5`). Local is ahead by three records commits (push and mapping, judge flow, this handoff), **not pushed**. A push redeploys production. Confirm with `git status -sb`.
 - No uncommitted changes after the records commit. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
 - No app code changed since `6616bb3`. **Production serves `a3dbee5`** (Vercel deployment `7Q7h9wta3SVNYedhYQhJZdiuzVEX`: Ready, Production, Current, `shiftready-mauve.vercel.app`; read Nov 19 about 01:14 UTC).
-- Hosted database: not touched or re-read. Last read Nov 18 about 23:14 UTC: guest creation open; kill switch on, both budgets 0, no price row.
+- Hosted database: not read. The Nov 19 judge flow added one guest learner, one guest educator and one submitted attempt (ids not recorded). Last read Nov 18 about 23:14 UTC: guest creation open; kill switch on, both budgets 0, no price row.
 
 ## 3. State of Play
 - [VERIFIED, Nov 18 about 5:05 PM Pacific] `pnpm vitest run`: 1,231 passed, 31 files. `pnpm tsc --noEmit` exit 0; `pnpm build` passed. Only records and `submission/form-answers.md` changed afterwards.
@@ -24,9 +24,10 @@
 - `submission/form-answers.md`: section 0 is the portal's field list in order with each answer; sections 2.1 and 2.2 are the two long texts to paste; section 4 records Sim's approval.
 - `submission/ShiftReady-deck.pdf`: the approved deck for upload (661,177 bytes; portal limit 5 MB).
 - `submission/video-script.md`: approved S4 script.
-- `PROJECT_STATE.md` (S3 ticked, Evidence Log row), `docs/CHANGELOG.md` (entry "S3 ticked").
+- `PROJECT_STATE.md` (S3 ticked; Evidence Log rows for S3, the push and mapping, and the judge flow), `docs/CHANGELOG.md` (three Nov 18 entries from "S3 ticked" on).
 
 ## 5. Active Decisions & Constraints
+- **Hosted scoring stays off for judging (Claude's recommendation, Nov 18; Sim asked and has not decided otherwise).** The deck, form texts and notice all say scoring is paused; hosted scoring has never run; turning it on would need hosted changes, a deck rebuild and new approvals. Not checked: whether the challenge rules require a working AI feature on the live link.
 - **Portal answers:** challenge `[Population Health] Population and Workforce Health Early Warning`; stage `Prototype`; technology `AI agent`, `Software application`, `Analytics`; `Software`; link `https://shiftready-mauve.vercel.app`; conflict: only the "None" box, ticked by Sim in person.
 - **The form has no** title, one-line, success-measure, country or age field.
 - **Deadline:** Fri Nov 20, 10:29 AM Pacific. The form shows local time under an "IST" label; its countdown agrees with Pacific. Submit Thu Nov 19.
