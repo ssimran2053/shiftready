@@ -1599,3 +1599,13 @@ Sim decided that E6 (huddle) and B6 (review queue) go live. This entry makes the
 - "Draft huddle" has never been clicked through the route with the real provider; step 3 is its first run.
 
 **Checks (local).** `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,332 passed in 38 files (one notice test added; notice tests updated to `typed-4`); `pnpm build` exit 0. Browser, built app on port 3100: the notice gate reappears with the eleven lines above; `/limitations` shows "AI huddle drafts"; no sideways scroll. The portal field lengths were counted by script.
+
+## 2026-11-18 — Huddle wording approved by Sim; deck rebuilt; S3 ticked, S2 waits for Sim's look at six pages (Sim)
+
+Sim approved the wording of the entry above (huddle sentence, notice `typed-4`, limitations section, form answers, feature status, video line) and asked for the deck rebuild.
+
+**Rebuild.** `python build-deck.py` with `python-pptx` 1.0.2 from an earlier scratch environment, template `[PUB] Future Health Digital Innovation Challenge _ Submission Template.pptx` from Sim's Downloads; PowerPoint exported a uniquely named copy. `submission/ShiftReady-deck.pdf`: 16 pages, 662,633 bytes (limit 5 MB).
+
+**Checks.** Page text compared with the PDF at `96c1a79`: only pages 3, 4, 7, 9, 11 and 15 differ, each only in the intended lines. Pages 4, 9, 11 and 15 viewed as images: slide 4's "Huddle (Partial)" box is in the Partial colour and its three lines fit; slide 9's human-oversight row fits on two lines; slide 11's educator row fits in four lines; slide 15's Partial column holds four rows and the note fits on two lines. No "1,252" and no "Huddle drafting and approval are planned" is left in the PDF. Pages 3 and 7 changed one number each and were not viewed.
+
+**Open.** S3 is ticked on Sim's approval of the wording. **S2 stays unticked until Sim has viewed the six changed pages.** Slide 9 still says cues appear as numbers on the educator pages; that remains true of the evidence page, but a huddle's script names the missed cue to its educator. Nothing is pushed; the texts are true of the live site only after the deploy and the hosted check.

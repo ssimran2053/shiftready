@@ -1,6 +1,6 @@
 # ShiftReady portal form answers (ticket S3)
 
-Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and approved by Sim that day; they are true of the live site only after that build is deployed.** **Sections 2.1 and 2.2 were changed again on Nov 18 for the educator huddle (E6) and the test count (1,332), on Sim's decision that E6 and the review queue go live. That wording is not yet approved by Sim, and it is true of the live site only after the build is deployed and checked.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and approved by Sim that day; they are true of the live site only after that build is deployed.** **Sections 2.1 and 2.2 were changed again on Nov 18 for the educator huddle (E6) and the test count (1,332), on Sim's decision that E6 and the review queue go live. Sim approved that wording on Nov 18; it is true of the live site only after the build is deployed and checked.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
@@ -16,7 +16,7 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 | 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,491) |
 | 5 | Technology type | Checkboxes: AI agent, Machine learning, Software application, Analytics, Wearable, Sensor, Connected device, Other hardware | `AI agent`, `Software application`, `Analytics` |
 | 6 | Prototype / Deployment Link ("Required if an existing prototype is claimed.") | Text, counter 0/1024 | `https://shiftready-mauve.vercel.app` (35) |
-| 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (662,308 bytes) |
+| 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (662,633 bytes) |
 | 8 | Does any member of your team have a conflict of interest to declare? | Checkboxes, "Select all that apply" | Only the last box: `None. No member of our team has a conflict of interest to declare.` |
 | 9 | Is your solution software-based, hardware-based, or both? | One choice: Software, Hardware, Both software and hardware, Other | `Software` |
 | 10 | Share a link to a short demo video of your solution | Text, counter 0/1024. "viewable by anyone who has it", "under 3 minutes" | To be added after the S4 recording |
@@ -110,7 +110,7 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 | Affiliation | Independent | Sim, Nov 18 |
 | Live URL | `https://shiftready-mauve.vercel.app` | Checked on Nov 18 |
 | Login | None needed. Use "Continue as Guest" for the learner or the educator | Checked on Nov 18 |
-| Deck | `submission/ShiftReady-deck.pdf` | Rebuilt again on Nov 18 for the educator review queue: 16 pages, 662,308 bytes, limit 5 MB. Approved by Sim on Nov 18 (pages 3, 7, 9, 11 and 15 changed). The PDF approved earlier is in git at `c5778eb` |
+| Deck | `submission/ShiftReady-deck.pdf` | Rebuilt again on Nov 18 for the educator huddle and the test count: 16 pages, 662,633 bytes, limit 5 MB. Sim approved the wording on Nov 18; pages 3, 4, 7, 9, 11 and 15 changed and Sim has not yet viewed them. The PDF approved before this is in git at `96c1a79` |
 | Video link | to be added | Not recorded yet (ticket S4) |
 
 ## 4. Confirmations

@@ -16,7 +16,7 @@ export const NOTICE_VERSION = 'typed-4';
  * "Seven days" (access_limits.guest_session_hours = 168) and the AI scoring line are fixed text: if the
  * session length or hosted scoring changes, change the text and bump the version. D4 stays open.
  * typed-3 (Sim, Nov 18, 2026): hosted scoring is being enabled, so the line no longer says "paused".
- * typed-4 (Nov 18, 2026, E6 going live on Sim's decision; wording drafted, awaiting Sim's approval): a guest
+ * typed-4 (Nov 18, 2026, E6 going live on Sim's decision; wording approved by Sim, Nov 18): a guest
  * educator can draft a huddle. New line on what is sent and stored; huddles join the deletion list
  * (migration 0004); audit records of huddle drafting are retained like those of scoring.
  * The deletion list also names review decisions (B6, live with E6); cleanup has deleted them since 0002.

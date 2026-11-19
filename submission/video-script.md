@@ -2,7 +2,7 @@
 
 Script approved by Sim on Nov 18, 2026, as committed at `2d08378`; the opener's last sentence was changed later on Nov 18 with Sim's approval. Ticket S4 stays open until the captioned recording is complete and its runtime is confirmed under three minutes. REQ-NONFUNC-041; `docs/06b` §3. Written Wed Nov 18, 2026. Target 2:55, under the 3-minute limit. One narrator (Sim). Local footage.
 
-**Changed on Nov 18 after the approval, not yet approved by Sim:** the last narration line now lists the educator huddle as Partial, not planned (E6 is built and Sim decided it goes live), which adds one word. On the E6 build the Alert button reads "Review evidence and draft huddle", not "Review evidence"; footage of the dashboard must be taken on that build or the caption will not match. The video still shows no huddle footage.
+**Changed on Nov 18 after the first approval; the huddle wording was approved by Sim that day:** the last narration line now lists the educator huddle as Partial, not planned (E6 is built and Sim decided it goes live), which adds one word. On the E6 build the Alert button reads "Review evidence and draft huddle", not "Review evidence"; footage of the dashboard must be taken on that build or the caption will not match. The video still shows no huddle footage.
 
 The video shows only what runs. There is no voice call, policy answer or huddle footage. No live scoring is shown: the results segment replays the stored Nov 18 result. Two different things are on screen, and the narration separates them: a **seeded unit-level Alert** (many synthetic learners and synthetic incident reports) and **one learner's stored result**.
 
