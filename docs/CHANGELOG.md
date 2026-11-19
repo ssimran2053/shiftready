@@ -1852,3 +1852,7 @@ S4, REQ-NONFUNC-041. Sim's decisions in chat: record on `https://shiftready-mauv
 - **Not predictable:** the new run's counts and quote. The 1:00-2:05 narration is written for the Nov 18 result; the rule is to read the screen, and to fall back to the stored local result if the potassium item is not shown as missed.
 - **Other texts.** Each scored take is a new live result. The form answers and the deck say two results dated Nov 18 and were not changed. `submission/feature-status.md` is not updated for a run that has not happened; it needs a line once the recording is done.
 - Not rehearsed on the live site. S4 stays unticked.
+
+## 2026-11-19 — Sim approved the two narration lines for the live-site recording (Sim)
+
+S4, REQ-NONFUNC-041. Approved as written: the 0:40-1:00 narration ("Now, one learner. This is the same hand-off text I scored on November 18. I'm scoring it again now, on the live site, with a Claude model. Last time, that took about ten seconds.") and the 2:33-2:55 sentence ("Besides the run you just watched, there are two measured live scoring results, both from November 18."). The recording rules in sections 3 and 5 of the script were given to Sim in summary and are not separately approved. Not read aloud and not rehearsed on the live site; S4 stays unticked.
