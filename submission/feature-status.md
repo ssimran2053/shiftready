@@ -63,7 +63,7 @@ Scope: results, timings, rates and counts of evidence. Navigation details (chart
 | Sensitivity 33% (range 20% to 60%); design target at least 80%; missed | Modeled, 10-seed mean | `submission/backtest/MULTI_SEED.md`; REQ-NONFUNC-019 |
 | Positive predictive value 25%; design target at least 60%; missed | Modeled, 10-seed mean | same |
 | 0.07 false Alerts per 26 control unit-weeks; design target at most 1; met | Modeled, 10-seed mean | same |
-| 1,229 automated tests, all passing | Measured, local, Nov 18 | `pnpm vitest run` |
+| 1,231 automated tests, all passing | Measured, local, Nov 18 | `pnpm vitest run` |
 
 The back-test generator and the alert rule share assumptions. The back-test checks the logic, not real-world prediction.
 
