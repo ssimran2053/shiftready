@@ -1,6 +1,6 @@
 # ShiftReady portal form answers (ticket S3)
 
-Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and approved by Sim that day; they are true of the live site only after that build is deployed.** **Sections 2.1 and 2.2 were changed again on Nov 18 for the educator huddle (E6) and the test count (1,332), on Sim's decision that E6 and the review queue go live. Sim approved that wording on Nov 18; it is true of the live site only after the build is deployed and checked.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed. **Demo account wording approved by Sim late on Nov 18 (sections 2.1 and 2.2, slide 11, the risks and data slides): summary 1,991 of 2,000, built 1,489 of 1,500, deck 663,783 bytes.** **Late Nov 18: the test count in section 2.2 was changed from 1,332 to 1,410 (measured that night; same length, so the character counts are unchanged) and the deck was rebuilt for it: 16 pages, 663,731 bytes, pages 3 and 7 changed. Approved by Sim late on Nov 18.**
+Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and approved by Sim that day; they are true of the live site only after that build is deployed.** **Sections 2.1 and 2.2 were changed again on Nov 18 for the educator huddle (E6) and the test count (1,332), on Sim's decision that E6 and the review queue go live. Sim approved that wording on Nov 18; it is true of the live site only after the build is deployed and checked.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed. **Demo account wording approved by Sim late on Nov 18 (sections 2.1 and 2.2, slide 11, the risks and data slides): summary 1,991 of 2,000, built 1,489 of 1,500, deck 663,783 bytes.** **Late Nov 18: the test count in section 2.2 was changed from 1,332 to 1,410 (measured that night; same length, so the character counts are unchanged) and the deck was rebuilt for it: 16 pages, 663,731 bytes, pages 3 and 7 changed. Approved by Sim late on Nov 18.** **Nov 19: three wording edits approved by Sim, with no change of fact: in section 2.1 "To try it, continue as a guest, or create a demo account to come back to your saved work." and "For each unit, the warning rule combines two kinds of signal:"; in section 2.2 "I'm a computer science student, working solo." Counts are now summary 1,992 of 2,000 and built 1,486 of 1,500. Deck slide 11 keeps the earlier guest sentence; the deck is unchanged.**
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
@@ -11,9 +11,9 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 | # | Portal label | Type and limit | Answer |
 |---|---|---|---|
 | 1 | Challenges | One choice from a list | `[Population Health] Population and Workforce Health Early Warning` |
-| 2 | Solution summary | Text, counter 0/2000 | Section 2.1 (1,991) |
+| 2 | Solution summary | Text, counter 0/2000 | Section 2.1 (1,992) |
 | 3 | Solution stage | One choice: Idea, Concept validated, Prototype, Pilot-ready, Operating solution | `Prototype` |
-| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,489) |
+| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,486) |
 | 5 | Technology type | Checkboxes: AI agent, Machine learning, Software application, Analytics, Wearable, Sensor, Connected device, Other hardware | `AI agent`, `Software application`, `Analytics` |
 | 6 | Prototype / Deployment Link ("Required if an existing prototype is claimed.") | Text, counter 0/1024 | `https://shiftready-mauve.vercel.app` (35) |
 | 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (663,731 bytes) |
@@ -29,12 +29,12 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 
 ## 1. Character counts
 
-Counted by script on Nov 18, and again late on Nov 18 after the demo account wording (section 5 gives the method). Limits for the first two rows are the portal's own counters (section 0).
+Counted by script on Nov 18, again late on Nov 18 after the demo account wording, and again on Nov 19 after three wording edits (section 5 gives the method). Limits for the first two rows are the portal's own counters (section 0).
 
 | Field | Limit | Count | Room left |
 |---|---:|---:|---:|
-| Solution summary | 2,000 | 1,991 | 9 |
-| What has been built during the challenge? | 1,500 | 1,489 | 11 |
+| Solution summary | 2,000 | 1,992 | 8 |
+| What has been built during the challenge? | 1,500 | 1,486 | 14 |
 | Prototype / Deployment Link | 1,024 | 35 | 989 |
 | Success measures (section 2.3, not on the form) | none | 652 | n/a |
 | Project title (not on the form) | none | 61 | n/a |
@@ -48,9 +48,9 @@ Counted by script on Nov 18, and again late on Nov 18 after the demo account wor
 ```text
 ShiftReady is a prototype early warning for hospital workforce readiness. It shows a unit nurse educator when many new nurses miss the same critical cue in practice, so the educator can decide what to review. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
-How it works. New nurses practice a typed patient hand-off on a synthetic chart (Bed 12). Per unit, the warning rule combines two signal types: practice misses on critical cues, and synthetic incident reports compared with an eight-week baseline. One signal alone is a quiet Watch. Two signals in the same cue family within 7 days raise an Alert. The dashboard explains each Alert: signals, weeks, baseline and threshold. Groups under 10 are not shown, and the views are not for employment, evaluation or disciplinary use.
+How it works. New nurses practice a typed patient hand-off on a synthetic chart (Bed 12). For each unit, the warning rule combines two kinds of signal: practice misses on critical cues, and synthetic incident reports compared with an eight-week baseline. One signal alone is a quiet Watch. Two signals in the same cue family within 7 days raise an Alert. The dashboard explains each Alert: signals, weeks, baseline and threshold. Groups under 10 are not shown, and the views are not for employment, evaluation or disciplinary use.
 
-Continue as a guest for immediate access, or create a demo account to return to your saved work. On the live site today, the guest educator button shows a seeded Alert on synthetic unit 4-West with its evidence: about 75% of learners missed a critical cue, and 4 incident reports against a threshold of 2.875 (seeded synthetic data). The guest learner button opens the Bed 12 chart, saves and locks a typed hand-off, and a Claude model scores it within a small daily budget.
+To try it, continue as a guest, or create a demo account to come back to your saved work. On the live site today, the guest educator button shows a seeded Alert on synthetic unit 4-West with its evidence: about 75% of learners missed a critical cue, and 4 incident reports against a threshold of 2.875 (seeded synthetic data). The guest learner button opens the Bed 12 chart, saves and locks a typed hand-off, and a Claude model scores it within a small daily budget.
 
 Built: the warning rule, dashboard, back-test, chart, typed hand-off and guest access. Partial: hand-off scoring with a Claude model and the results page, with two measured live results (one local, one on the live site: 6 of 11 key items covered, 2 held) and the rest verified on test rows. Planned: voice escalation call and policy Q&A.
 
@@ -61,7 +61,7 @@ Synthetic back-test results (10-seed mean): sensitivity 33% (target at least 80%
 
 <!-- field:built limit=1500 -->
 ```text
-I am one computer science student, working solo. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. All of the software was written in November 2026; the first commit is dated November 9, 2026. The concept and written specifications came first, in October and early November 2026.
+I'm a computer science student, working solo. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. All of the software was written in November 2026; the first commit is dated November 9, 2026. The concept and written specifications came first, in October and early November 2026.
 
 Built: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access and demo accounts, with a notice and rate limits; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,410 automated tests, all passing locally on November 18 (measured).
 
@@ -134,6 +134,6 @@ A script read this file, took the text inside the fenced block that follows each
 
 | Field | Line breaks in the text |
 |---|---:|
-| Project summary | 8 (1,999 if each counts as two) |
-| What was built during the challenge | 8 (1,497 if each counts as two) |
+| Project summary | 8 (2,000 if each counts as two) |
+| What was built during the challenge | 8 (1,494 if each counts as two) |
 | Success measures (draft) | 4 (656 if each counts as two) |
