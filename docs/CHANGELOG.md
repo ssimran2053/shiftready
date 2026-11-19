@@ -1834,3 +1834,7 @@ A reviewer reported four issues, each reproduced locally with synthetic in-memor
 ## 2026-11-19 — Sim accepted the digest-and-length rule for rejected model output until D4 is settled (Sim)
 
 K07 (REQ-FUNC-113). Until D4 is settled, a rejected output's audit row is to keep the rejection reason, the attempt number, the output's length and a digest, keyed if later samples are to be matched. The output itself is not kept, so a reviewer still cannot reconstruct it and REQ-FUNC-113 stays partly unmet for rejected outputs. Nothing is built; implementation stays deferred until after Nov 20. This replaces "Sim has not decided it" in the entry above.
+
+## 2026-11-19 — Video script narration rewritten to sound spoken; approved by Sim with two fixes (Sim)
+
+S4, REQ-NONFUNC-041. `submission/video-script.md` section 1 now holds the Nov 19 narration. Facts, numbers, segment order, the on-screen column and the learner's quote are unchanged from the Nov 18 approved wording (compared line by line). Two fixes were made at approval: the opener names the pattern before pointing to it, and the 4-West line says "In their practice hand-offs" instead of "In practice", which could be heard as "in reality". Counted by script: 346 words (334 before); about 2:18 at 150 words per minute, about 0:29 left after the two caption-only shots (computed, not spoken). The opener is the densest segment at 41 words in 15 s. Not read aloud; S4 stays unticked until the captioned recording is confirmed under three minutes.
