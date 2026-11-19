@@ -1669,3 +1669,17 @@ Sim asked for a test that a learner actually sees a real huddle (the earlier loc
 **Not done.** No second call was made: it was not approved, and the failure is a finding to decide on first. The two test profiles were removed. **Nothing was pushed**; the two earlier records commits and this one are local.
 
 **Options for Sim.** (a) Give the prompt a margin (ask for at most 95 words; the code limit stays 110) as a new prompt version, then one paid call to check it and to show the learner view. (b) Retry the current prompt once, accepting that some drafts will be rejected. (c) Leave it and say so in the limits.
+
+## 2026-11-18 — Huddle prompt v2 (95-word target); a learner page shown with a real huddle; pushed (Sim)
+
+Sim chose "add a prompt margin" after the rejected draft above, and had asked for the learner test and then a push.
+
+**Change (`76bd8f3`).** `prompts/huddle-generator.v2.md`: the same prompt, asking for "at most 95 words", telling the model to count and that a longer script is discarded. `lib/huddle.ts` loads v2 (`HUDDLE_PROMPT_TARGET_WORDS` 95, pipeline `e6.2`). **The code limit is unchanged at 110** (`HUDDLE_MAX_WORDS`, locked). v1 stays in the repository. The SDD names `huddle-generator.v1`; v2 is a deviation in the prompt version only. `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,332 passed; `pnpm build` exit 0.
+
+**One real generation with v2 (local database, temporary non-guest test educator; limits opened for one reservation and restored to closed).** Accepted on the first response: **64 words**, no problems listed, citing Critical Lab Reporting §3 and SBAR Hand-Off Standard §2. 2,013 input and 434 output tokens, 3.6 s, 8,366 micro-USD ($0.008366). One sample: it shows v2 can land well under the limit, not how often.
+
+**Learner view with real content (built app on `127.0.0.1:3100`, local test sessions).** The educator saw the 64-word draft with "Approve & publish to unit", confirmed and approved: "Approved · published to the unit." The guest test learner's `/learn` then showed "Unit huddle" with that script, both model-written questions with their four options each, and the citation line. Not on the page: any "(correct)" mark, any excerpt text, any control, and `answerIndex` anywhere in the HTML. No console errors, no sideways scroll. The test profiles and their huddle were then deleted.
+
+**Real generations to date:** v1: 104 words kept (local), 105 kept (hosted), one over 110 rejected (local). v2: 64 words kept (local). Local model spend for the four huddle calls is about $0.037; hosted $0.0095.
+
+**Push.** `main` pushed with prompt v2 and the records commits (range and the live check in the Evidence Log). The hosted huddle drafted earlier was written with v1 and is unaffected. Still local-only by nature: the non-guest publish path and the policy-change path.
