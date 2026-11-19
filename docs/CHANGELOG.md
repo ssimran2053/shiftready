@@ -1757,3 +1757,7 @@ Sim set the role's password in Supabase, changed production `DATABASE_URL` in Ve
 
 **Deck.** Rebuilt with `python-pptx` 1.0.2 from an earlier scratch environment and the template in Sim's Downloads; PowerPoint exported a uniquely named copy. 16 pages, 663,783 bytes (limit 5 MB). Against the approved PDF only pages 4, 8, 9 and 11 differ; all four were viewed as images and nothing overlaps or leaves the page; smallest type 7 pt. The slide 11 link is `https://shiftready-mauve.vercel.app`, which answered 200.
 
+## 2026-11-18 — Sim approved the demo account wording; S2 and S3 stand on the new texts (Sim)
+
+Sim approved the updated deck (pages 4, 8, 9 and 11) and form answers as pushed in `1699df8`: summary 1,991 of 2,000, built 1,489 of 1,500, deck 16 pages and 663,783 bytes. S2 and S3 stay ticked, now on these texts. Left for S5: Sim's captioned recording and its link (S4), the portal submission, and the saved confirmation. Still open: the judge passwords are in a chat transcript; the Data API rights on 25 hosted tables.
+
