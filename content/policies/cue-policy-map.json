@@ -1,0 +1,13 @@
+{
+  "_note": "Ticket E6. Which mock policy sections support a huddle about a missed cue. A cue with no reviewed link is unsupported and a huddle is refused for it. Mock content, not clinically reviewed. A link counts only when \"reviewed\" is true; Sim sets that after reading the cue beside the exact excerpt.",
+  "links": [
+    { "scenario": "bed12", "purpose": "handoff", "code": "H2", "policyId": "POL-COM-003", "version": "3.1", "section": "3", "reviewed": false },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H2", "policyId": "POL-ESC-007", "version": "2.1", "section": "2", "reviewed": false },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H4", "policyId": "POL-LAB-009", "version": "1.4", "section": "3", "reviewed": false },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H4", "policyId": "POL-COM-003", "version": "3.1", "section": "2", "reviewed": false },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H6", "policyId": "POL-ESC-007", "version": "2.1", "section": "2", "reviewed": false },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H7", "policyId": "POL-COM-003", "version": "3.1", "section": "3", "reviewed": false },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H10", "policyId": "POL-COM-003", "version": "3.1", "section": "4", "reviewed": false },
+    { "scenario": "bed12", "purpose": "handoff", "code": "H10", "policyId": "POL-ESC-007", "version": "2.1", "section": "2", "reviewed": false }
+  ]
+}
