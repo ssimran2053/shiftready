@@ -1323,3 +1323,15 @@ Ticket B4, KNOWN_ISSUES C02. Sim approved the push ("Push it") and asked Claude 
 **State now.** The database admits scoring. Whether a hosted score works depends on Vercel's variables (`ANTHROPIC_API_KEY`, `SCORING_MODEL`, the three bounds, `MODEL_KILL_SWITCH`), which Sim set and Claude has not read. **Any visitor can trigger a paid call from now on, and hosted scoring is unproven until a probe runs.** The deck, form texts, feature status and video script still say public scoring is paused: **they are now out of date** and need rewording, a rebuild, a recount and Sim's re-approval once a probe passes.
 
 **To close again.** `update access_limits set kill_switch = true` (and budgets to 0); the price row can stay. The notice would then need its paused wording back.
+
+## 2026-11-18 — First hosted scoring probe: refused as paused before any provider request; no model call (Sim)
+
+Ticket B4. Sim authorized one paid hosted probe ("Run the probe", Nov 18). **No model call was made and nothing was spent.**
+
+**Probe (about 01:43 UTC Nov 19, production on `4fe59b9`).** In the Incognito learner session from the 01:17 judge flow: the `typed-3` notice was accepted, a new attempt started on Bed 12, and a 789-character synthetic hand-off written from the synthetic chart was submitted. The page answered within 18 s: "Your hand-off is saved. Scoring is paused for this demo. Try again later.", with "Try scoring again" and the text locked.
+
+**Read-back (read-only transaction on the hosted database).** `access_limits`: kill switch off, daily 2,000,000, total 5,000,000. `model_usage`: 0 rows. `audit_log`: 0 rows, so not even the token-count preflight ran. Attempt `0ff32755-6168-4c4f-b7b0-9d7e0ca12081`: `submitted`, scoring `not_started`.
+
+**Cause (by elimination, not read directly).** `lib/scoring.ts` returns `paused` before any provider request only when `MODEL_KILL_SWITCH === 'true'` in the server environment or the database switch is on. The database switch is off. A budget or price refusal would come after the preflight and leave an audit row; there is none. So the running deployment has `MODEL_KILL_SWITCH=true`. Claude cannot read Vercel's variables; Sim has to check the Production value and redeploy after changing it.
+
+**State.** The database still admits scoring; the environment switch is what keeps it closed, so no visitor can trigger a paid call. The live notice (`typed-3`) says hand-offs are sent to Claude for scoring, which is not happening yet. The submission texts still say public scoring is paused, which is currently true in effect.
