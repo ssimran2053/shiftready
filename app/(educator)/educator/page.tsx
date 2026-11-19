@@ -25,7 +25,7 @@ export default async function EducatorPage() {
       <header className="page-heading page-heading--wide">
         <p className="eyebrow">Unit Early Warning</p>
         <h1>Educator dashboard</h1>
-        <p>{session.isGuest ? 'You are signed in as a guest educator. This view is read-only.' : 'This view is read-only.'}</p>
+        <p>{session.username ? `You are signed in as ${session.username} (demo account, educator). This view is read-only.` : session.isGuest ? 'You are signed in as a guest educator. This view is read-only.' : 'This view is read-only.'}</p>
         <p className="page-actions">
           <Link className="button button--secondary" href="/educator/review">
             Review queue

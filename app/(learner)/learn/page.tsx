@@ -26,7 +26,9 @@ export default async function LearnPage() {
         <p className="eyebrow">{unitName}</p>
         <h1>Learner practice</h1>
         <p>
-          {session.isGuest
+          {session.username
+            ? `You are signed in as ${session.username} (demo account), a learner on ${unitName} (synthetic unit).`
+            : session.isGuest
             ? `You are signed in as a guest learner on ${unitName} (synthetic unit).`
             : `You are signed in as a learner on ${unitName} (synthetic unit).`}
         </p>

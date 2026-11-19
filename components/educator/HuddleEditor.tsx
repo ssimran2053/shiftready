@@ -30,6 +30,8 @@ export const HUDDLE_INTRO =
 export const HUDDLE_DRAFT_BUTTON = 'Draft huddle';
 export const HUDDLE_DRAFTING = 'Writing the draft…';
 export const HUDDLE_GUEST_NOTE = 'You are a guest: your huddle is private. No learner and no other educator sees it.';
+/** L1.2 follow-up: a demo account is private in the same way, and is not called a guest. */
+export const HUDDLE_ACCOUNT_NOTE = 'This is a demo account: your huddle is private. No learner and no other educator sees it.';
 export const HUDDLE_FAILED = 'That did not work. Try again.';
 export const HUDDLE_SAVE = 'Save changes';
 export const HUDDLE_REVISE = 'Revise huddle';
@@ -95,7 +97,7 @@ function HuddleText({ huddle }: { huddle: EducatorHuddle }) {
   );
 }
 
-export function HuddleEditor({ warningId, initial, isGuest }: { warningId: string; initial: EducatorHuddle | null; isGuest: boolean }) {
+export function HuddleEditor({ warningId, initial, isGuest, demoAccount = false }: { warningId: string; initial: EducatorHuddle | null; isGuest: boolean; demoAccount?: boolean }) {
   const [huddle, setHuddle] = useState<EducatorHuddle | null>(initial);
   const [script, setScript] = useState(initial?.script ?? '');
   const [questions, setQuestions] = useState<HuddleQuestion[]>(initial?.questions ?? []);
@@ -169,7 +171,7 @@ export function HuddleEditor({ warningId, initial, isGuest }: { warningId: strin
     return (
       <div className="huddle-editor">
         <p>{HUDDLE_INTRO}</p>
-        {isGuest ? <p className="muted-text">{HUDDLE_GUEST_NOTE}</p> : null}
+        {isGuest ? <p className="muted-text">{demoAccount ? HUDDLE_ACCOUNT_NOTE : HUDDLE_GUEST_NOTE}</p> : null}
         {label}
         {huddle?.state === 'generating' ? <p role="status">{HUDDLE_BUSY}</p> : null}
         {messages}
@@ -228,7 +230,7 @@ export function HuddleEditor({ warningId, initial, isGuest }: { warningId: strin
 
   return (
     <div className="huddle-editor">
-      {isGuest ? <p className="muted-text">{HUDDLE_GUEST_NOTE}</p> : null}
+      {isGuest ? <p className="muted-text">{demoAccount ? HUDDLE_ACCOUNT_NOTE : HUDDLE_GUEST_NOTE}</p> : null}
       {label}
       {stale}
       <div className="huddle-layout">

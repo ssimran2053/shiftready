@@ -1,5 +1,7 @@
-// Ticket L1.2 (F001 lean deviation): guest access for judges. No email or password.
+// Ticket L1.2 (F001 lean deviation): guest access for judges.
+// L1.2 follow-up (REQ-FUNC-001, partial): an unverified demo account beside the guest buttons (AccountForm).
 // The two-column intro is UI only, ported from the Nov 13 frontend preview (no ticket).
+import { AccountForm } from '@/components/auth/AccountForm';
 import { LogoMark } from '@/components/shared/Logo';
 import { StateIcon } from '@/components/ui/StateIcon';
 import { continueAsEducator, continueAsLearner } from './actions';
@@ -62,6 +64,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <br />
             You&apos;ll review a short notice before entering.
           </p>
+          <AccountForm />
         </section>
       </div>
     </main>

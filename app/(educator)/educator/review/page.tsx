@@ -23,7 +23,7 @@ export default async function ReviewQueuePage() {
       </header>
       <SyntheticBanner />
       <NotReviewedBadge />
-      <ReviewQueue items={queue.items} reviewed={queue.reviewed} isGuest={session.isGuest} />
+      <ReviewQueue items={queue.items} reviewed={queue.reviewed} isGuest={session.isGuest} demoAccount={!!session.username} />
       <p className="page-actions">
         <Link href="/educator">Back to the dashboard</Link> · <Link href="/limitations">Limits and assumptions</Link>
       </p>

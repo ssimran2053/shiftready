@@ -19,6 +19,8 @@ export const QUEUE_INTRO =
 export const QUEUE_EFFECT =
   'Your decision is saved to your own profile. It does not change the original result, any learner’s results page or the early warning.';
 export const QUEUE_GUEST = 'Other guest educators do not see your decisions.';
+/** L1.2 follow-up: a demo account is private in the same way, and is not called a guest. */
+export const QUEUE_ACCOUNT = 'Other educators do not see your decisions.';
 export const QUEUE_EMPTY = 'No seeded items are available for your unit.';
 export const NO_QUOTE = 'No quote is stored for this item.';
 export const SAVE_FAILED = 'Your decision was not saved. Try again.';
@@ -150,7 +152,7 @@ function ReviewItem({ item, hidden, onSaved }: { item: QueueItem; hidden: boolea
   );
 }
 
-export function ReviewQueue({ items, reviewed, isGuest }: { items: QueueItem[]; reviewed: number; isGuest: boolean }) {
+export function ReviewQueue({ items, reviewed, isGuest, demoAccount = false }: { items: QueueItem[]; reviewed: number; isGuest: boolean; demoAccount?: boolean }) {
   const [done, setDone] = useState(reviewed);
   const [filter, setFilter] = useState<ResultFilter>('all');
   const counts = verdictCounts(items);
@@ -163,7 +165,7 @@ export function ReviewQueue({ items, reviewed, isGuest }: { items: QueueItem[]; 
           <p>{QUEUE_INTRO}</p>
           <p>
             {QUEUE_EFFECT}
-            {isGuest ? ` ${QUEUE_GUEST}` : ''}
+            {demoAccount ? ` ${QUEUE_ACCOUNT}` : isGuest ? ` ${QUEUE_GUEST}` : ''}
           </p>
         </div>
         <div className="review-progress">

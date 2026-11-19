@@ -30,7 +30,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 /** `huddle` and `isGuest` come from the page (E6). Without them the section is read-only text. */
-export function AlertDrilldown({ detail, huddle = null, isGuest = false }: { detail: WarningDetail; huddle?: EducatorHuddle | null; isGuest?: boolean }) {
+export function AlertDrilldown({ detail, huddle = null, isGuest = false, demoAccount = false }: { detail: WarningDetail; huddle?: EducatorHuddle | null; isGuest?: boolean; demoAccount?: boolean }) {
   const t = detail.thresholds;
   const ev = detail.evidence;
   const level = ev?.family.level ?? null;
@@ -170,7 +170,7 @@ export function AlertDrilldown({ detail, huddle = null, isGuest = false }: { det
 
           <section className="surface detail-section">
             <p className="eyebrow">Huddle</p>
-            {level === 'alert' ? <HuddleEditor warningId={detail.id} initial={huddle} isGuest={isGuest} /> : <p>{HUDDLE_NOT_ALERT}</p>}
+            {level === 'alert' ? <HuddleEditor warningId={detail.id} initial={huddle} isGuest={isGuest} demoAccount={demoAccount} /> : <p>{HUDDLE_NOT_ALERT}</p>}
           </section>
         </>
       )}

@@ -24,7 +24,7 @@ export default async function AlertPage({ params }: { params: Promise<{ id: stri
         <p className="eyebrow">Unit Early Warning</p>
         <h1>Early warning evidence</h1>
       </header>
-      {read.status === 'ok' ? <AlertDrilldown detail={read.detail} huddle={huddle} isGuest={session.isGuest} /> : <WarningNotice title="Unit Early Warning" message={WARNINGS_UNAVAILABLE} />}
+      {read.status === 'ok' ? <AlertDrilldown detail={read.detail} huddle={huddle} isGuest={session.isGuest} demoAccount={!!session.username} /> : <WarningNotice title="Unit Early Warning" message={WARNINGS_UNAVAILABLE} />}
     </main>
   );
 }

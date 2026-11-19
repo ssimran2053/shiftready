@@ -11,6 +11,7 @@ import { AccountError, changePassword, changeUsername, createAccount, DEFAULT_CO
 import { createApi, type ApiDeps } from '@/lib/api';
 import { acceptNotice, ACCOUNT_NOTICE_VERSION, continueAsGuest, loadSession, NOTICE_VERSION, sessionKind, sessionTokenHash, signSession, type Role } from '@/lib/auth';
 import { loadLocalEnv, migrate } from '@/scripts/migrate';
+import { generatePassword, JUDGE_ACCOUNTS, provisionJudgeAccounts } from '@/scripts/demo-accounts';
 import { seed } from '@/scripts/seed';
 
 loadLocalEnv();
@@ -177,6 +178,34 @@ describe.skipIf(!url)('Demo accounts (migration 0005, lib/accounts, lib/account-
       await expect(sql`select * from provision_demo_account('learner'::user_role, ${names[0]!.toUpperCase()}, ${other})`).rejects.toThrow(/username_taken/);
       const [kept] = await sql<{ password_hash: string }[]>`select password_hash from demo_accounts where username_key = ${names[0]!.toLowerCase()}`;
       expect(kept!.password_hash).toBe(hashes[0]);
+    });
+
+    it('the operator script creates six accounts with signup closed, reports a rerun as existing, and flags a collision', async () => {
+      await open(true);
+      const tag = randomUUID().slice(0, 4);
+      const accounts = JUDGE_ACCOUNTS.map((a) => ({ ...a, username: `${a.username}_${tag}` }));
+      // A visitor registers one reserved name before the operator runs the script.
+      const squatter = await mk('learner', accounts[3]!.username);
+      await open(false);
+      const first = await provisionJudgeAccounts(sql, COST, accounts);
+      expect(first.map((r) => r.status)).toEqual(['created', 'created', 'created', 'collision', 'created', 'created']);
+      expect(JSON.stringify(first[3])).not.toContain('password');
+      const made = first.filter((r) => r.status === 'created');
+      expect(new Set(made.map((r) => (r.status === 'created' ? r.password : ''))).size).toBe(5);
+      for (const r of made) {
+        if (r.status !== 'created') continue;
+        expect((await signIn({ username: r.username, password: r.password, addrHash: `op-${r.username}` }, deps())).role).toBe(r.role);
+      }
+      const hashes = async () => (await sql<{ h: string }[]>`select password_hash as h from demo_accounts where username_key like ${`%\\_${tag}`} order by username_key`).map((r) => r.h);
+      const before = await hashes();
+      const second = await provisionJudgeAccounts(sql, COST, accounts);
+      expect(second.map((r) => r.status)).toEqual(['exists', 'exists', 'exists', 'collision', 'exists', 'exists']);
+      expect(JSON.stringify(second)).not.toContain('password');
+      expect(await hashes()).toEqual(before);
+      // The visitor's own account is untouched and still theirs.
+      expect((await signIn({ username: squatter.username, password: PW, addrHash: 'sq' }, deps())).profileId).toBe(squatter.profileId);
+      const p = generatePassword('learner1');
+      expect(p).toMatch(/^[A-Za-z0-9]{4}(-[A-Za-z0-9]{4}){3}$/);
     });
 
     it('PUBLIC holds no execute privilege on provision_demo_account, and no caller flag opens it', async () => {

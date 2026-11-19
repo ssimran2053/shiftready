@@ -46,7 +46,7 @@ export default function LimitationsPage() {
             <li>A huddle draft is written by an AI model from a synthetic chart line and mock policy text. It can be wrong, and another draft can read differently.</li>
             <li>Code checks the length and that each citation is an approved mock policy excerpt. It does not check that the script or the answers follow from the excerpt.</li>
             <li>An educator must read the excerpts, edit the draft and approve it. Nothing is published without that step.</li>
-            <li>A guest educator&rsquo;s huddle is private to that guest. No learner sees it.</li>
+            <li>A guest educator&rsquo;s huddle is private to that guest. No learner sees it. The same holds for an educator on a demo account.</li>
           </ul>
         </section>
 
@@ -67,7 +67,8 @@ export default function LimitationsPage() {
           <h2>Not built in this version</h2>
           <ul>
             <li>Voice escalation call, policy question answering, and additional patient scenarios are planned and not included.</li>
-            <li>Sign-in is guest access for reviewers. There are no personal accounts.</li>
+            <li>Sign-in is guest access or a demo account. A demo account is not verified: any username works, no email is checked, and a forgotten password cannot be recovered.</li>
+            <li>Google sign-in, verified email addresses and educator accounts set up by an administrator are planned and not included.</li>
           </ul>
         </section>
       </div>

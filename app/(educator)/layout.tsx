@@ -7,6 +7,7 @@ const LINKS: readonly SidebarLink[] = [
   { href: '/educator', label: 'Educator dashboard', icon: 'chart' },
   { href: '/educator/review', label: 'Review queue', icon: 'none' },
   { href: '/limitations', label: 'Limits and assumptions', icon: 'info' },
+  { href: '/educator/settings', label: 'Settings', icon: 'group' },
 ];
 
 export default function EducatorLayout({ children }: { children: ReactNode }) {

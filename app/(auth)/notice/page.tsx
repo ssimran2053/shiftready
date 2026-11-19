@@ -1,7 +1,8 @@
 // Ticket L1.2 (F008, typed-only wording approved Nov 13). The notice a guest must accept before anything else.
+// L1.2 follow-up: a demo account sees the account lines (lib/auth.ts ACCOUNT_NOTICE_LINES).
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { COOKIE_NAMES, loadSession, NOTICE_LINES, sessionSecret, type Role } from '@/lib/auth';
+import { COOKIE_NAMES, loadSession, noticeLinesFor, sessionSecret, type Role } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { NoticeAccept } from './NoticeAccept';
 
@@ -21,7 +22,7 @@ export default async function NoticePage({ searchParams }: { searchParams: Promi
           <h1 id="notice-title">Before you start</h1>
         </div>
         <ul className="notice-list">
-        {NOTICE_LINES.map((line) => (
+        {noticeLinesFor(session).map((line) => (
           <li key={line}>{line}</li>
         ))}
         </ul>
