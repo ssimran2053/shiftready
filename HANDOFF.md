@@ -27,7 +27,7 @@
 - `PROJECT_STATE.md` (S3 ticked; Evidence Log rows for S3, the push and mapping, and the judge flow), `docs/CHANGELOG.md` (three Nov 18 entries from "S3 ticked" on).
 
 ## 5. Active Decisions & Constraints
-- **Hosted scoring stays off for judging (Claude's recommendation, Nov 18; Sim asked and has not decided otherwise).** The deck, form texts and notice all say scoring is paused; hosted scoring has never run; turning it on would need hosted changes, a deck rebuild and new approvals. Not checked: whether the challenge rules require a working AI feature on the live link.
+- **Hosted scoring is being enabled for judging (Sim's decision, Nov 18).** Budgets: daily $2, total $5; price row `claude-sonnet-5-5` 2,000,000 / 10,000,000. Notice `typed-3` is built locally. Order: push and deploy the notice; one database write (kill switch off, budgets, price row); one paid hosted probe as a fresh guest; then reword every "scoring is paused" line (deck, form texts, feature status, video script), rebuild, recount, re-approve. Each of those steps needs Sim's approval. If the probe fails: kill switch on, and restore the paused notice wording.
 - **Portal answers:** challenge `[Population Health] Population and Workforce Health Early Warning`; stage `Prototype`; technology `AI agent`, `Software application`, `Analytics`; `Software`; link `https://shiftready-mauve.vercel.app`; conflict: only the "None" box, ticked by Sim in person.
 - **The form has no** title, one-line, success-measure, country or age field.
 - **Deadline:** Fri Nov 20, 10:29 AM Pacific. The form shows local time under an "IST" label; its countdown agrees with Pacific. Submit Thu Nov 19.

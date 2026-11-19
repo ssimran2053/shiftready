@@ -1297,3 +1297,17 @@ Records only; no code changed. Ticket S5. **Supersedes "A fresh guest sign-in on
 **Console.** Five errors, all from a browser extension (`Grammarly.js`, style links); none from the site.
 
 **Not done / not verified.** The hosted database was not read, so the new guest ids and the new attempt id are not recorded: one guest learner, one guest educator and one submitted attempt were added, left to expire; `pnpm guests:cleanup` at the end of judging. The "Review evidence" link was read and its address opened, not clicked. Portal not submitted: the video link is required. S4 and S5 stay unticked.
+
+## 2026-11-18 — Hosted scoring: Sim decided to enable it for judging; notice `typed-3` built locally (Sim)
+
+Ticket B4 (REQ-FUNC-025 to 027, REQ-NONFUNC-026), KNOWN_ISSUES C02; notice per REQ-FUNC-008. **Local only: no push, no hosted database write, no model call.** Sim said judges will use the live prototype and decided to turn hosted scoring on (Nov 18), against Claude's recommendation to keep it off this close to the deadline.
+
+**Sim's decisions (Nov 18).** Daily budget $2 (2,000,000 micro-USD) and total budget $5 (5,000,000). Sim first proposed $0.50 a day; it was raised after reading `reserve_model_action`: each score reserves its worst case for both attempts before it runs (about $0.44 if Vercel uses the local token limits; the local one-attempt probe reserved $0.22 and settled at $0.0207), so $0.50 would admit about four scores a day and one at a time. Sim states that the Vercel environment is set and that the Anthropic account limits are in place; Claude did not read either.
+
+**Price row to write.** `claude-sonnet-5-5` at 2,000,000 / 10,000,000 micro-USD per million tokens, the row the local probe used. Checked against Anthropic's model table as cached on Nov 3, 2026 ($2 / $10 per million tokens); not a live fetch of the pricing page.
+
+**Changed (`lib/auth.ts`, `tests/unit/auth.test.ts`, `tests/db/attempts.test.ts`).** `NOTICE_VERSION` `typed-2` to `typed-3`, so every profile accepts again. Line 4 was "It is sent to Anthropic's Claude only when AI scoring is enabled. AI scoring is currently paused on the public demo site." and is now: "A hand-off you submit is stored in this prototype's database and is sent to Anthropic's Claude for AI scoring. If scoring is unavailable, your hand-off is still saved." Wording drafted by Claude and shown to Sim before the go-ahead. The other nine lines are unchanged.
+
+**Measured.** `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,231 passed, 31 files; `pnpm build` passed.
+
+**Not done / not verified.** Nothing is deployed, so production still shows `typed-2` with scoring closed (database kill switch on, budgets 0, no price row). Hosted scoring has never run. Vercel's variables were not read by Claude. The token-count preflight still runs before the rate limit and the budget (Sim has not said whether that is accepted). **The deck, both form texts, `feature-status.md` and the video script still say public scoring is paused; they are correct until scoring is enabled and must be reworded, rebuilt, recounted and re-approved after a hosted probe passes.** Order agreed: push and deploy the notice; one database write; one paid hosted probe as a fresh guest; then the submission texts. If the probe fails, the kill switch goes back on and the current submission package stays valid, except that the notice would then need its paused wording back.

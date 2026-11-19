@@ -154,17 +154,17 @@ describe('notice text (typed-only build)', () => {
   const text = NOTICE_LINES.join(' ');
 
   it('is versioned', () => {
-    expect(NOTICE_VERSION).toBe('typed-2');
+    expect(NOTICE_VERSION).toBe('typed-3');
   });
 
   it('keeps the approved statements', () => {
     expect(text).toContain('training prototype');
     expect(text).toContain('synthetic');
     expect(text).toContain('Do not enter real patient information');
-    expect(text).toContain("A hand-off you submit is stored in this prototype's database.");
-    // Sent to the model only when scoring is on (hosted scoring is closed), never stated unconditionally.
-    expect(text).toContain("It is sent to Anthropic's Claude only when AI scoring is enabled.");
-    expect(text).toContain('AI scoring is currently paused on the public demo site.');
+    // typed-3 (Sim, Nov 18, 2026): hosted scoring is enabled, so sending to the model is stated plainly.
+    expect(text).toContain("A hand-off you submit is stored in this prototype's database and is sent to Anthropic's Claude for AI scoring.");
+    expect(text).toContain('If scoring is unavailable, your hand-off is still saved.');
+    expect(text).not.toContain('paused');
     expect(text).not.toContain('for AI scoring, its text is stored');
     expect(text).toContain('kept in this browser tab and can return if the tab is restored');
     expect(text).toContain('does not collect or record audio');

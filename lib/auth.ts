@@ -9,18 +9,19 @@ export const ROLES: readonly Role[] = ['learner', 'educator'];
 export const COOKIE_NAMES: Record<Role, string> = { learner: 'sr_learner', educator: 'sr_educator' };
 
 /** Bump when the notice text changes; every profile then has to accept again. */
-export const NOTICE_VERSION = 'typed-2';
+export const NOTICE_VERSION = 'typed-3';
 /**
  * Wording approved by Sim on Nov 18, 2026 (decisions D2, D3, D10). The retention lines describe
  * cleanup_expired_guests and create_guest in db/migrations/0002_guest_access.sql: change them together.
- * "Seven days" (access_limits.guest_session_hours = 168) and "currently paused" are fixed text: if the
+ * "Seven days" (access_limits.guest_session_hours = 168) and the AI scoring line are fixed text: if the
  * session length or hosted scoring changes, change the text and bump the version. D4 stays open.
+ * typed-3 (Sim, Nov 18, 2026): hosted scoring is being enabled, so the line no longer says "paused".
  */
 export const NOTICE_LINES: readonly string[] = [
   'ShiftReady is a training prototype. It is not a clinical tool, and its content has not been clinically reviewed.',
   'Every patient, chart and incident report here is synthetic.',
   'Do not enter real patient information, real names, or details from a real workplace.',
-  "A hand-off you submit is stored in this prototype's database. It is sent to Anthropic's Claude only when AI scoring is enabled. AI scoring is currently paused on the public demo site.",
+  "A hand-off you submit is stored in this prototype's database and is sent to Anthropic's Claude for AI scoring. If scoring is unavailable, your hand-off is still saved.",
   'Text you have typed but not submitted is kept in this browser tab and can return if the tab is restored.',
   'This build does not collect or record audio.',
   'You are using a temporary guest profile. To limit repeated sign-ups, a keyed hash of your network address may be stored with it.',
