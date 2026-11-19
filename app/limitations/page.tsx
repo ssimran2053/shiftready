@@ -40,6 +40,16 @@ export default function LimitationsPage() {
           </ul>
         </section>
 
+        <section className="surface content-section">
+          <h2>AI huddle drafts</h2>
+          <ul>
+            <li>A huddle draft is written by an AI model from a synthetic chart line and mock policy text. It can be wrong, and another draft can read differently.</li>
+            <li>Code checks the length and that each citation is an approved mock policy excerpt. It does not check that the script or the answers follow from the excerpt.</li>
+            <li>An educator must read the excerpts, edit the draft and approve it. Nothing is published without that step.</li>
+            <li>A guest educator&rsquo;s huddle is private to that guest. No learner sees it.</li>
+          </ul>
+        </section>
+
         <section className="surface content-section content-section--wide">
           <h2>Unit Early Warning</h2>
           <ul>

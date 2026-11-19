@@ -369,9 +369,9 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       expect((await row(blank)).status).toBe('in_progress');
     });
 
-    // D10: the notice moved from typed-1 to typed-2, then to typed-3 when hosted scoring was enabled (Sim, Nov 18, 2026).
-    it('a profile that accepted an older notice must accept typed-3 before it reaches its existing attempt again', async () => {
-      expect(NOTICE_VERSION).toBe('typed-3');
+    // D10: the notice moved from typed-1 to typed-2, to typed-3 when hosted scoring was enabled, then to typed-4 for the huddle (Nov 18, 2026).
+    it('a profile that accepted an older notice must accept typed-4 before it reaches its existing attempt again', async () => {
+      expect(NOTICE_VERSION).toBe('typed-4');
       const l = await learner();
       const id = await newAttempt(l);
       await sql`update profiles set notice_version = 'typed-2' where id = ${l.id}`;
@@ -391,7 +391,7 @@ describe.skipIf(!url)('A5 attempts: start, submit, lock', () => {
       );
       const accepted = await accept(post('/api/notice/accept', { as: 'learner' }, { cookie: l.cookie }));
       expect(accepted.status).toBe(200);
-      expect((await json<{ version: string }>(accepted)).version).toBe('typed-3');
+      expect((await json<{ version: string }>(accepted)).version).toBe('typed-4');
 
       const fresh = (await loadSession(sql, l.cookie.replace('sr_learner=', ''), 'learner', SECRET))!;
       expect(fresh.noticeAccepted).toBe(true);

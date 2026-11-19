@@ -154,7 +154,7 @@ describe('notice text (typed-only build)', () => {
   const text = NOTICE_LINES.join(' ');
 
   it('is versioned', () => {
-    expect(NOTICE_VERSION).toBe('typed-3');
+    expect(NOTICE_VERSION).toBe('typed-4');
   });
 
   it('keeps the approved statements', () => {
@@ -170,11 +170,17 @@ describe('notice text (typed-only build)', () => {
     expect(text).toContain('does not collect or record audio');
   });
 
+  // typed-4 (Nov 18, 2026): E6 and B6 go live. What a huddle draft sends and stores is stated.
+  it('says what a huddle draft sends to the model and what is stored', () => {
+    expect(text).toContain("If you draft a huddle as a guest educator, Anthropic's Claude writes it from synthetic chart text and mock policy text.");
+    expect(text).toContain("The draft and your edits are stored in this prototype's database and are private to your guest profile.");
+  });
+
   // D2, D3, D10 (Sim, Nov 18, 2026). The lines must match cleanup_expired_guests and create_guest.
   it('says when guest data becomes eligible for deletion, and that deletion is not immediate', () => {
     expect(text).toContain('Your guest session expires after seven days.');
     expect(text).toContain(
-      'your guest profile, the stored address hash, your attempts, their feedback and your rate-limit records become eligible for deletion',
+      'your guest profile, the stored address hash, your attempts, their feedback, your review decisions, your huddles and your rate-limit records become eligible for deletion',
     );
     expect(text).toContain('Deletion is not immediate.');
     expect(text).toContain('Cleanup runs when a new guest session is created or when an operator runs it');
@@ -182,7 +188,7 @@ describe('notice text (typed-only build)', () => {
   });
 
   it('says which records are kept after cleanup', () => {
-    expect(text).toContain('Usage and audit records of AI scoring are retained after guest cleanup and stay linked to your profile ID.');
+    expect(text).toContain('Usage and audit records of AI scoring and huddle drafting are retained after guest cleanup and stay linked to your profile ID.');
     expect(text).toContain('Audit records can contain excerpts from your submitted hand-off.');
   });
 
@@ -191,7 +197,7 @@ describe('notice text (typed-only build)', () => {
     expect(text).not.toMatch(/clinically validated|licensed|nurse-led|hospital-tested/i);
   });
 
-  it('has ten lines', () => {
-    expect(NOTICE_LINES).toHaveLength(10);
+  it('has eleven lines', () => {
+    expect(NOTICE_LINES).toHaveLength(11);
   });
 });

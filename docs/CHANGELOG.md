@@ -1565,3 +1565,37 @@ Sim approved one real call. **E6 is still unticked; ticking is Sim's decision.**
 **Still not verified.** The "Draft huddle" button itself was not clicked: the real call went through the function, not the route (the route is tested only for the existing-huddle reply and input validation). The "Policy updated" path and the non-guest path are covered by tests only. One approved private huddle and its audit and usage rows are left in the local database.
 
 **Ticked.** Sim ticked E6 on Nov 18, 2026, on the evidence above (`77cc3ac`). The tick is for the local build: E6 is not pushed, the hosted database lacks migration 0004, and the submission texts still say the huddle is Planned, which stays true of the hosted site.
+
+## 2026-11-18 — Prepared for E6 and B6 going live: notice typed-4, limitations, file tracing, submission texts; nothing pushed (Sim)
+
+Sim decided that E6 (huddle) and B6 (review queue) go live. This entry makes the repository true of that build. **Nothing is pushed and the hosted site and database are unchanged.** The new wording below was drafted here and is **not yet approved by Sim**; S2 and S3 are unticked until it is and the deck is rebuilt.
+
+**App.**
+- **Notice `typed-4`** (`lib/auth.ts`; was `typed-3`), eleven lines. New line: "If you draft a huddle as a guest educator, Anthropic's Claude writes it from synthetic chart text and mock policy text. The draft and your edits are stored in this prototype's database and are private to your guest profile." The deletion list now names "your review decisions" and "your huddles" (cleanup has deleted reviews since 0002 and deletes private huddles with migration 0004). The retained-records line now reads "AI scoring and huddle drafting". **Every existing guest must accept the notice again after the deploy.**
+- **Limitations page:** a new section "AI huddle drafts" with four limits (model text can be wrong; code checks length and that citations are approved mock excerpts, not that the text follows from them; an educator must approve; a guest's huddle is private).
+- **`next.config.ts`:** `outputFileTracingIncludes` names `content/policies` for the three pages and four routes that read a huddle, so the deployed server bundles carry the policy files and the mapping. **Not verifiable locally; check on the hosted site after the deploy** (open the evidence page with a huddle stored).
+
+**Submission texts (same wording in `deck-content.md` and `build-deck.py`).**
+- Huddle sentence, replacing Sim's "Educators can review the evidence behind an Alert. Huddle drafting and approval are planned.": **"An educator can draft a huddle from an Alert with a Claude model, then edit and approve it."** Tag **Partial**. Deck slide 4 box is "Huddle (Partial)" in the Partial colour; slide 9 human-oversight row; slide 15 table moves the huddle to the Partial column as "Huddle draft and approval (private for guests)" and adds "For the huddle: one measured local generation; a guest's huddle is private."; slide 11 educator row names the button "Review evidence and draft huddle" and the private draft.
+- `feature-status.md`: huddle row is Partial with its basis and what is missing; the dashboard row gives the new button label; test count 1,332.
+- `form-answers.md`: section 2.1 ends "An educator can also draft a huddle with a Claude model, then edit and approve it (Partial)." (1,987 characters, unchanged; 1,995 if a line break counts as two). Section 2.2 moves the huddle into the Partial paragraph, "(private for guests)", and gives 1,332 tests (1,491 characters; 1,499 if a line break counts as two; limit 1,500).
+- `video-script.md`: the last narration line lists the huddle as Partial (37 words, total 334); a note says the Alert button label differs on the new build. No huddle footage is added.
+- Test count 1,332 in the deck text and builder (slides 3 and 7).
+
+**Not done.**
+- **The deck PPTX and PDF are not rebuilt:** `ShiftReady-deck.pdf` still carries the old wording and 1,252. It must be rebuilt and viewed after Sim approves the wording (the new slide 4 box and slide 15 cell hold more text and may not fit).
+- S2 and S3 unticked. S1's file changed too; its tick is left with this note.
+- The S4 recording, the push, the hosted migration 0004, and the portal submission.
+
+**To go live, each on Sim's approval, in this order.**
+1. Apply migration 0004 to the hosted database (replaces one function; no table change). Safe before the push: the old build never writes a private huddle.
+2. Push `main` (21 commits: B6, the six UI commits, E6, this one). The push redeploys production.
+3. On the hosted site with fresh guests: accept notice `typed-4`; educator dashboard shows "Review evidence and draft huddle"; the review queue loads and saves one decision; "Draft huddle" makes one paid generation and the evidence page reloads with the huddle (this is the check that the policy files are in the bundle); edit, confirm, approve; `/learn` shows no huddle; `/limitations` shows the new section.
+4. Then the deck rebuild if not done, S4 on that build, and S5.
+
+**Costs and risks on the hosted site.**
+- **Huddle drafts spend the same hosted budget as hand-off scoring** (daily $2, total $5). Each guest educator can make one generation per Alert: 27,000 micro-USD reserved, about 9,500 actual on the one measured run. About 74 reservations fill a $2 day with no scoring at all. When the budget is used up the editor says "Huddle drafting is paused for this demo. Try again later." and scoring pauses too.
+- A hosted reseed that changes warning evidence stops while any huddle points at the snapshot (K07).
+- "Draft huddle" has never been clicked through the route with the real provider; step 3 is its first run.
+
+**Checks (local).** `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,332 passed in 38 files (one notice test added; notice tests updated to `typed-4`); `pnpm build` exit 0. Browser, built app on port 3100: the notice gate reappears with the eleven lines above; `/limitations` shows "AI huddle drafts"; no sideways scroll. The portal field lengths were counted by script.

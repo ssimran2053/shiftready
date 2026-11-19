@@ -29,7 +29,7 @@ Rows 2 to 5 stay empty. Solo team.
 
 <!-- field:capability limit=1000 -->
 ```text
-ShiftReady is a solo project by a computer science student. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. The work, all from November 2026, covers a Next.js and TypeScript web app, a Postgres database, an explainable early warning rule, a back-test harness, a scoring pipeline that pairs a Claude model with checks run by code, and guest access for judges. The repository has 1,252 automated tests, all passing locally on November 18 (measured).
+ShiftReady is a solo project by a computer science student. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. The work, all from November 2026, covers a Next.js and TypeScript web app, a Postgres database, an explainable early warning rule, a back-test harness, a scoring pipeline that pairs a Claude model with checks run by code, and guest access for judges. The repository has 1,332 automated tests, all passing locally on November 18 (measured).
 
 I am not a clinician, and no clinician has reviewed the content. Clinical content is labeled "Not clinically reviewed". The patient charts, seeded learner records and incident reports are synthetic. The first step on the path to a pilot is review by qualified nursing educators and clinicians.
 ```
@@ -46,7 +46,7 @@ One diagram with three bands. Each box carries its status tag.
 2. Signal B: synthetic incident reports, this week against an eight-week baseline.
 3. Unit Early Warning rule `uew-1.0`: plain code with locked thresholds. One signal is Watch. Two signals in the same cue family within 7 days are an Alert. Groups under 10 are not shown.
 4. Educator dashboard and evidence page: signals, weeks, baseline, threshold, recommended action, responsible role.
-5. Huddle (Planned): Educators can review the evidence behind an Alert. Huddle drafting and approval are planned.
+5. Huddle (Partial): An educator can draft a huddle from an Alert with a Claude model, then edit and approve it.
 
 **Band 2, the practice path:**
 
@@ -116,7 +116,7 @@ Source: Kavanagh, J. M., and Sharpnack, P. A. (2021). Crisis in Competency: A De
 - Synthetic back-test results, 10-seed mean: sensitivity 33%, positive predictive value 25%, 0.07 false Alerts per 26 control unit-weeks. Two of three targets are missed (slide 6).
 - One local observation of live scoring (Nov 18, local build): 8 of 11 key items covered, 0 partly covered, 1 missed, 2 not counted, 0 held; 1 critical item missed.
 - One hosted observation of live scoring (Nov 18, live site): 6 of 11 key items covered, 3 partly covered, 0 missed, 0 not counted, 2 held; 0 critical items missed.
-- 1,252 automated tests, all passing locally on Nov 18 (measured).
+- 1,332 automated tests, all passing locally on Nov 18 (measured).
 - The live site was checked on Nov 18 through both guest buttons.
 
 **Not done:** no formal user study or clinical evaluation has been conducted, and nothing was tested in a hospital.
@@ -147,7 +147,7 @@ Source: Kavanagh, J. M., and Sharpnack, P. A. (2021). Crisis in Competency: A De
 | Bias | None measured | Fairness is not measured. Synthetic data cannot show it |
 | Explainability | Each Alert shows its signals, weeks, baseline, threshold and rule version. Code checks the model's evidence against the hand-off. The results page displays excerpts taken from the learner's submitted text | Cues appear as numbers, not names, on the educator pages |
 | Misuse | Training-only labels on every screen; "not for employment, evaluation, or disciplinary use"; no bedside mode | Users may ignore labels |
-| Human oversight | Educators can review the evidence behind an Alert. Huddle drafting and approval are planned. | The review queue covers seeded synthetic items only; a learner's held items stay held. No clinical review yet |
+| Human oversight | An educator can draft a huddle from an Alert with a Claude model, then edit and approve it. | The review queue covers seeded synthetic items only; a learner's held items stay held. No clinical review yet |
 | Failure modes | A missing or stale incident feed caps the level at Watch. A model reply that fails its checks is retried once, then no result is shown | In the synthetic back-test the rule is quiet but often late (sensitivity 33%). The live retry and an injected-instruction text were not run |
 
 ## Slide 10: Hardware requirements
@@ -162,7 +162,7 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 
 | Button | What you can do today |
 |---|---|
-| **Continue as Guest — Educator** | See the dashboard for synthetic unit 4-West at a fixed demo date: an Alert for recognizing deterioration (about 75% of learners missed a critical cue; 4 incident reports against a threshold of 2.875; seeded synthetic data), a Watch for fall safety, and a card for a second unit, 3 North. 3 North's results are suppressed because the group is too small. Choose "Review evidence" to see both signals, the eight baseline weeks and the threshold. The dashboard is read-only. Choose "Review queue" to confirm a seeded synthetic item or override it with a note. |
+| **Continue as Guest — Educator** | See the dashboard for synthetic unit 4-West at a fixed demo date: an Alert for recognizing deterioration (about 75% of learners missed a critical cue; 4 incident reports against a threshold of 2.875; seeded synthetic data), a Watch for fall safety, and a card for a second unit, 3 North. 3 North's results are suppressed because the group is too small. Choose "Review evidence and draft huddle" to see both signals, the eight baseline weeks and the threshold, and to draft a private huddle. The dashboard is read-only. Choose "Review queue" to confirm a seeded synthetic item or override it with a note. |
 | **Continue as Guest — Learner** | Open "Bed 12: Patient hand-off", read the synthetic chart, choose "Start hand-off", type a hand-off and submit it. It is saved, locked and scored: the page shows counts and a link to item feedback. If the daily budget is used up, the page says "Scoring is paused for this demo." and the hand-off is still saved. |
 
 **Public AI scoring is on, within a small daily budget.** A scored hand-off opens a results page with counts, the learner's own quotes and model comments. Model comments are not clinically reviewed.
@@ -216,14 +216,14 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 
 | Built | Partial | Planned |
 |---|---|---|
-| Unit Early Warning rule, with groups under 10 not shown | Hand-off scoring with a Claude model | Huddle drafting and approval |
-| Educator dashboard and evidence page | Results page | Voice escalation call |
-| Synthetic back-test | Educator review queue (seeded synthetic items) | Policy Q&A |
-| Synthetic Bed 12 chart | | More patients; SMART on FHIR |
+| Unit Early Warning rule, with groups under 10 not shown | Hand-off scoring with a Claude model | Voice escalation call |
+| Educator dashboard and evidence page | Results page | Policy Q&A |
+| Synthetic back-test | Educator review queue (seeded synthetic items) | More patients; SMART on FHIR |
+| Synthetic Bed 12 chart | Huddle draft and approval (private for guests) | |
 | Typed hand-off: start, submit, lock | | |
 | Guest access for judges | | |
 
-Partial means, for scoring and results: two live results (one local and one hosted observation), the rest verified on test rows; the live retry was not run. For the review queue: seeded synthetic items only. Clinical review of content: not done.
+Partial means, for scoring and results: two live results (one local and one hosted observation), the rest verified on test rows; the live retry was not run. For the review queue: seeded synthetic items only. For the huddle: one measured local generation; a guest's huddle is private. Clinical review of content: not done.
 
 **Synthetic back-test results (10 seeds)**
 

@@ -1,6 +1,6 @@
 # ShiftReady portal form answers (ticket S3)
 
-Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and approved by Sim that day; they are true of the live site only after that build is deployed.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and approved by Sim that day; they are true of the live site only after that build is deployed.** **Sections 2.1 and 2.2 were changed again on Nov 18 for the educator huddle (E6) and the test count (1,332), on Sim's decision that E6 and the review queue go live. That wording is not yet approved by Sim, and it is true of the live site only after the build is deployed and checked.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
@@ -13,7 +13,7 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 | 1 | Challenges | One choice from a list | `[Population Health] Population and Workforce Health Early Warning` |
 | 2 | Solution summary | Text, counter 0/2000 | Section 2.1 (1,987) |
 | 3 | Solution stage | One choice: Idea, Concept validated, Prototype, Pilot-ready, Operating solution | `Prototype` |
-| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,485) |
+| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,491) |
 | 5 | Technology type | Checkboxes: AI agent, Machine learning, Software application, Analytics, Wearable, Sensor, Connected device, Other hardware | `AI agent`, `Software application`, `Analytics` |
 | 6 | Prototype / Deployment Link ("Required if an existing prototype is claimed.") | Text, counter 0/1024 | `https://shiftready-mauve.vercel.app` (35) |
 | 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (662,308 bytes) |
@@ -34,7 +34,7 @@ Counted by script on Nov 18 (section 5 gives the method). Limits for the first t
 | Field | Limit | Count | Room left |
 |---|---:|---:|---:|
 | Solution summary | 2,000 | 1,987 | 13 |
-| What has been built during the challenge? | 1,500 | 1,485 | 15 |
+| What has been built during the challenge? | 1,500 | 1,491 | 9 |
 | Prototype / Deployment Link | 1,024 | 35 | 989 |
 | Success measures (section 2.3, not on the form) | none | 652 | n/a |
 | Project title (not on the form) | none | 61 | n/a |
@@ -52,7 +52,7 @@ How it works. New nurses practice a typed patient hand-off on a synthetic chart 
 
 On the live site today, the guest educator button shows a seeded Alert on synthetic unit 4-West with its evidence: about 75% of learners missed a critical cue, and 4 incident reports against a threshold of 2.875 (seeded synthetic data). The guest learner button opens the Bed 12 chart, saves and locks a typed hand-off, and a Claude model scores it within a small daily budget.
 
-Built: the warning rule, dashboard, back-test, chart, typed hand-off and guest access. Partial: hand-off scoring with a Claude model and the results page, with two measured live results (one local, one on the live site: 6 of 11 key items covered, 2 held) and the rest verified on test rows. Planned: voice escalation call and policy Q&A. Educators can review the evidence behind an Alert. Huddle drafting and approval are planned.
+Built: the warning rule, dashboard, back-test, chart, typed hand-off and guest access. Partial: hand-off scoring with a Claude model and the results page, with two measured live results (one local, one on the live site: 6 of 11 key items covered, 2 held) and the rest verified on test rows. Planned: voice escalation call and policy Q&A. An educator can also draft a huddle with a Claude model, then edit and approve it (Partial).
 
 Synthetic back-test results (10-seed mean): sensitivity 33% (target at least 80%, missed); positive predictive value 25% (target at least 60%, missed); 0.07 false Alerts per 26 control unit-weeks (target at most 1, met). The generator and the rule share assumptions, so this tests the logic, not real-world prediction.
 ```
@@ -63,11 +63,11 @@ Synthetic back-test results (10-seed mean): sensitivity 33% (target at least 80%
 ```text
 I am one computer science student, working solo. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. All of the software was written in November 2026; the first commit is dated November 9, 2026. The concept and written specifications came first, in October and early November 2026.
 
-Built: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access with a notice, rate limits and a seven-day session; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,252 automated tests, all passing locally on November 18 (measured).
+Built: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access with a notice, rate limits and a seven-day session; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,332 automated tests, all passing locally on November 18 (measured).
 
-Partial: hand-off scoring with a Claude model, with quote checks, confidence tiers and dependency rules run by code, and a results page that shows counts, never a grade. Two live scoring results exist, from November 18 (two observations: one local, one on the public site). Guest scoring has a daily budget. The educator review queue covers seeded synthetic items only.
+Partial: hand-off scoring with a Claude model, with quote checks, confidence tiers and dependency rules run by code, and a results page that shows counts, never a grade. Two live scoring results exist, from November 18 (two observations: one local, one on the public site). Guest scoring has a daily budget. The educator review queue covers seeded synthetic items only. An educator can draft a huddle with a Claude model, then edit and approve it (private for guests).
 
-Planned: voice call, policy Q&A and more patients. Educators can review the evidence behind an Alert. Huddle drafting and approval are planned.
+Planned: voice call, policy Q&A and more patients.
 
 Not done: clinical review of the content. No real patient or hospital data was used.
 ```
@@ -135,5 +135,5 @@ A script read this file, took the text inside the fenced block that follows each
 | Field | Line breaks in the text |
 |---|---:|
 | Project summary | 8 (1,995 if each counts as two) |
-| What was built during the challenge | 8 (1,493 if each counts as two) |
+| What was built during the challenge | 8 (1,499 if each counts as two) |
 | Success measures (draft) | 4 (656 if each counts as two) |
