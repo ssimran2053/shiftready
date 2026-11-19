@@ -260,6 +260,8 @@ def build(template, out):
         ["Scoring reply time", "Within 20 s", "9.46 s on the single run; no run with a retry was observed", "One local observation"],
     ], 9.5, row_h=0.3)
     textbox(s[5], 3.05, [
+        "**Why early warnings were missed:** In 56 of 67 missed units, at most one of the two required signals crossed threshold before the event.",
+        ("**Why PPV was low:** Of 96 false Alert episodes, 53 were first Alerts for the correct problem that arrived in the event week or later. Both counts are pooled over the same 10 seeds.", {"after": 6}),
         ("The back-test generator and the alert rule share assumptions. This tests the logic, not real-world prediction.", {"after": 9}),
         ("**Next measures (Planned; no data yet, and no targets set)**", {"size": 10.5}),
         "- Agreement between the scoring and a written answer key.",

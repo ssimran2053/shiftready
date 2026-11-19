@@ -88,6 +88,12 @@ No formal user study or clinical evaluation has been conducted.
 | False Alerts per 26 control unit-weeks | At most 1 | 0.07: met | Synthetic back-test result, 10-seed mean |
 | Scoring reply time | Within 20 s | 9.46 s on the single run; no run with a retry was observed | One local observation |
 
+**Why early warnings were missed:** In 56 of 67 missed units, at most one of the two required signals crossed threshold before the event.
+
+**Why PPV was low:** Of 96 false Alert episodes, 53 were first Alerts for the correct problem that arrived in the event week or later.
+
+Both counts are pooled over the same 10 seeds (synthetic back-test result; source `submission/backtest/DIAGNOSTIC.md`).
+
 Footnote: "The back-test generator and the alert rule share assumptions. This tests the logic, not real-world prediction."
 
 **Next measures (Planned; no data yet, and no targets set):**

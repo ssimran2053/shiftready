@@ -1217,3 +1217,13 @@ Commits `cc709fe`, `8d15bc8`, `51559d8`. Tickets S3 and S2; REQ-NONFUNC-022, 027
 **Deviation, small.** Sim's edit said "before a hospital pilot"; slide 12 reads "before any pilot on a hospital unit", because `docs/02a` §0.2 lists "hospital pilot" among the phrases not to write about this project.
 
 **Not done / not verified.** The slide 11 link was not clicked in a PDF viewer. The portal fields and the challenge window were not seen; "built during the challenge" gives dates (first commit Nov 9, 2026) and makes no claim about the window. Six `[CONFIRM]` items remain in the review copy: country, age declaration, conflict of interest, each sentence of the IP declaration, no reused earlier code (`docs/02b` §4.3), provider retention terms. **The PDF is a review copy, not the final file. S2 and S3 stay unticked** until Sim resolves those items and the final PDF is rebuilt and re-checked.
+
+## 2026-11-18 — Back-test diagnostic; slide 6 explanation; optional success-measure answer (Sim)
+
+**No rule, constant, generator or metric changed.** The 10-seed headline stays: sensitivity 33% (missed), PPV 25% (missed), 0.07 false Alerts per 26 control unit-weeks (met).
+
+**Diagnostic (`1d78122`).** `pnpm tsx scripts/backtest/diagnose.ts` reads the same rule, generator, weekly replay and seeds as `pnpm backtest --multi` and writes `submission/backtest/DIAGNOSTIC.md`. It stops if its counts do not add up to the back-test scores. Synthetic back-test result, pooled over seeds 2026 and 1 to 9: 100 affected units, 33 with a first Alert before the event week, 67 missed. In 56 of the 67, at most one of the two signals fired before the event (28 practice misses only, 20 neither, 8 incidents only); in 11 both fired in different weeks. Of 96 false Alert episodes, 53 were first Alerts for the correct problem in the event week (18) or later (35), 35 were repeats, 5 were on control units and 3 were another family or before onset. Flagged for the correct family by the event week: 51 of 100.
+
+**Wording (Sim approved the text Nov 18).** Slide 6 gains two lines under the table, in `deck-content.md` and `build-deck.py`. `form-answers.md` gains section 2.3, an optional success-measure answer (652 characters), for use only if the portal has that field. The Project summary is unchanged at 1,990 characters.
+
+**Not done / not verified.** The PPTX and the review PDF were not rebuilt, so they still show the old slide 6, and the fit of the two new lines on the slide is unchecked. Rule changes explored on scratch copies (a daily recheck after a Watch, one open Alert per problem) are not in the repository and are left until after Nov 20.

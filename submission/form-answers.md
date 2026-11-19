@@ -12,6 +12,7 @@ Counted by script on Nov 18 (section 5 gives the method).
 |---|---:|---:|---:|
 | Project summary | 2,000 | 1,990 | 10 |
 | What was built during the challenge | 1,500 | 1,475 | 25 |
+| Success measures (draft, section 2.3) | not known | 652 | n/a |
 | Project title | not known | 61 | n/a |
 | One-line description | not known | 137 | n/a |
 
@@ -45,6 +46,19 @@ Partial: hand-off scoring with a Claude model, with quote checks, confidence tie
 Planned, not built: voice escalation call, policy Q&A, more patients, and an educator review queue. Educators can review the evidence behind an Alert. Huddle drafting and approval are planned.
 
 Not done: clinical review of the content. No real patient or hospital data was used.
+```
+
+### 2.3 Success measures (draft, limit not known)
+
+Not placed yet. Use it if the portal has its own success-measure field. It does not fit the Project summary as it stands: swapping it for the summary's back-test paragraph would put the summary about 320 characters over 2,000.
+
+<!-- field:success -->
+```text
+Across 10 synthetic seeds, mean sensitivity was 33% (target at least 80%, missed), mean positive predictive value was 25% (target at least 60%, missed), and false Alerts averaged 0.07 per 26 control unit-weeks (target at most 1, met).
+
+Why it missed: in 56 of 67 missed units, at most one of the two required signals crossed its threshold before the event. Of 96 false Alert episodes, 53 were first Alerts for the correct problem that arrived in the event week or later. The rule flagged the correct family by the event week in 51 of 100 affected units.
+
+The generator and the rule share assumptions, so this tests the logic, not real-world prediction.
 ```
 
 ## 3. Short fields
@@ -85,6 +99,7 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 | 4 | "Built during the challenge" | Section 2.2 | The challenge's start date is not in the project records. The text gives dates and does not say "all within the challenge window". Check that against the portal's rule |
 | 5 | Field list | Sections 2 and 3 | The portal's own field labels and limits were not seen. Send any field that is missing here, with its limit |
 | 6 | Title and one-line limits | Section 1 | Limits not known; counts are given so they can be checked |
+| 7 | Success measures | Section 2.3 | Whether the portal has this field, and its limit. The 56 of 67, 53 of 96 and 51 of 100 figures come from `submission/backtest/DIAGNOSTIC.md` (`pnpm tsx scripts/backtest/diagnose.ts`, rerun Nov 18); the three headline means are from `submission/backtest/MULTI_SEED.md` |
 
 ## 5. How the counts were made
 
@@ -94,3 +109,4 @@ A script read this file, took the text inside the fenced block that follows each
 |---|---:|
 | Project summary | 8 (1,998 if each counts as two) |
 | What was built during the challenge | 8 (1,483 if each counts as two) |
+| Success measures (draft) | 4 (656 if each counts as two) |
