@@ -1,12 +1,12 @@
-# Handoff — Wed Nov 18, 2026 (hosted scoring open and scored once; S2, S3 ticked; S4 and S5 left)
+# Handoff — Wed Nov 18, 2026 (hosted scoring open and scored once; S2, S3 ticked; B6 built locally, not pushed; S4 and S5 left)
 
 ## 1. Current Objective
-**Phase L5, Submission: Sim's S4 recording, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. **S4, S5, B4 and B5 are unticked; scoring and results stay Partial. E6 (huddle) and B6 (review queue) are Planned and unbuilt.**
+**Phase L5, Submission: Sim's S4 recording, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. **S4, S5, B4 and B5 are unticked; scoring and results stay Partial. B6 (review queue) is built and verified locally (`eafef58`), unticked, not pushed, not on the hosted site. E6 (huddle) is unbuilt and waits on Sim's decision about policy text.**
 
 ## 2. Repository State
-- Branch `main`. `origin/main` = `c5778eb` (pushed Nov 18). Local is ahead by this handoff commit only, **not pushed**. Confirm with `git status -sb`.
+- Branch `main`. `origin/main` = `c5778eb` (pushed Nov 18). Local is ahead by the earlier handoff commit, the B6 commit `eafef58` and its records commit, **not pushed**. Confirm with `git status -sb`.
 - No uncommitted changes after the handoff commit. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
-- App code last changed in `4fe59b9` (notice `typed-3`). Production: Vercel `success` for `c5778eb`; the deployment page was not read.
+- Hosted app code last changed in `4fe59b9` (notice `typed-3`); local app code in `eafef58` (B6). Production: Vercel `success` for `c5778eb`; the deployment page was not read.
 - Hosted database (read Nov 19 about 01:48 UTC): kill switch off, daily 2,000,000 and total 5,000,000 micro-USD, price row `claude-sonnet-5-5` 2,000,000 / 10,000,000; guests open (168 h, 10, 100); 1 `model_usage` row, 2 `audit_log` rows.
 
 ## 3. State of Play
@@ -17,6 +17,7 @@
 - [VERIFIED] Counts by script: summary 1,987 of 2,000 (1,995 if a line break counts as two); built 1,491 of 1,500 (1,499). Banned-wording `grep` on `submission/`: no hits.
 - [VERIFIED] Deck rebuilt: 16 pages, 661,866 bytes; only pages 4, 6, 7, 8, 11, 15 differ from the earlier PDF; all six viewed as images. Sim approved it; S2 ticked again.
 - [VERIFIED on `c5778eb`, no session] Health 200; guest buttons on `/login`; `/learn` redirects to `/login`.
+- [VERIFIED on `eafef58`, local] B6: `pnpm vitest run` 1,252 passed, 33 files; tsc exit 0; build passed; browser check as a guest educator (CHANGELOG 2026-11-18 B6).
 - [IN PROGRESS] Nothing.
 - [BLOCKED on Sim] The S4 recording and link; the portal submission; any push; retention terms; Sim's name on slides 2 and 13 only; clicking the slide 11 link in a PDF viewer; the rest of B4 Part B; D4.
 
@@ -39,6 +40,7 @@
 
 ## 6. Risks & Failing Checks
 - No failing checks known.
+- A push would deploy B6 to the site judges use, while the deck, form answers, feature status and video script list the queue as Planned. Decide the push and the rewording together.
 - Hosted scoring has run once. Not observed: the retry path, two guests at once, a budget refusal, the other Part B texts.
 - The token count runs before the rate limit and the budget (unmetered requests); Sim did not say whether that is accepted.
 - Slide 8 says provider retention terms are open, while visitor text now goes to the provider.
