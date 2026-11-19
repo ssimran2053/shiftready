@@ -1745,3 +1745,15 @@ Sim set the role's password in Supabase, changed production `DATABASE_URL` in Ve
 
 **Not checked under the app role on hosted:** a scored hand-off and a huddle draft (both paid calls; the local test covers a stand-in huddle as this role, and scoring by table grants only).
 
+## 2026-11-18 — Demo accounts live: six judge accounts, public signup open and checked; submission texts updated, waiting for Sim's approval (Sim)
+
+**Judge accounts (Sim ran `pnpm demo:accounts` against hosted, Nov 19 about 06:46 UTC).** Six created: `learner1`-`3`, `educator1`-`3`. Read back without secrets: all operator-made, 60 days each. **The command was run from the chat, so the six passwords are in that conversation's transcript**; they are in no file and not in Git. Sim signed in to `learner1` and then `educator1` in the browser pane: each landed on its own pages with "(demo account)" in the heading; the other role's area led to `/login`; when `educator1` signed in, `learner1`'s session was gone from the database.
+
+**Public signup opened** (`account_signup_open` true, read back; model limits unchanged). Sim registered an account through the form, signed out and signed back in. Read back: one account made by public signup, a learner, notice `account-1`, 60 days, exactly one live session.
+
+**Not verified on hosted:** a scored hand-off or a huddle draft as a demo account or under the app role (paid calls); an educator registered through the public form; rename and password change (checked locally only).
+
+**Submission texts (not yet approved by Sim; S2 and S3 are ticked on the previous texts).** Sim's sentence, "Continue as a guest for immediate access, or create a demo account to return to your saved work.", is on slide 11 and opens the third paragraph of the summary answer. To fit, the summary's sentence about the huddle was removed (the huddle stays in the "built" answer and on the deck). Statements that were no longer true were changed: "No login or password"; "signed guest cookies"; "No row-level security or account system"; the visitor-data row and the retention bullet. Counts by script: summary 1,991 of 2,000 (1,999 if a line break counts as two); built 1,489 of 1,500 (1,497). `feature-status.md` has a new row for demo accounts. The test count in the texts (1,332, measured earlier on Nov 18) was left as it is; the suite is now 1,382.
+
+**Deck.** Rebuilt with `python-pptx` 1.0.2 from an earlier scratch environment and the template in Sim's Downloads; PowerPoint exported a uniquely named copy. 16 pages, 663,783 bytes (limit 5 MB). Against the approved PDF only pages 4, 8, 9 and 11 differ; all four were viewed as images and nothing overlaps or leaves the page; smallest type 7 pt. The slide 11 link is `https://shiftready-mauve.vercel.app`, which answered 200.
+

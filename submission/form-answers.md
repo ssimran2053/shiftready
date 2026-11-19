@@ -11,12 +11,12 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 | # | Portal label | Type and limit | Answer |
 |---|---|---|---|
 | 1 | Challenges | One choice from a list | `[Population Health] Population and Workforce Health Early Warning` |
-| 2 | Solution summary | Text, counter 0/2000 | Section 2.1 (1,987) |
+| 2 | Solution summary | Text, counter 0/2000 | Section 2.1 (1,991) |
 | 3 | Solution stage | One choice: Idea, Concept validated, Prototype, Pilot-ready, Operating solution | `Prototype` |
-| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,491) |
+| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,489) |
 | 5 | Technology type | Checkboxes: AI agent, Machine learning, Software application, Analytics, Wearable, Sensor, Connected device, Other hardware | `AI agent`, `Software application`, `Analytics` |
 | 6 | Prototype / Deployment Link ("Required if an existing prototype is claimed.") | Text, counter 0/1024 | `https://shiftready-mauve.vercel.app` (35) |
-| 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (662,633 bytes) |
+| 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (663,783 bytes) |
 | 8 | Does any member of your team have a conflict of interest to declare? | Checkboxes, "Select all that apply" | Only the last box: `None. No member of our team has a conflict of interest to declare.` |
 | 9 | Is your solution software-based, hardware-based, or both? | One choice: Software, Hardware, Both software and hardware, Other | `Software` |
 | 10 | Share a link to a short demo video of your solution | Text, counter 0/1024. "viewable by anyone who has it", "under 3 minutes" | To be added after the S4 recording |
@@ -29,12 +29,12 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 
 ## 1. Character counts
 
-Counted by script on Nov 18 (section 5 gives the method). Limits for the first two rows are the portal's own counters (section 0).
+Counted by script on Nov 18, and again late on Nov 18 after the demo account wording (section 5 gives the method). Limits for the first two rows are the portal's own counters (section 0).
 
 | Field | Limit | Count | Room left |
 |---|---:|---:|---:|
-| Solution summary | 2,000 | 1,987 | 13 |
-| What has been built during the challenge? | 1,500 | 1,491 | 9 |
+| Solution summary | 2,000 | 1,991 | 9 |
+| What has been built during the challenge? | 1,500 | 1,489 | 11 |
 | Prototype / Deployment Link | 1,024 | 35 | 989 |
 | Success measures (section 2.3, not on the form) | none | 652 | n/a |
 | Project title (not on the form) | none | 61 | n/a |
@@ -50,9 +50,9 @@ ShiftReady is a prototype early warning for hospital workforce readiness. It sho
 
 How it works. New nurses practice a typed patient hand-off on a synthetic chart (Bed 12). Per unit, the warning rule combines two signal types: practice misses on critical cues, and synthetic incident reports compared with an eight-week baseline. One signal alone is a quiet Watch. Two signals in the same cue family within 7 days raise an Alert. The dashboard explains each Alert: signals, weeks, baseline and threshold. Groups under 10 are not shown, and the views are not for employment, evaluation or disciplinary use.
 
-On the live site today, the guest educator button shows a seeded Alert on synthetic unit 4-West with its evidence: about 75% of learners missed a critical cue, and 4 incident reports against a threshold of 2.875 (seeded synthetic data). The guest learner button opens the Bed 12 chart, saves and locks a typed hand-off, and a Claude model scores it within a small daily budget.
+Continue as a guest for immediate access, or create a demo account to return to your saved work. On the live site today, the guest educator button shows a seeded Alert on synthetic unit 4-West with its evidence: about 75% of learners missed a critical cue, and 4 incident reports against a threshold of 2.875 (seeded synthetic data). The guest learner button opens the Bed 12 chart, saves and locks a typed hand-off, and a Claude model scores it within a small daily budget.
 
-Built: the warning rule, dashboard, back-test, chart, typed hand-off and guest access. Partial: hand-off scoring with a Claude model and the results page, with two measured live results (one local, one on the live site: 6 of 11 key items covered, 2 held) and the rest verified on test rows. Planned: voice escalation call and policy Q&A. An educator can also draft a huddle with a Claude model, then edit and approve it (Partial).
+Built: the warning rule, dashboard, back-test, chart, typed hand-off and guest access. Partial: hand-off scoring with a Claude model and the results page, with two measured live results (one local, one on the live site: 6 of 11 key items covered, 2 held) and the rest verified on test rows. Planned: voice escalation call and policy Q&A.
 
 Synthetic back-test results (10-seed mean): sensitivity 33% (target at least 80%, missed); positive predictive value 25% (target at least 60%, missed); 0.07 false Alerts per 26 control unit-weeks (target at most 1, met). The generator and the rule share assumptions, so this tests the logic, not real-world prediction.
 ```
@@ -63,7 +63,7 @@ Synthetic back-test results (10-seed mean): sensitivity 33% (target at least 80%
 ```text
 I am one computer science student, working solo. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. All of the software was written in November 2026; the first commit is dated November 9, 2026. The concept and written specifications came first, in October and early November 2026.
 
-Built: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access with a notice, rate limits and a seven-day session; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,332 automated tests, all passing locally on November 18 (measured).
+Built: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access and demo accounts, with a notice and rate limits; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,332 automated tests, all passing locally on November 18 (measured).
 
 Partial: hand-off scoring with a Claude model, with quote checks, confidence tiers and dependency rules run by code, and a results page that shows counts, never a grade. Two live scoring results exist, from November 18 (two observations: one local, one on the public site). Guest scoring has a daily budget. The educator review queue covers seeded synthetic items only. An educator can draft a huddle with a Claude model, then edit and approve it (private for guests).
 
@@ -134,6 +134,6 @@ A script read this file, took the text inside the fenced block that follows each
 
 | Field | Line breaks in the text |
 |---|---:|
-| Project summary | 8 (1,995 if each counts as two) |
-| What was built during the challenge | 8 (1,499 if each counts as two) |
+| Project summary | 8 (1,999 if each counts as two) |
+| What was built during the challenge | 8 (1,497 if each counts as two) |
 | Success measures (draft) | 4 (656 if each counts as two) |
