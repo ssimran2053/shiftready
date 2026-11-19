@@ -1805,3 +1805,7 @@ On Sim's instruction. "1,332 automated tests" became "1,410 automated tests" in 
 **Deck.** Rebuilt with `python-pptx` 1.0.2 from an earlier scratch environment and the template in Sim's Downloads; PowerPoint exported a uniquely named copy. 16 pages, 663,731 bytes (limit 5 MB; was 663,783). Page text against the approved PDF: only pages 3 and 7 differ, and only in that number. Both pages were viewed as images; nothing moved or overlaps. **S2 and S3 stay ticked on the approved wording; this change needs Sim's approval before S5.**
 
 Also: one pointer in `HANDOFF.md` section 4 corrected (where the new code sits in `HandoffPanel.tsx`).
+
+## 2026-11-18 — Sim approved the test count of 1,410 and the rebuilt deck; S2 and S3 stand (Sim)
+
+Sim approved the rebuilt deck (pages 3 and 7, the number only; 16 pages, 663,731 bytes) and the same number in the form answers and feature status. S2 and S3 stay ticked on these texts. **Still not approved:** `submission/video-script.md` section 5 (the two caption-only shots) and the two sentences added to `feature-status.md` for SBAR sections and the private preview. Left: that approval, Sim's S4 recording, then S5.

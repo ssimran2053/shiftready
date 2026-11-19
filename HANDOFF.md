@@ -39,7 +39,7 @@
 - No hand-off typed in sections has been scored by a model.
 - The preview shot in the video needs a huddle owned by the recording session.
 - Draft wording not yet confirmed: "Hand-off style", "Free text", "SBAR sections", the guided-practice hint.
-- The texts and the deck (pages 3 and 7, rebuilt, 663,731 bytes) now say 1,410 tests; that change awaits Sim's approval.
+- The texts and the deck (pages 3 and 7, rebuilt, 663,731 bytes) now say 1,410 tests; Sim approved that change late on Nov 18.
 - The six hosted judge passwords are in an earlier chat transcript.
 - Deadline Fri Nov 20, 10:29 AM Pacific; submit Thu Nov 19.
 
