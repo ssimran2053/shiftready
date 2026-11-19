@@ -80,3 +80,18 @@ Run on the local dev server in the original guest pane, with the database kill s
 **Not rehearsed**
 - The spoken read-through and the full runtime.
 - Dev-server timings are from `next dev`; they are not timings of a production build.
+
+## 5. Additions for the build with SBAR sections and the private preview (draft, not approved by Sim)
+
+Written late Nov 18 after Sim asked for both to be in the recording. **Sections 1 to 4 are unchanged and are still the approved script.** They say there is no huddle footage and no new hand-off in the original learner pane; the two shots below change that, so Sim must approve them, or drop them, before recording. Both are caption-only: no narration words are added, and the time comes from the about 0:41 of pauses in section 4.
+
+| Where | Shot | Caption |
+|---|---|---|
+| Inside 0:40-1:00, before the stored result | A scenario page in a **second learner session** (not the original pane, which must keep its stored result): "Start hand-off", choose "SBAR sections", the four boxes on screen. Nothing is submitted. About 4 s | "SBAR sections: guided practice. The interface supplies the section order. One text is submitted either way." |
+| Inside 0:15-0:40, after the drill-down | In the educator session, on a huddle that educator owns: click "Preview learner view". About 4 s | "Private preview · Only you can see this huddle. A guest or demo educator's huddle is never published to learners." |
+
+- **The preview shot needs a huddle owned by the recording educator session.** With the kill switch on, a new draft cannot be written. The local guest huddle from the Nov 18 real call can be used only from the browser session that owns it. If no session owns one, drop this shot.
+- **A hand-off typed in sections has not been scored by a model.** The shot must not suggest a result for it.
+- **Sign-in page.** `/login` now shows the demo account form under the two guest buttons. Any shot of that page will show it; the narration does not mention accounts.
+- **Runtime.** Two shots of about 4 s each leave about 0:33 for clicks, scrolling and pauses. Not rehearsed.
+
