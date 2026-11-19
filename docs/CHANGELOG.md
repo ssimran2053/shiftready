@@ -1860,3 +1860,19 @@ S4, REQ-NONFUNC-041. Approved as written: the 0:40-1:00 narration ("Now, one lea
 ## 2026-11-19 — Sim approved the live-site recording rules (script sections 3 and 5) (Sim)
 
 S4, REQ-NONFUNC-041. Sim approved the redrafted rules in sections 3 and 5 of `submission/video-script.md` as written, and asked for `main` to be pushed. Not read aloud and not rehearsed on the live site; S4 stays unticked.
+
+## 2026-11-19 — K12: the evidence page names each cue and shows its dependency; live; submission texts prepared (Sim, reviewer)
+
+E5 follow-up, REQ-FUNC-085. Plan approved by Sim after two rounds of reviewer conditions (`1132c40`).
+
+**Checked first, on the reviewer's question.** In the warning rule a blocked dependent cue counts as a miss (`MISS_VERDICTS`, `lib/warning/evaluate.ts`); the first draft of the page text said the opposite and was dropped. A new case in `tests/unit/warning.test.ts` proves it and passed on its first run: among results the warning includes, a blocked verdict counts as a missed one; a result awaiting review, one outside the seven-day window and one replaced by the learner's later attempt are left out. In the seed, H4 (potassium) is missed by 9 of 12 and its dependent H5 is blocked for the same 9: two cues with the same rounded percentage.
+
+**Built.** `readWarningDetail` reads scoring-key labels last, after the educator, own-unit and snapshot checks, only for the cue ids in visible evidence, and not at all for a suppressed unit or an empty list. The page shows the label, with "Critical cue N" as the fallback; a dependent cue shows "Depends on: [parent cue]. For results included in this warning, a blocked cue counts as a miss."; above the list, "Cue names come from the scoring key. Not clinically reviewed." Unchanged: the rule, the snapshot, its evidence hash, the banner, the constants, the seed and the schema.
+
+**Checks.** `pnpm tsc --noEmit` exit 0. `pnpm test`: 1,416 passed, 42 files (1,410 before; 6 added, database tests included). `pnpm build` passed. Database tests: seeded labels and parent returned; a learner is refused, another unit's educator gets `not_found`, a suppressed unit gets no names, and no label appears in any of those answers; snapshot rows identical before and after a read. Local browser (`next start`, a new guest educator on `127.0.0.1`, so the original local guest pane was not touched): the potassium cue and its dependent cue named; no console errors.
+
+**Live.** Pushed `4eed0a1..1132c40` on Sim's approval. GitHub commit status for `1132c40`: Vercel, "Deployment has completed". On `https://shiftready-mauve.vercel.app`, a new guest educator, "Review evidence and draft huddle": six named cues, three with a "Depends on" line, the unreviewed note, no console errors. One guest educator profile was created on the hosted site by this check.
+
+**Submission texts, prepared and not yet approved by Sim.** `docs/KNOWN_ISSUES.md` K12 closed. `feature-status.md`: the dashboard row and the test count (1,416, Nov 19). `video-script.md`: the 0:15-0:40 caption no longer says the cue name is not on the page and keeps the 3 and 1 caveat; section 4 calls them two cues with the same rounded percentage; narration unchanged. Slide 9 limit cell (reviewer's wording): "The Alert banner identifies the cue family. The evidence page names each contributing cue and shows its dependency when applicable." Slides 3 and 7, `form-answers.md` section 2.2 and the public README: 1,416 tests, November 19 (same length; form counts unchanged).
+
+**Deck rebuilt.** `python build-deck.py` with `python-pptx` 1.0.2 in a new scratch environment, template from Sim's Downloads, PowerPoint export of a uniquely named copy. 16 pages, 663,888 bytes. Page text compared with the previous PDF: only pages 3, 7 and 9 differ; all three viewed as images, nothing overlaps or leaves the page. Sim reviews the PDF before the portal submission. `HANDOFF.md` is not updated yet.

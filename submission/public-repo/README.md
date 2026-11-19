@@ -81,7 +81,7 @@ The back-test generator and the alert rule share assumptions. This tests the log
 - Local build: 8 of 11 key items covered, 1 missed, 2 not counted; 1 critical item missed.
 - Live site: 6 of 11 key items covered, 3 partly covered, 2 held for educator review; 0 critical items missed.
 
-**Tests (measured):** 1,410 automated tests, all passing locally on November 18, 2026.
+**Tests (measured):** 1,416 automated tests, all passing locally on November 19, 2026.
 
 **Not done:** no formal user study and no clinical evaluation.
 

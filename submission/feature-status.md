@@ -9,7 +9,7 @@ Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; wha
 | Feature | Tag | Basis |
 |---|---|---|
 | Unit Early Warning rule `uew-1.0`, suppression of groups under 10 | Built | Unit tests; locked constants |
-| Educator dashboard, Alert banner, drill-down with the "why" | Built | Local browser check; seen on the hosted site on Nov 14 and again on Nov 18 through the guest educator button, with the drill-down. The button reads "Review evidence and draft huddle" (on the hosted site it reads "Review evidence" until the E6 build is deployed) and cues are numbered, not named |
+| Educator dashboard, Alert banner, drill-down with the "why" | Built | Local browser check; seen on the hosted site on Nov 14 and again on Nov 18 through the guest educator button, with the drill-down. The button reads "Review evidence and draft huddle" (on the hosted site it reads "Review evidence" until the E6 build is deployed) and, since `1132c40` (Nov 19), the evidence page names each cue from the scoring key and shows a dependent cue's parent (checked on the hosted site on Nov 19); the banner names the cue family only |
 | Back-test, single seed and 10-seed summary | Built | `pnpm backtest`. Results are modeled. Sensitivity and positive predictive value miss their design targets; the false-Alert rate meets its target (section 3) |
 | Synthetic Bed 12 chart ("Vitals and blood-pressure trend") | Built, with REQ-FUNC-012 partial | Blood pressure is the only trend |
 | Guest access for judges | Built; **open on the hosted site since Nov 18** | Both guest buttons checked on the hosted site on Nov 18, including one Chrome Incognito session: the notice, then the learner and educator pages. A guest session lasts seven days |
@@ -74,7 +74,7 @@ Scope: results, timings, rates and counts of evidence. Navigation details (chart
 | Sensitivity 33% (range 20% to 60%); design target at least 80%; missed | Modeled, 10-seed mean | `submission/backtest/MULTI_SEED.md`; REQ-NONFUNC-019 |
 | Positive predictive value 25%; design target at least 60%; missed | Modeled, 10-seed mean | same |
 | 0.07 false Alerts per 26 control unit-weeks; design target at most 1; met | Modeled, 10-seed mean | same |
-| 1,410 automated tests, all passing | Measured, local, Nov 18 | `pnpm vitest run` |
+| 1,416 automated tests, all passing | Measured, local, Nov 19, on `1132c40` | `pnpm vitest run` |
 
 The back-test generator and the alert rule share assumptions. The back-test checks the logic, not real-world prediction.
 
