@@ -9,6 +9,8 @@
 -- 0001 to 0004 are unchanged except cleanup_expired_guests, replaced below with 0004's checks kept first.
 
 alter table access_limits add column account_signup_open boolean not null default false;
+-- The notice and the sign-up form say "60 days" as fixed text (lib/account-rules.ts ACCOUNT_TERMS):
+-- if account_days changes, change that text and bump ACCOUNT_NOTICE_VERSION.
 alter table access_limits add column account_days int not null default 60 check (account_days >= 1);
 
 create table demo_accounts (
@@ -55,7 +57,11 @@ begin
   perform pg_advisory_xact_lock(7101, hashtext(p_username_key));
   perform pg_advisory_xact_lock(7102, hashtext(p_addr_hash));
   since := now() - make_interval(secs => p_window_seconds);
+  -- Prune: this caller's old rows, and a bounded batch of anyone's rows older than a day, so names and
+  -- addresses that never return do not stay in the table. Old rows are never counted, so this changes no limit.
   delete from login_attempts where at <= since and (username_key = p_username_key or addr_hash = p_addr_hash);
+  delete from login_attempts where id in (
+    select l.id from login_attempts l where l.at <= now() - interval '1 day' order by l.at limit 200 for update skip locked);
   select count(*) into n from login_attempts where username_key = p_username_key and at > since;
   if n >= p_user_limit then raise exception 'login_throttled'; end if;
   select count(*) into n from login_attempts where addr_hash = p_addr_hash and at > since;
@@ -129,17 +135,20 @@ begin
 end $$;
 revoke execute on function provision_demo_account(user_role, text, text) from public;
 
--- Locks the account row (the same lock a password change takes), then rechecks the hash that was just
+-- Locks the account (the same locks a password change takes), then rechecks the hash that was just
 -- verified and the expiry. Raises account_gone, password_changed, account_expired.
+-- Lock order is guest_profiles, then demo_accounts: the order cleanup_expired_guests uses (it locks the
+-- guest row, then deletes the credentials). One order everywhere, so sign-in and cleanup cannot deadlock.
 create or replace function demo_account_lock(p_profile uuid, p_verified_hash text)
 returns void language plpgsql as $$
 declare h text; exp timestamptz;
 begin
+  select g.expires_at into exp from guest_profiles g where g.profile_id = p_profile for update;
+  if not found then raise exception 'account_gone'; end if;
   select a.password_hash into h from demo_accounts a where a.profile_id = p_profile for update;
   if not found then raise exception 'account_gone'; end if;
   if p_verified_hash is null or h <> p_verified_hash then raise exception 'password_changed'; end if;
-  select g.expires_at into exp from guest_profiles g where g.profile_id = p_profile for update;
-  if not found or exp <= now() then raise exception 'account_expired'; end if;
+  if exp <= now() then raise exception 'account_expired'; end if;
 end $$;
 
 -- Sign-in: issues one session and extends the account lifetime, in the caller's transaction.

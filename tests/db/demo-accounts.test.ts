@@ -480,6 +480,42 @@ describe.skipIf(!url)('Demo accounts (migration 0005, lib/accounts, lib/account-
     });
   });
 
+  describe('lock order (spec review, Nov 18)', () => {
+    it('sign-in and cleanup take the guest row first: a sign-in on an expiring account and cleanup do not deadlock', async () => {
+      const a = await mk();
+      const h = (await sql<{ h: string }[]>`select password_hash as h from demo_accounts where profile_id = ${a.profileId}`)[0]!.h;
+      const c = postgres(url!, { max: 1, onnotice: () => {}, connection: { search_path: SCHEMA, statement_timeout: 20_000 } });
+      try {
+        let release: () => void = () => {};
+        const gate = new Promise<void>((r) => (release = r));
+        let started: () => void = () => {};
+        const holding = new Promise<void>((r) => (started = r));
+        // The sign-in holds its locks; cleanup runs meanwhile and must skip the locked guest, not wait or abort.
+        const signin = c.begin(async (tx) => {
+          await tx`select issue_account_session(${a.profileId}, ${h}, ${sessionTokenHash(newAccountToken())}, 600)`;
+          started();
+          await gate;
+        });
+        await holding;
+        await sql`select cleanup_expired_guests(1000)`;
+        release();
+        await signin;
+      } finally {
+        await c.end({ timeout: 5 });
+      }
+      expect(await n(`select count(*) as n from demo_accounts where profile_id = '${a.profileId}'`)).toBe(1);
+      const src = (await sql<{ s: string }[]>`select prosrc as s from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace where ns.nspname = ${SCHEMA} and p.proname = 'demo_account_lock'`)[0]!.s;
+      expect(src.indexOf('from guest_profiles')).toBeGreaterThan(-1);
+      expect(src.indexOf('from guest_profiles')).toBeLessThan(src.indexOf('from demo_accounts'));
+    });
+
+    it('sign-in attempts older than a day are pruned whoever made them', async () => {
+      await sql`insert into login_attempts (username_key, addr_hash, at) select 'gone' || i, 'gone-addr' || i, now() - interval '2 days' from generate_series(1, 5) i`;
+      await sql`select begin_login_attempt(${name('fresh').toLowerCase()}, 'fresh-addr', 10, 30, 900)`;
+      expect(await n(`select count(*) as n from login_attempts where username_key like 'gone%'`)).toBe(0);
+    });
+  });
+
   describe('cleanup', () => {
     const expire = (id: string) =>
       sql`update guest_profiles set created_at = now() - interval '3 hours', expires_at = now() - interval '2 hours' where profile_id = ${id}`;
@@ -573,6 +609,25 @@ describe.skipIf(!url)('Demo accounts (migration 0005, lib/accounts, lib/account-
       expect(await loadSession(sql, token, 'learner', SECRET)).toBeNull();
       // The guests were only dropped from this browser: their profiles are untouched.
       expect((await loadSession(sql, gl.token, 'learner', SECRET))!.profileId).toBe(gl.profileId);
+    });
+
+    it('C35: signing in as another account revokes the session this browser held; a failed sign-in keeps it', async () => {
+      const [a, b] = [await mk('learner'), await mk('educator')];
+      const jar = new Map([['sr_learner', a.token]]);
+      const bad = await api()(signinOptions, signinHandler)(post(header(jar), { username: b.username, password: 'the wrong password 000' }));
+      expect(bad.status).toBe(401);
+      expect((await loadSession(sql, a.token, 'learner', SECRET))!.profileId).toBe(a.profileId);
+      const ok = await api()(signinOptions, signinHandler)(post(header(jar), { username: b.username, password: PW }));
+      expect(ok.status).toBe(200);
+      apply(jar, ok);
+      expect([...jar.keys()]).toEqual(['sr_educator']);
+      expect(await loadSession(sql, a.token, 'learner', SECRET)).toBeNull();
+      expect((await loadSession(sql, jar.get('sr_educator'), 'educator', SECRET))!.profileId).toBe(b.profileId);
+      // Signup from a signed-in browser displaces that session too.
+      const held = jar.get('sr_educator')!;
+      const up = await api()(signupOptions, signupHandler)(post(header(jar), { role: 'learner', username: name('third'), password: PW }));
+      expect(up.status).toBe(200);
+      expect(await loadSession(sql, held, 'educator', SECRET)).toBeNull();
     });
 
     it('signup signs the new account in; a cross-origin request is refused', async () => {

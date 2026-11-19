@@ -30,6 +30,12 @@ const cookieAttrs = () => `Path=/; HttpOnly; SameSite=Lax${accountDeps.env().NOD
 const setCookie = (name: string, value: string, expires: Date) => `${name}=${value}; Expires=${expires.toUTCString()}; ${cookieAttrs()}`;
 const clearCookie = (name: string) => `${name}=; Expires=${new Date(0).toUTCString()}; Max-Age=0; ${cookieAttrs()}`;
 
+/** The session tokens this browser sent, one per role cookie at most. */
+const heldTokens = (req: Request): string[] => {
+  const header = req.headers.get('cookie');
+  return ROLES.map((r) => readCookie(header, COOKIE_NAMES[r])).filter((t): t is string => !!t);
+};
+
 /** Clears both role cookies, then sets `set` if given. */
 function respond(body: unknown, set?: { role: Role; token: string; expiresAt: Date }): Response {
   const headers = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -60,6 +66,8 @@ export const signupOptions = { role: 'public', input: signupInput } as const sat
 export async function signupHandler(ctx: ApiContext<z.infer<typeof signupInput>, 'public'>) {
   try {
     const s = await createAccount({ ...ctx.input, addrHash: address(ctx.req) }, { sql: ctx.sql, cost: accountDeps.cost });
+    // Only after success: an account session this browser held is displaced, so it is revoked (C35).
+    await revokeSessions(ctx.sql, heldTokens(ctx.req));
     return respond({ role: s.role, next: `/notice?as=${s.role}` }, s);
   } catch (err) {
     fail(err);
@@ -71,6 +79,8 @@ export const signinOptions = { role: 'public', input: signinInput } as const sat
 export async function signinHandler(ctx: ApiContext<z.infer<typeof signinInput>, 'public'>) {
   try {
     const s = await signIn({ ...ctx.input, addrHash: address(ctx.req) }, { sql: ctx.sql, cost: accountDeps.cost });
+    // Only after success: an account session this browser held is displaced, so it is revoked (C35).
+    await revokeSessions(ctx.sql, heldTokens(ctx.req));
     return respond({ role: s.role, next: `/notice?as=${s.role}` }, s);
   } catch (err) {
     fail(err);
@@ -80,9 +90,7 @@ export async function signinHandler(ctx: ApiContext<z.infer<typeof signinInput>,
 /** Public on purpose: signing out must work with an expired or missing session. Origin is still checked. */
 export const signoutOptions = { role: 'public', input: z.strictObject({}) } as const satisfies ApiOptions<Record<string, never>, 'public'>;
 export async function signoutHandler(ctx: ApiContext<Record<string, never>, 'public'>) {
-  const header = ctx.req.headers.get('cookie');
-  const tokens = ROLES.map((r) => readCookie(header, COOKIE_NAMES[r])).filter((t): t is string => !!t);
-  await revokeSessions(ctx.sql, tokens);
+  await revokeSessions(ctx.sql, heldTokens(ctx.req));
   return respond({ next: '/login' });
 }
 

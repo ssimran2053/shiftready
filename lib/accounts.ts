@@ -216,6 +216,8 @@ export async function changeUsername(
   const u = usernameProblems(input.username);
   if (u.length > 0) throw new AccountError('validation', USERNAME_MESSAGE[u[0]!]);
   const cur = await verifyCurrent(deps.sql, input.profileId, input.currentPassword, input.addrHash);
+  // The rule is "the password must not contain the username". The password is known here, so a NEW
+  // username that appears inside it is refused, the same as at sign-up.
   if (passwordProblems(input.currentPassword, input.username).includes('contains_username')) {
     throw new AccountError('validation', 'That username is part of your password. Choose another username.');
   }

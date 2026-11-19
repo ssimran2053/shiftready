@@ -102,7 +102,11 @@ export const SIGNUP_LIMIT = 'Too many new profiles right now. Try again later.';
 export const CURRENT_PASSWORD_WRONG = 'The current password is not correct.';
 export const ACCOUNT_ONLY = 'Only a signed-in demo account can change a username or password.';
 
-/** Shown before an account is created. Wording approved by Sim, Nov 18, 2026. */
+/**
+ * Shown before an account is created. Wording approved by Sim, Nov 18, 2026.
+ * "60 days" is fixed text describing access_limits.account_days (migration 0005): change them together
+ * and bump ACCOUNT_NOTICE_VERSION in lib/auth.ts.
+ */
 export const ACCOUNT_TERMS: readonly string[] = [
   "Use a made-up username and a password you don't use elsewhere.",
   'We store your username and a salted password hash.',
