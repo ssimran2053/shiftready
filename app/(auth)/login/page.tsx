@@ -1,5 +1,6 @@
 // Ticket L1.2 (F001 lean deviation): guest access for judges. No email or password.
 // The two-column intro is UI only, ported from the Nov 13 frontend preview (no ticket).
+import { LogoMark } from '@/components/shared/Logo';
 import { StateIcon } from '@/components/ui/StateIcon';
 import { continueAsEducator, continueAsLearner } from './actions';
 
@@ -16,7 +17,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="page-shell auth-shell">
       <div className="auth-layout">
         <div className="auth-intro">
-          <p className="eyebrow">ShiftReady</p>
+          <p className="eyebrow auth-brand">
+            <LogoMark />
+            ShiftReady
+          </p>
           <h1>
             Hand-off practice.
             <br />

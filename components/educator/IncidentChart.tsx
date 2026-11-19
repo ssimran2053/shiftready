@@ -26,7 +26,7 @@ export function IncidentChart({ evidence: b, timezone }: { evidence: SignalBEvid
     label: `W${i + 1}`,
     date: formatDay(new Date(weekStartInstant(key - b.baselineWeeklyCounts.length + i, timezone)).toISOString(), timezone),
   }));
-  const bars = [...weeks.map((w) => ({ ...w, current: false })), { count: b.count, label: 'Current', date: '', current: true }];
+  const bars = [...weeks.map((w) => ({ ...w, current: false })), { count: b.count, label: 'Now', date: '', current: true }];
   const max = Math.max(1, ...bars.map((x) => x.count));
 
   return (

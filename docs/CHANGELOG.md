@@ -1444,3 +1444,24 @@ Sim asked for a comparison of the zipped copy `ShiftReady copy-frontend-preview-
 **Not verified.** The drill-down in the running app with seeded data (no guest educator session was opened). The error page (no failure was forced). The database tests were not run; no file they cover changed.
 
 **Open.** Not pushed. The intro headline was "Better hand-offs. More confident care.", the copy's wording, which reads as an outcome claim; on Sim's decision (Nov 18) it is now "Hand-off practice. Unit early warning.", which names the two parts of the prototype and claims no result. The submission texts and deck say 1,252 tests; the full count would now be 1,256 if the database tests still pass (not run here). Deck or video footage of the sign-in page or the drill-down shows the earlier look.
+
+## 2026-11-18 — Logo on the sign-in page and a side navigation on the learner and educator pages; local only (Sim)
+
+Sim asked for the cross logo on the sign-in page next to the "ShiftReady" label, and for a sidebar on the other pages. No ticket; UI only; after the feature freeze, on Sim's instruction. Built new on the current colour tokens; the copy's `AppChrome.tsx` was not taken.
+
+**Built.**
+- `components/shared/Logo.tsx`: the cross of `app/icon.svg` as a decorative mark. On `/login` it sits next to the "ShiftReady" label above the headline.
+- `components/shared/AppSidebar.tsx` and `AppFrame.tsx`, used by the new `app/(learner)/layout.tsx` and `app/(educator)/layout.tsx`: logo and name, the workspace name, the links, "Synthetic data. Training prototype." and "Back to sign-in". Under 1000 px wide it becomes a bar across the top. A "Skip to content" link comes first.
+- `tests/unit/app-sidebar.test.ts` (4 tests).
+- `IncidentChart.tsx`: the last bar's label is "Now" (was "Current", which overflowed its column at 1024 px).
+
+**Decisions.**
+- **Links are fixed per route group, not read from the session.** The copy's sidebar showed the educator and learner links to everyone. Here the learner layout lists "Learner practice" and "Limits and assumptions"; the educator layout lists "Educator dashboard", "Review queue" and "Limits and assumptions". The sidebar and layouts read no session, cookie or database; every page still calls `requirePageSession` itself. A test checks both points.
+- **No sidebar on `/login`, `/notice`, `/limitations`, the 404 page or the error page.** They are outside the two route groups and are shown to visitors with either role or none. Opening "Limits and assumptions" from the sidebar therefore leaves the sidebar; the page's own links lead back.
+- **No top bar and no palette change.** The existing "Back to sign-in" and "Limits and assumptions" links at the foot of each page are unchanged.
+
+**Checks.** `pnpm tsc --noEmit` exit 0. `pnpm vitest run --project unit`: 944 passed, 24 files (940 before). `pnpm build` passed. Browser, local dev server at 1024 px, with the guest sessions already in the browser pane: `/login` with the logo; `/educator`, `/educator/review`, the drill-down, `/learn` and the Bed 12 chart page each with the sidebar and the right link marked; the drill-down shows nine bars from the seeded snapshot (this closes "drill-down in the running app" from the entry above); no console errors. The narrow layout was viewed as a static render at 500 px.
+
+**Not verified.** The narrow layout in the running app. The hand-off panel and the results page with the sidebar (only the top of the chart page was viewed). The error page. The database tests were not run; no file they cover changed.
+
+**Open.** Not pushed. The sidebar changes every learner and educator screen, so the deck screenshots and the S4 video must be made after this, or this must stay off the live site until they are. The test count in the submission texts (1,252) would now be 1,260 if the database tests still pass.
