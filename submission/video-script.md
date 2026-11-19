@@ -6,7 +6,7 @@ Script approved by Sim on Nov 18, 2026, as committed at `2d08378`; the opener's 
 
 **Narration rewritten Nov 19 to sound spoken; approved by Sim on Nov 19 with two wording fixes; not yet read aloud.** The two fixes: the opener names the pattern before pointing to it ("that's a pattern, and it can go unnoticed … looks for it"), and the 4-West line says "In their practice hand-offs" instead of "In practice", which could be heard as "in reality". The facts, numbers, order of segments, on-screen column and the learner's quote are unchanged. What changed: contractions and shorter sentences; a spoken hand-over between the unit Alert and the single learner ("Now, one learner."); "stored result" is said as "saved result"; the line about one signal now reads "Either one alone wouldn't."; the opener says the pattern "can go unnoticed" instead of "nobody may see the pattern"; the closing segment opens with "So where does it stand?". Percentages are written as numerals and said as "percent". Earlier approved wording: `2d08378` plus the Nov 18 changes above.
 
-**Changed Nov 19 on Sim's decision: the video is recorded on the live site (`https://shiftready-mauve.vercel.app`), with one hand-off scored live and one huddle drafted live. The narration lines for 0:40-1:00 and 2:33-2:55 were redrafted for this and approved by Sim on Nov 19. The rules in sections 3 and 5 were redrafted too; Sim was given them in summary and has not approved them separately.** The hand-off is the same synthetic text that was scored on the local build on Nov 18 (`h4_missed`, 584 characters); the narration says the text is the same and the run is new. It never presents the new result as the Nov 18 result. Where sections 2 and 4 describe the stored local result and the local rehearsal, they describe the fallback, not what is recorded.
+**Changed Nov 19 on Sim's decision: the video is recorded on the live site (`https://shiftready-mauve.vercel.app`), with one hand-off scored live and one huddle drafted live. The narration lines for 0:40-1:00 and 2:33-2:55 were redrafted for this and approved by Sim on Nov 19. The rules in sections 3 and 5 were redrafted too and approved by Sim on Nov 19.** The hand-off is the same synthetic text that was scored on the local build on Nov 18 (`h4_missed`, 584 characters); the narration says the text is the same and the run is new. It never presents the new result as the Nov 18 result. Where sections 2 and 4 describe the stored local result and the local rehearsal, they describe the fallback, not what is recorded.
 
 The video shows only what runs. There is no voice call or policy answer. Two different things are on screen, and the narration separates them: a **seeded unit-level Alert** (many synthetic learners and synthetic incident reports) and **one learner's result, scored on camera**.
 
@@ -36,7 +36,7 @@ Read back from the stored result on Nov 18 (read-only):
 
 Number labels are in `submission/feature-status.md`, section 3.
 
-## 3. Recording rules (redrafted Nov 19 for the live site; not yet approved by Sim)
+## 3. Recording rules (redrafted Nov 19 for the live site; approved by Sim on Nov 19)
 
 - **Everything is recorded on the live site**, signed in through the guest buttons. The local database stays closed (kill switch on, budgets $0) and is not used, except for the fallback below.
 - **Educator footage:** a guest educator session in Sim's own browser. **Learner footage:** a new guest learner session. Accept each notice before recording starts.
@@ -88,7 +88,7 @@ Run on the local dev server in the original guest pane, with the database kill s
 - The spoken read-through and the full runtime.
 - Dev-server timings are from `next dev`; they are not timings of a production build.
 
-## 5. SBAR sections shot and the live huddle (approved by Sim late on Nov 18 as two caption-only shots; redrafted Nov 19 for the live huddle draft, not yet approved)
+## 5. SBAR sections shot and the live huddle (approved by Sim late on Nov 18 as two caption-only shots; redrafted Nov 19 for the live huddle draft and approved by Sim that day)
 
 Written late Nov 18 after Sim asked for both to be in the recording, and approved by Sim that night as two caption-only shots. **Redrafted Nov 19 for the live site:** the huddle is now drafted on camera, and the SBAR shot is taken in the live learner session. No narration words are added; the time comes from the room left in section 4.
 

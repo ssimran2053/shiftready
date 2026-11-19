@@ -1856,3 +1856,7 @@ S4, REQ-NONFUNC-041. Sim's decisions in chat: record on `https://shiftready-mauv
 ## 2026-11-19 — Sim approved the two narration lines for the live-site recording (Sim)
 
 S4, REQ-NONFUNC-041. Approved as written: the 0:40-1:00 narration ("Now, one learner. This is the same hand-off text I scored on November 18. I'm scoring it again now, on the live site, with a Claude model. Last time, that took about ten seconds.") and the 2:33-2:55 sentence ("Besides the run you just watched, there are two measured live scoring results, both from November 18."). The recording rules in sections 3 and 5 of the script were given to Sim in summary and are not separately approved. Not read aloud and not rehearsed on the live site; S4 stays unticked.
+
+## 2026-11-19 — Sim approved the live-site recording rules (script sections 3 and 5) (Sim)
+
+S4, REQ-NONFUNC-041. Sim approved the redrafted rules in sections 3 and 5 of `submission/video-script.md` as written, and asked for `main` to be pushed. Not read aloud and not rehearsed on the live site; S4 stays unticked.
