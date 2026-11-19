@@ -15,7 +15,7 @@
 - [VERIFIED] Counts by script: summary 1,990 of 2,000 (1,998 if a line break counts as two); built 1,475 of 1,500 (1,483); link 35 of 1,024. Banned-wording `grep` on the form answers: no hits.
 - [VERIFIED] S3 ticked on Sim's approval of the answers as drafted.
 - [VERIFIED on `a3dbee5`, live] Without a session: health and `/login` 200, both guest buttons, `/learn` and `/educator` redirect to `/login`. In existing test sessions: Alert, drill-down, scenario list, chart page; no console errors.
-- [NOT VERIFIED on `a3dbee5`] A fresh guest sign-in with the notice and a new saved submission (passed in Incognito on `b76c25b`, same app code).
+- [VERIFIED on `a3dbee5`, live, Nov 19 about 01:17 UTC] Judge flow with fresh guests in a Chrome tab with no session (Incognito per Sim): notice, chart, one saved and locked submission with the scoring-paused message, educator Alert and drill-down.
 - [IN PROGRESS] Nothing.
 - [BLOCKED on Sim] The S4 recording and its link; the portal submission; any push; provider retention terms; whether Sim's name may appear only on slides 2 and 13; clicking the slide 11 link in a PDF viewer; the rest of B4 Part B; D4.
 - [NOT STARTED] E6; B6.
@@ -40,7 +40,7 @@
 ## 6. Risks & Failing Checks
 - No failing checks known.
 - The portal cannot be submitted without the video link (required field). A later push redeploys: re-confirm the served commit before submitting.
-- The fresh-guest Incognito flow was not re-run on `a3dbee5`; Sim can run it at submission.
+- The hosted database was not read after the judge flow: two more test guests and one more test attempt exist and are left to expire.
 - How the portal counts a line break was not seen. The summary has 10 characters of room, 2 if a line break counts as two.
 - The form has an "AI Evaluation Score Feedback" rating under Submit; what it scores was not seen.
 - The video opener is the densest segment (42 words in 15 s); Sim's read-through decides on a trim.
