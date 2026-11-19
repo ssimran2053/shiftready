@@ -284,6 +284,36 @@ describe.skipIf(!url)('Demo accounts (migration 0005, lib/accounts, lib/account-
       const again = await continueAsGuest('learner', { sql, secret: SECRET, existingToken: viaAccount.token, origin: ORIGIN, host: 'app.example', address: null });
       expect(again).toMatchObject({ reused: true, profileId: viaAccount.profileId });
     });
+
+    it('C35: a successful switch to guest revokes the displaced account session; a failed switch leaves it signed in', async () => {
+      const a = await mk('educator');
+      const other = await signIn({ username: a.username, password: PW, addrHash: 'c35' }, deps());
+      const press = () => continueAsGuest('educator', { sql, secret: SECRET, existingToken: a.token, origin: ORIGIN, host: 'app.example', address: null });
+
+      // Failed switch: the creation limit is reached, or guest access is closed. Nothing is revoked.
+      await sql`update access_limits set guest_creates_per_hour = 0`;
+      await expect(press()).rejects.toMatchObject({ code: 'guest_closed' });
+      expect((await loadSession(sql, a.token, 'educator', SECRET))!.profileId).toBe(a.profileId);
+      // One guest from this address already exists in the hour, then the per-address limit is set to 1.
+      await sql`update access_limits set guest_creates_per_hour = 100000`;
+      await guest('learner');
+      await sql`update access_limits set guest_creates_per_addr_per_hour = 1`;
+      await expect(press()).rejects.toMatchObject({ code: 'guest_limit' });
+      expect((await loadSession(sql, a.token, 'educator', SECRET))!.profileId).toBe(a.profileId);
+      await expect(continueAsGuest('educator', { sql, secret: SECRET, existingToken: a.token, origin: 'https://evil.example', host: 'app.example', address: null })).rejects.toMatchObject({ code: 'forbidden' });
+      expect((await loadSession(sql, a.token, 'educator', SECRET))!.profileId).toBe(a.profileId);
+
+      // Successful switch: a replay of the old token is refused. The account's other session is not touched.
+      await open(true);
+      const g = await press();
+      expect(g.reused).toBe(false);
+      expect(await loadSession(sql, a.token, 'educator', SECRET)).toBeNull();
+      expect(await n(`select count(*) as n from user_sessions where token_hash = '${sessionTokenHash(a.token)}'`)).toBe(0);
+      expect((await loadSession(sql, other.token, 'educator', SECRET))!.profileId).toBe(a.profileId);
+      expect((await loadSession(sql, g.token, 'educator', SECRET))!.kind).toBe('guest');
+      // The account itself is intact: its owner can sign in again.
+      expect((await signIn({ username: a.username, password: PW, addrHash: 'c35' }, deps())).profileId).toBe(a.profileId);
+    });
   });
 
   describe('settings', () => {

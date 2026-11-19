@@ -279,6 +279,12 @@ export async function continueAsGuest(
     throw err;
   }
   if (!row) throw new GuestError('guest_closed');
+  // C35: the guest button is about to replace this role's cookie. If that cookie was an account session,
+  // revoke it on the server, so the displaced token cannot be replayed. Only after the guest exists:
+  // a failed switch (closed, limit) throws above and leaves the account signed in.
+  if (deps.existingToken?.startsWith(ACCOUNT_TOKEN_PREFIX)) {
+    await deps.sql`delete from user_sessions where token_hash = ${sessionTokenHash(deps.existingToken)}`;
+  }
   return {
     token: signSession({ profileId: row.profile_id, role, expiresAt: row.expires_at }, deps.secret),
     expiresAt: row.expires_at,
