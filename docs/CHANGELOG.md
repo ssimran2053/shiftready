@@ -1269,3 +1269,17 @@ Commits `6949167`, `882d316`, and the records commit after them. Ticket S3; REQ-
 **Sim's approval (Nov 18).** Three points were put to Sim: the form's five specific conflicts, the Oct 15 start of the window against "in October and early November 2026" for the concept and specifications, and the bare site address as the prototype link. Sim approved the answers as drafted and S3 was ticked. Also fixed: the Deck row in the form answers still said "Not made yet".
 
 **Not done / not verified.** How the portal counts a line break (the text boxes carry no `maxlength`). Sim ticks the conflict box in person at submission. The video link waits on the S4 recording. Production was not checked after the push of `124f8a8`. Provider retention terms, Sim's name on slides 2 and 13 only, and the slide 11 link click are still open.
+
+## 2026-11-18 — Push `124f8a8..a3dbee5`; production mapping confirmed on `a3dbee5`; S5 pre-check without a fresh session (Sim)
+
+Records only; no code changed. Ticket S5. Sim approved the push, then asked to skip S4 for now and do the rest (Nov 18). **No hosted database write, no new guest, no new attempt, no model call. Nothing was typed into the portal form.**
+
+**Push (about 01:12 UTC Nov 19).** `git push origin main`: `124f8a8..a3dbee5`, four commits (`9b18f5b`, `6949167`, `882d316`, `a3dbee5`), records and `submission/form-answers.md` only. Local level with `origin/main` after a fetch. The app code is that of `6616bb3`.
+
+**Production mapping: confirmed.** GitHub commit status for `a3dbee5` from Vercel: `success`, "Deployment has completed" (01:13:02 UTC). Vercel deployment page `7Q7h9wta3SVNYedhYQhJZdiuzVEX`, read in Sim's signed-in Chrome (a new tab, closed afterwards): Status Ready, Latest; Environment Production, Current; Domains `shiftready-mauve.vercel.app` (plus the `git-main` and deployment addresses); Source `main` at `a3dbee5`.
+
+**Checked on the live site after the deploy (about 01:13 to 01:16 UTC).**
+- With no session (`curl`, no cookies): `/api/health` 200; `/login` 200 with both "Continue as Guest" buttons and none of "Falling Pressure", "Low Potassium", "synthea"; `/learn` and `/educator` answer 307 to `/login`.
+- In the app's browser pane, in the two test sessions from the reopening check (not fresh, not incognito): `/educator` shows the fixed demo date, the 4-West deterioration Alert ("about 75%", 4 against baseline 0.875, threshold 2.875), fall safety Watch (3 against 0.375, threshold 2.375). The drill-down `/educator/alerts/cd8aa9cf-78b4-4588-b1eb-cd39c46fb54d` shows Signal A above threshold (cues 5 and 6, about 75% of 12, index 1.5 against 1.2), Signal B above threshold (4; baseline weeks 1, 0, 1, 2, 1, 1, 0, 1; mean 0.875; SD 0.599; threshold above 2.875), rule `uew-1.0`. `/learn` lists "Bed 12: Patient hand-off" and the 22:51 UTC test submission. The chart page has that title, the badge `FHIR R4 Patient/synthetic-bed12`, "Start hand-off", and none of the three old strings. No console errors.
+
+**Not done / not verified.** A fresh guest sign-in on `a3dbee5` (the notice, a new saved submission): last passed in Incognito on `b76c25b`, which has the same app code. Claude's tools cannot open an Incognito window. The hosted database was not read. **The portal submission cannot be made yet: the demo video link is a required field and S4 is not recorded.** S4 and S5 stay unticked.
