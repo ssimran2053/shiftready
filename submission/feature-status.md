@@ -1,6 +1,6 @@
 # ShiftReady feature status (ticket S1)
 
-Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count, and again that day after Sim opened hosted scoring and one hosted score succeeded. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; what is missing is named), **Planned** (not built).
 
@@ -13,7 +13,7 @@ Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; wha
 | Back-test, single seed and 10-seed summary | Built | `pnpm backtest`. Results are modeled. Sensitivity and positive predictive value miss their design targets; the false-Alert rate meets its target (section 3) |
 | Synthetic Bed 12 chart ("Vitals and blood-pressure trend") | Built, with REQ-FUNC-012 partial | Blood pressure is the only trend |
 | Guest access for judges | Built; **open on the hosted site since Nov 18** | Both guest buttons checked on the hosted site on Nov 18, including one Chrome Incognito session: the notice, then the learner and educator pages. A guest session lasts seven days |
-| Typed hand-off: start, submit, lock | Built | Tests and local browser check; on the hosted site on Nov 18 a guest hand-off was saved and locked, with the message "Scoring is paused for this demo" |
+| Typed hand-off: start, submit, lock | Built | Tests and local browser check; on the hosted site on Nov 18 a guest hand-off was saved, locked and scored (section 2.1). When the daily scoring budget is used up the page says "Scoring is paused for this demo" and the hand-off is still saved |
 | Quote check, confidence tiers, causal rules (code) | Built | Unit tests. A fuzzy match means "similar enough", not proof that the words occur; negation outside the checked sentence is a recorded gap |
 | **Hand-off scoring with a Claude model** | **Partial** | Section 2 |
 | **Results page** | **Partial** | Section 2 |
@@ -24,15 +24,23 @@ Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; wha
 
 ## 2. Hand-off scoring and the results page: Partial
 
-**Hand-off scoring and the results page are Partial.** The Nov 16 gate for an end-to-end live score was missed. The first successful live score ran on Nov 18, 2026.
+**Hand-off scoring and the results page are Partial.** The Nov 16 gate for an end-to-end live score was missed. The first successful live score ran on Nov 18, 2026, on a local build; the first on the hosted site ran later the same day.
 
-### 2.1 Measured: one local live result (Nov 18, 2026)
+### 2.1 Measured: two live results, one local and one hosted (Nov 18, 2026)
+
+**Local.**
 
 One typed hand-off (a seeded 584-character text) was scored once by a Claude model on a local build with a local database.
 
 - Stored result: 8 of 11 key items covered, 0 partly covered, 1 missed, 2 not counted, 0 held; 1 critical item missed.
 - The original scoring run took 9.46 s end to end (8.61 s of it the model call). That is one observation, not a typical value and not a limit.
 - The results page was checked in a browser on this stored result, in the guest session that submitted it: the counts, one "Critical item missed" card, the dependency sentence on two items, eight learner quotes cut from stored offsets, three model comments, chart highlighting in both directions, and refusals for other attempts.
+
+**Hosted.** One typed hand-off (a 789-character synthetic text written from the synthetic chart) was scored once by a Claude model on the public site, in a guest session, after Sim opened hosted scoring with a daily budget.
+
+- Stored result: 6 of 11 key items covered, 3 partly covered, 0 missed, 0 not counted, 2 held for educator review; 0 critical items missed; the order-of-urgency flag was raised.
+- One generation call and no retry. The model call took 9.7 s; submission to settlement took about 10.1 s by stored timestamps (not a browser measurement). That is one observation, not a typical value and not a limit.
+- The results page opened on the hosted site for this result: the counts, the learner's quotes, model comments labeled as model text, the order-of-urgency card, and the note that the 2 held items are not shown. The "See item feedback" link appeared after the scoring run.
 
 ### 2.2 Verified on fixture rows only (test data, not model output)
 
@@ -41,13 +49,13 @@ One typed hand-off (a seeded 584-character text) was scored once by a Claude mod
 - The "Cue Recognized, Analysis Omitted" card.
 - The order-of-urgency card.
 
-No live model run has produced a held item, an analysis omission, a partly covered item or an order-of-urgency flag.
+The hosted run produced held items, partly covered items and an order-of-urgency flag, and they were seen once on the hosted results page. No live model run has produced an analysis omission or a quote left out for unverified offsets.
 
 ### 2.3 Not checked
 
-- **In a browser:** the "See item feedback" link that appears after a fresh scoring run, and the fake-scoring label on the results page.
+- **In a browser:** the fake-scoring label on the results page.
 - **Live runs not made:** the two other seeded hand-offs, the 4,000-character case, the two negation texts, the injected-instruction text, an exact-text repeat, and a retry after a failed model response.
-- **Hosted scoring and results:** not run and not seen. Public scoring is paused on the hosted site (kill switch on, both budgets 0, no model price set). A hosted guest can save and lock a hand-off and then sees "Scoring is paused for this demo", so no hosted attempt can be scored and no results page can be opened there. Prompt loading on Vercel is unverified. The educator dashboard is separate: it was seen on the hosted site on Nov 14 and Nov 18.
+- **Hosted scoring and results:** run once and seen once (section 2.1). Public scoring is open within a daily budget set by Sim; a second concurrent guest, the retry path and a budget refusal were not observed on the hosted site. Prompt loading on Vercel worked on that one run. The educator dashboard is separate: it was seen on the hosted site on Nov 14 and Nov 18.
 
 ## 3. Number labels (substantive claims)
 
@@ -57,6 +65,8 @@ Scope: results, timings, rates and counts of evidence. Navigation details (chart
 |---|---|---|
 | 8 / 0 / 1 / 2 / 0 of 11 key items; 1 critical item missed | Measured, one local run | `docs/CHANGELOG.md`, 2026-11-18 probe entry |
 | 9.46 s end to end; 8.61 s model call | Measured, the original Nov 18 scoring run only, one observation | same |
+| 6 / 3 / 0 / 0 / 2 of 11 key items; 0 critical items missed | Measured, one hosted run | `docs/CHANGELOG.md`, 2026-11-18 first hosted score entry |
+| 9.7 s model call; about 10.1 s submission to settlement | Measured, one hosted run, stored timestamps | same |
 | 20 s | Design target (REQ-NONFUNC-005); met on that one run; no run with a retry was observed | `docs/03_SRS.md` |
 | "about 75%" of learners missed the potassium cue | Computed from seeded synthetic data | Evidence Log, A2 and E5 |
 | 4 reports (3 delayed-escalation, 1 missed-lab-follow-up); baseline mean 0.875; threshold 2.875 | Seeded synthetic data; threshold computed by rule `uew-1.0` | `docs/CHANGELOG.md`, 2026-11-12 E1 |

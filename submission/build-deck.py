@@ -214,7 +214,7 @@ def build(template, out):
     textbox(d, 2.6, ["**Practice path**"], 8.5, width=3)
     box(d, 0.3, 2.82, 2.0, 0.78, ["**Synthetic Bed 12 chart**", "Hand-built synthetic FHIR R4 bundle"], GREEN_FILL)
     box(d, 2.6, 2.82, 1.8, 0.78, ["**Typed hand-off**", "Start, submit, lock"], GREEN_FILL)
-    box(d, 4.7, 2.82, 3.0, 0.78, ["**Scoring (Partial)**", "A Claude model reads the hand-off. Code then checks every quote against the learner's text, sets confidence tiers and applies dependency rules. Paused on the public site"], AMBER_FILL)
+    box(d, 4.7, 2.82, 3.0, 0.78, ["**Scoring (Partial)**", "A Claude model reads the hand-off. Code then checks every quote against the learner's text, sets confidence tiers and applies dependency rules. On for guests, within a daily budget"], AMBER_FILL)
     box(d, 8.0, 2.82, 1.7, 0.78, ["**Results page (Partial)**", "Counts, never a grade"], AMBER_FILL)
     arrow(d, 2.3, 3.21, 2.6, 3.21)
     arrow(d, 4.4, 3.21, 4.7, 3.21)
@@ -257,7 +257,7 @@ def build(template, out):
         ["Sensitivity of the Alert", "At least 80%", "**33%** (range 20% to 60%): **missed**", "Synthetic back-test result, 10-seed mean"],
         ["Positive predictive value", "At least 60%", "**25%**: **missed**", "Synthetic back-test result, 10-seed mean"],
         ["False Alerts per 26 control unit-weeks", "At most 1", "**0.07**: **met**", "Synthetic back-test result, 10-seed mean"],
-        ["Scoring reply time", "Within 20 s", "9.46 s on the single run; no run with a retry was observed", "One local observation"],
+        ["Scoring reply time", "Within 20 s", "9.46 s local; about 10 s on the live site (stored timestamps); no run with a retry was observed", "One local and one hosted observation"],
     ], 9.5, row_h=0.3)
     textbox(s[5], 3.05, [
         "**Why early warnings were missed:** In 56 of 67 missed units, at most one of the two required signals crossed threshold before the event.",
@@ -278,6 +278,7 @@ def build(template, out):
         ("**This project's own testing**", {"size": 11}),
         "- **Synthetic back-test results, 10-seed mean:** sensitivity 33%, positive predictive value 25%, 0.07 false Alerts per 26 control unit-weeks. Two of three targets are missed (slide 6).",
         "- **One local observation of live scoring** (Nov 18, local build): 8 of 11 key items covered, 0 partly covered, 1 missed, 2 not counted, 0 held; 1 critical item missed.",
+        "- **One hosted observation of live scoring** (Nov 18, live site): 6 of 11 key items covered, 3 partly covered, 0 missed, 0 not counted, 2 held; 0 critical items missed.",
         "- 1,231 automated tests, all passing locally on Nov 18 (measured).",
         ("- The live site was checked on Nov 18 through both guest buttons.", {"after": 10}),
         "**Not done:** no formal user study or clinical evaluation has been conducted, and nothing was tested in a hospital.",
@@ -298,7 +299,7 @@ def build(template, out):
         "- " + SYNTHETIC + " No real patient record, hospital document or electronic health record connection is used.",
         "- A guest session lasts seven days. After that the guest profile, the address hash and the guest's attempts and feedback are eligible for deletion; deletion is not immediate.",
         "- Usage and audit records of AI scoring are kept after guest cleanup, and audit records can contain excerpts of a submitted hand-off.",
-        "- Public scoring is paused, so nothing typed on the public site is sent to a model. When scoring is enabled, a submitted hand-off is sent to Anthropic's Claude API.",
+        "- A hand-off submitted on the public site is stored and sent to Anthropic's Claude API for scoring. Do not enter real patient information.",
         "- Provider retention terms are open until verified. No retention claim is made.",
     ], 9, space_after=1.5)
 
@@ -328,10 +329,10 @@ def build(template, out):
     table(s[10], 2.22, [2.3, 7.1], [
         ["Button", "What you can do today"],
         ["**Continue as Guest — Educator**", "See the dashboard for synthetic unit 4-West at a fixed demo date: an Alert for recognizing deterioration (about 75% of learners missed a critical cue; 4 incident reports against a threshold of 2.875; seeded synthetic data), a Watch for fall safety, and a card for a second unit, 3 North. 3 North's results are suppressed because the group is too small. Choose \"Review evidence\" to see both signals, the eight baseline weeks and the threshold. Read-only."],
-        ["**Continue as Guest — Learner**", "Open \"Bed 12: Patient hand-off\", read the synthetic chart, choose \"Start hand-off\", type a hand-off and submit it. It is saved and locked, and the page says \"Scoring is paused for this demo.\""],
+        ["**Continue as Guest — Learner**", "Open \"Bed 12: Patient hand-off\", read the synthetic chart, choose \"Start hand-off\", type a hand-off and submit it. It is saved, locked and scored: the page shows counts and a link to item feedback. If the daily budget is used up, the page says \"Scoring is paused for this demo.\" and the hand-off is still saved."],
     ], 9, row_h=0.3)
     textbox(s[10], 4.12, [
-        ("**Public AI scoring is paused.** No hand-off is scored on the live site and no results page opens there. The video shows the one stored result from a local build.", {"after": 4}),
+        ("**Public AI scoring is on, within a small daily budget.** A scored hand-off opens a results page with counts, the learner's own quotes and model comments. Model comments are not clinically reviewed.", {"after": 4}),
         "- A guest session lasts seven days. A guest can start five new hand-offs per hour.",
         "- The patient and unit data shown are synthetic. Please do not type real patient information.",
     ], 9.5, space_after=1.5)
@@ -389,7 +390,7 @@ def build(template, out):
         ["Guest access for judges", "", ""],
     ], 8.5, row_h=0.21)
     textbox(s[14], 2.86, [
-        "Partial means: one live result on a local build (one local observation), the rest verified on test rows, and public scoring paused. Clinical review of content: not done.",
+        "Partial means: two live results (one local and one hosted observation), the rest verified on test rows; the live retry was not run. Clinical review of content: not done.",
         ("**Synthetic back-test results (10 seeds)**", {"size": 10}),
     ], 8.5)
     table(s[14], 3.42, [1.6, 2.7, 2.4, 2.7], [

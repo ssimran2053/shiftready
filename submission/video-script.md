@@ -14,7 +14,7 @@ The video shows only what runs. There is no voice call, policy answer or huddle 
 | 1:00-1:35 | 60 | "Results are counts, never a grade: 8 of 11 key items covered, 1 critical item missed. The hand-off never mentions potassium, so that cue is missed. Two more items depend on it: linking low potassium to rhythm risk, and following up the repeat lab. Code marks both Not counted. No credit, and no extra gaps. One missed cue, one gap." | Headline; counts 8 / 0 / 1 / 2 / 0; the "Critical item missed" card with "2 items that depend on it are not counted."; one dependent item with its sentence naming "Reports potassium 3.1 and the pending repeat BMP" |
 | 1:35-2:05 | 54 | "For a covered item, You said shows the learner's own words, cut from the submitted text and checked by code: 'His blood pressure has been falling, from 118 over 70 down to 90 over 58.' Select the missed item, and chart line 14 lights up. Select line 14, and its three items light up." | "Reports the low or falling blood pressure" with its quote. Then the three clicks of section 4: "Chart line #14" on the missed item (the page scrolls to line #14, highlighted), "3 key items" on line #14 (clears), "3 key items" again (the page scrolls back to the three highlighted items) |
 | 2:05-2:33 | 60 | "I tested the alert rule on simulated timelines. Across ten seeds, on average, it caught 33% of injected problems, and 25% of its alerts were true early warnings. Both miss their targets of 80 and 60%. False alerts averaged 0.07 per 26 control unit-weeks, inside the limit of 1. These are modeled numbers that test the logic, not real-world prediction." | `submission/backtest/MULTI_SEED.md` table with its limitation line. Caption: "Modeled. Sensitivity 33% (target at least 80%), positive predictive value 25% (target at least 60%), false Alerts 0.07 (target at most 1)" |
-| 2:33-2:55 | 37 | "Scoring and results are Partial: one live result on a local build, the rest on test rows, and hosted scoring is closed. Voice calls, policy answers and the educator huddle are planned. Nothing here is clinically reviewed." | Status table from `submission/feature-status.md`, then `/limitations`, then title |
+| 2:33-2:55 | 36 | "Scoring and results are Partial: two live results, one local and one on the live site, the rest on test rows. Voice calls, policy answers and the educator huddle are planned. Nothing here is clinically reviewed." | Status table from `submission/feature-status.md`, then `/limitations`, then title |
 
 Captions are required and match the narration.
 
@@ -43,9 +43,9 @@ Number labels are in `submission/feature-status.md`, section 3.
 
 Run on the local dev server in the original guest pane, with the database kill switch on and both budgets $0, read back before and after. No sign-in, no submit, no model call. The three kinds of figure below are separate and are not added together here.
 
-**Narration word count (counted from section 1):** 42 + 40 + 41 + 60 + 54 + 60 + 37 = 334 words (counted by script from the table).
+**Narration word count (counted from section 1):** 42 + 40 + 41 + 60 + 54 + 60 + 36 = 333 words (counted by script from the table).
 
-**Estimated spoken duration (computed, not spoken):** 334 words at 150 words per minute is about 2:14 of speech, leaving about 0:41 of the 2:55 for clicks, scrolling and pauses. At 130 words per minute it is about 2:34. The densest segment is now 0:00-0:15 (42 words in 15 s, about 168 words per minute); the next is 2:05-2:33 (60 words in 28 s, about 129 words per minute). Sim's read-through is the real measure.
+**Estimated spoken duration (computed, not spoken):** 333 words at 150 words per minute is about 2:14 of speech, leaving about 0:41 of the 2:55 for clicks, scrolling and pauses. At 130 words per minute it is about 2:34. The densest segment is now 0:00-0:15 (42 words in 15 s, about 168 words per minute); the next is 2:05-2:33 (60 words in 28 s, about 129 words per minute). Sim's read-through is the real measure.
 
 **Measured click timings (learner path, 1280 x 720 viewport):**
 

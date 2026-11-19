@@ -28,7 +28,7 @@
 
 ## 5. Active Decisions & Constraints
 - **Hosted scoring is open (Sim's decision, Nov 18).** Database switch off, daily $2, total $5, price row `claude-sonnet-5-5`; Vercel `MODEL_KILL_SWITCH` off (Sim); notice `typed-3` live. First hosted score succeeded on `317673d` (attempt `97c0b959-…`, $0.0215, one call). To close: `update access_limits set kill_switch = true`, then restore the paused notice wording.
-- **Submission texts are out of date.** The deck (slides 8, 11, 13 or wherever "paused" appears), both form texts, `feature-status.md` and `video-script.md` say public scoring is paused and that the one live result is local. Reword, rebuild the deck, recount, and get Sim's re-approval before S5. S2 and S3 were ticked on the old texts.
+- **Submission texts reworded for open scoring (Sim approved the wording, Nov 18).** Form answers: summary 1,987, built 1,491 (9 characters of room, 1 if a line break counts as two). Deck rebuilt: `submission/ShiftReady-deck.pdf`, 16 pages, 661,866 bytes. **S2 is unticked until Sim approves the rebuilt PDF** (pages 4, 6, 7, 8, 11, 15 changed).
 - **Portal answers:** challenge `[Population Health] Population and Workforce Health Early Warning`; stage `Prototype`; technology `AI agent`, `Software application`, `Analytics`; `Software`; link `https://shiftready-mauve.vercel.app`; conflict: only the "None" box, ticked by Sim in person.
 - **The form has no** title, one-line, success-measure, country or age field.
 - **Deadline:** Fri Nov 20, 10:29 AM Pacific. The form shows local time under an "IST" label; its countdown agrees with Pacific. Submit Thu Nov 19.

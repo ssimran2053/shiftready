@@ -4,7 +4,7 @@ Wording approved by Sim for a review copy on Nov 18, 2026. `build-deck.py` fills
 
 The Hack2skill template has 16 slides with fixed headings. Its headings are kept as they are. Each section below gives the text that goes under one heading. Slide 16 has no text field and stays as the template has it.
 
-**Labels used on every slide.** "Synthetic back-test result" for the 10-seed means. "One local observation" for the single live scoring result. "Target" for design targets. "Seeded synthetic data" for the 4-West figures. "Published figure" for outside statistics. "Planned" for anything not built.
+**Labels used on every slide.** "Synthetic back-test result" for the 10-seed means. "One local observation" and "one hosted observation" for the two live scoring results. "Target" for design targets. "Seeded synthetic data" for the 4-West figures. "Published figure" for outside statistics. "Planned" for anything not built.
 
 **Sim's confirmations (Nov 18):** recorded in the last section, with what is still open.
 
@@ -52,7 +52,7 @@ One diagram with three bands. Each box carries its status tag.
 
 1. Synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle (Built).
 2. Typed hand-off: start, submit, lock (Built).
-3. Scoring (Partial): a Claude model reads the hand-off; code then checks every quote against the learner's text, sets confidence tiers and applies dependency rules. Paused on the public site.
+3. Scoring (Partial): a Claude model reads the hand-off; code then checks every quote against the learner's text, sets confidence tiers and applies dependency rules. On for guests, within a daily budget.
 4. Results page (Partial): counts, never a grade.
 
 **Band 3, the stack:**
@@ -86,7 +86,7 @@ No formal user study or clinical evaluation has been conducted.
 | Sensitivity of the Alert | At least 80% | 33% (range 20% to 60%): missed | Synthetic back-test result, 10-seed mean |
 | Positive predictive value | At least 60% | 25%: missed | Synthetic back-test result, 10-seed mean |
 | False Alerts per 26 control unit-weeks | At most 1 | 0.07: met | Synthetic back-test result, 10-seed mean |
-| Scoring reply time | Within 20 s | 9.46 s on the single run; no run with a retry was observed | One local observation |
+| Scoring reply time | Within 20 s | 9.46 s local; about 10 s on the live site (stored timestamps); no run with a retry was observed | One local and one hosted observation |
 
 **Why early warnings were missed:** In 56 of 67 missed units, at most one of the two required signals crossed threshold before the event.
 
@@ -115,6 +115,7 @@ Source: Kavanagh, J. M., and Sharpnack, P. A. (2021). Crisis in Competency: A De
 
 - Synthetic back-test results, 10-seed mean: sensitivity 33%, positive predictive value 25%, 0.07 false Alerts per 26 control unit-weeks. Two of three targets are missed (slide 6).
 - One local observation of live scoring (Nov 18, local build): 8 of 11 key items covered, 0 partly covered, 1 missed, 2 not counted, 0 held; 1 critical item missed.
+- One hosted observation of live scoring (Nov 18, live site): 6 of 11 key items covered, 3 partly covered, 0 missed, 0 not counted, 2 held; 0 critical items missed.
 - 1,231 automated tests, all passing locally on Nov 18 (measured).
 - The live site was checked on Nov 18 through both guest buttons.
 
@@ -134,7 +135,7 @@ Source: Kavanagh, J. M., and Sharpnack, P. A. (2021). Crisis in Competency: A De
 - The patient charts, seeded learner records and incident reports are synthetic. No real patient record, hospital document or electronic health record connection is used.
 - A guest session lasts seven days. After that the guest profile, the address hash and the guest's attempts and feedback are eligible for deletion; deletion is not immediate.
 - Usage and audit records of AI scoring are kept after guest cleanup, and audit records can contain excerpts of a submitted hand-off.
-- Public scoring is paused, so nothing typed on the public site is sent to a model. When scoring is enabled, a submitted hand-off is sent to Anthropic's Claude API.
+- A hand-off submitted on the public site is stored and sent to Anthropic's Claude API for scoring. Do not enter real patient information.
 - Provider retention terms are open until verified. No retention claim is made.
 
 ## Slide 9: Risks and safeguards
@@ -162,9 +163,9 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 | Button | What you can do today |
 |---|---|
 | **Continue as Guest — Educator** | See the dashboard for synthetic unit 4-West at a fixed demo date: an Alert for recognizing deterioration (about 75% of learners missed a critical cue; 4 incident reports against a threshold of 2.875; seeded synthetic data), a Watch for fall safety, and a card for a second unit, 3 North. 3 North's results are suppressed because the group is too small. Choose "Review evidence" to see both signals, the eight baseline weeks and the threshold. Read-only. |
-| **Continue as Guest — Learner** | Open "Bed 12: Patient hand-off", read the synthetic chart, choose "Start hand-off", type a hand-off and submit it. It is saved and locked, and the page says "Scoring is paused for this demo." |
+| **Continue as Guest — Learner** | Open "Bed 12: Patient hand-off", read the synthetic chart, choose "Start hand-off", type a hand-off and submit it. It is saved, locked and scored: the page shows counts and a link to item feedback. If the daily budget is used up, the page says "Scoring is paused for this demo." and the hand-off is still saved. |
 
-**Public AI scoring is paused.** No hand-off is scored on the live site and no results page opens there. The video shows the one stored result from a local build.
+**Public AI scoring is on, within a small daily budget.** A scored hand-off opens a results page with counts, the learner's own quotes and model comments. Model comments are not clinically reviewed.
 
 - A guest session lasts seven days. A guest can start five new hand-offs per hour.
 - The patient and unit data shown are synthetic. Please do not type real patient information.
@@ -222,7 +223,7 @@ None. ShiftReady runs in a web browser. It uses no wearable, sensor or connected
 | Typed hand-off: start, submit, lock | | More patients; SMART on FHIR |
 | Guest access for judges | | |
 
-Partial means: one live result on a local build (one local observation), the rest verified on test rows, and public scoring paused. Clinical review of content: not done.
+Partial means: two live results (one local and one hosted observation), the rest verified on test rows; the live retry was not run. Clinical review of content: not done.
 
 **Synthetic back-test results (10 seeds)**
 
