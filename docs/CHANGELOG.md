@@ -1830,3 +1830,7 @@ A reviewer reported four issues, each reproduced locally with synthetic in-memor
 - **R06, raw episode count, and R09, latency with no incidents (REQ-FUNC-105 to 107).** Recomputed in memory for 10 seeds × 4 modes on `61412a9`: raw and reported episode counts are equal in all 40 runs, the 10 full-data runs give 96 false Alert episodes as published, and every seed has incidents (latency median 36 to 37 h, maximum 72 h). No submitted value is affected.
 - **K07, rejected output not kept (REQ-FUNC-113).** A digest and length until D4 is settled is the reviewer's recommendation. Sim has not decided it and nothing is built.
 - S4 and S5 stay on the critical path.
+
+## 2026-11-19 — Sim accepted the digest-and-length rule for rejected model output until D4 is settled (Sim)
+
+K07 (REQ-FUNC-113). Until D4 is settled, a rejected output's audit row is to keep the rejection reason, the attempt number, the output's length and a digest, keyed if later samples are to be matched. The output itself is not kept, so a reviewer still cannot reconstruct it and REQ-FUNC-113 stays partly unmet for rejected outputs. Nothing is built; implementation stays deferred until after Nov 20. This replaces "Sim has not decided it" in the entry above.
