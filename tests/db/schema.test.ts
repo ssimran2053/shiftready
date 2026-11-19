@@ -66,7 +66,7 @@ describe.skipIf(!url)('L1.1 schema (db/migrations)', () => {
   });
 
   it('applies each migration once and is a no-op on re-run', async () => {
-    expect(firstRun).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql', '0003_scoring_runs.sql', '0004_guest_huddle_cleanup.sql', '0005_demo_accounts.sql']);
+    expect(firstRun).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql', '0003_scoring_runs.sql', '0004_guest_huddle_cleanup.sql', '0005_demo_accounts.sql', '0006_app_role.sql']);
     expect(await migrate(sql)).toEqual([]);
   });
 

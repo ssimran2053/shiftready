@@ -163,6 +163,7 @@ describe.skipIf(!url)('L1.2 guest access (migration 0002, lib/auth, lib/api, lib
         '0003_scoring_runs.sql',
         '0004_guest_huddle_cleanup.sql',
         '0005_demo_accounts.sql',
+        '0006_app_role.sql',
       ]);
       await seededIdsPresent();
       expect(await n('select count(*) as n from guest_profiles')).toBe(0);
