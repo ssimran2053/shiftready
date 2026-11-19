@@ -1,6 +1,6 @@
 # ShiftReady portal form answers (ticket S3)
 
-Draft for Sim's review, Wed Nov 18, 2026. Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0). Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
@@ -113,18 +113,20 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 | Deck | `submission/ShiftReady-deck.pdf` | Approved by Sim on Nov 18 (ticket S2): 16 pages, 661,177 bytes, limit 5 MB |
 | Video link | to be added | Not recorded yet (ticket S4) |
 
-## 4. For Sim to confirm before anything is final
+## 4. Confirmations
+
+Sim approved the answers as drafted on Nov 18, after the three open rows below (3, 4, 8) were put to Sim. Sim ticks the conflict box in person at submission.
 
 | # | Field | Draft | What to confirm |
 |---|---|---|---|
 | 1 | Country | United States (Sim, Nov 18) | Closed: the form has no country field (section 0). The deck carries it |
 | 2 | Age declaration | 24 years old (Sim, Nov 18) | Closed: the form has no age field. The deck carries it |
-| 3 | Conflict of interest | "None." Confirmed (Sim, Nov 18) | **Open.** The form lists five specific conflicts (section 0, field 8 names the organisations). Read the five once on the portal and confirm that none applies before ticking the "None" box |
-| 4 | "Built during the challenge" | Section 2.2 | **Open.** The portal's window is Oct 15 to Nov 20, 2026. The first commit (Nov 9) is inside it. The text says the concept and specifications came "in October and early November 2026"; confirm whether any of that work predates Oct 15 and whether the sentence should say so |
+| 3 | Conflict of interest | "None." Confirmed (Sim, Nov 18) | Approved as drafted (Sim, Nov 18), after the form's five specific conflicts were listed to Sim. Sim ticks the "None" box in person at submission |
+| 4 | "Built during the challenge" | Section 2.2 | Approved as drafted (Sim, Nov 18). The portal's window is Oct 15 to Nov 20, 2026; the first commit (Nov 9) is inside it. The text keeps "in October and early November 2026" for the concept and specifications and makes no claim about the window |
 | 5 | Field list | Section 0 | Closed: read from the portal on Nov 18 |
 | 6 | Title and one-line limits | Section 1 | Closed: not on the form |
 | 7 | Success measures | Section 2.3 | Closed: not on the form. The 56 of 67, 53 of 96 and 51 of 100 figures come from `submission/backtest/DIAGNOSTIC.md` (`pnpm tsx scripts/backtest/diagnose.ts`, rerun Nov 18); the three headline means are from `submission/backtest/MULTI_SEED.md` |
-| 8 | Prototype link | `https://shiftready-mauve.vercel.app` | **Open.** The form says "Required if an existing prototype is claimed." Confirm the bare address is the link to give; the guest instructions are on deck slide 11 |
+| 8 | Prototype link | `https://shiftready-mauve.vercel.app` | Approved as drafted (Sim, Nov 18): the bare address; the guest instructions are on deck slide 11 |
 
 ## 5. How the counts were made
 

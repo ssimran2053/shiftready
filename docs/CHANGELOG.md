@@ -1253,3 +1253,19 @@ Sim approved `submission/ShiftReady-deck.pdf` (`3d4475f`; 16 pages, 661,177 byte
 ## 2026-11-18 — Push `b76c25b..124f8a8`; deployment not checked; handoff (Sim)
 
 On Sim's approval, `git push origin main` moved `origin/main` from `b76c25b` to `124f8a8` (15 commits: records, submission files, the back-test diagnostic script and its two tests). No app code changed since `6616bb3`. **Not checked:** which commit production serves after the push, and the guest flow on it. `HANDOFF.md` rewritten for the S3, S4 and S5 steps.
+
+## 2026-11-18 — S3 ticked: form answers fitted to the portal's own fields; Sim approved (Sim)
+
+Commits `6949167`, `882d316`, and the records commit after them. Ticket S3; REQ-NONFUNC-022, 027. **No app code changed, no model call, no hosted change, no push.**
+
+**The portal form, read on Nov 18 at about 5:09 PM Pacific.** Sim asked for the form to be read in the browser. The app's browser pane was not signed in to `hack2skill.com`, so on Sim's instruction it was read through Claude in Chrome, in a new tab that was closed afterwards. Only page text and field attributes were read; nothing was typed into the form and nothing was submitted. The "Project Submission" form has ten required fields: Challenges (one choice); Solution summary (counter 0/2000); Solution stage (one choice); What has been built during the challenge? (0/1500); Technology type (checkboxes); Prototype / Deployment Link (0/1024); deck upload (PDF up to 5 MB); conflict of interest (five specific conflicts and a "None" box); software or hardware (one choice); demo video link (0/1024, viewable by anyone with the link, under 3 minutes). `submission/form-answers.md` section 0 lists each label, its options and the answer.
+
+**Not on the form:** title, one-line description, success measures, country, age, role, affiliation. The open questions about country and age wording are closed; those texts stay in the file but are not needed for the portal.
+
+**Window and deadline.** The form shows 15/10/2026 02:30 AM to 20/11/2026 10:29 AM under an "IST" label. Its countdown read 01d 17h 19m at 5:09 PM Pacific on Nov 18, which ends at about 10:28 AM Pacific on Nov 20, so the times are in the browser's local zone and the recorded deadline (Fri Nov 20, 10:29 AM Pacific) holds.
+
+**Measured.** Summary 1,990 of 2,000 (1,998 if a line break counts as two); built 1,475 of 1,500 (1,483); link 35 of 1,024; all blocks plain ASCII. Banned-wording search on `form-answers.md`: no hits. `pnpm vitest run` 1,231 passed, 31 files; `pnpm tsc --noEmit` exit 0; `pnpm build` passed.
+
+**Sim's approval (Nov 18).** Three points were put to Sim: the form's five specific conflicts, the Oct 15 start of the window against "in October and early November 2026" for the concept and specifications, and the bare site address as the prototype link. Sim approved the answers as drafted and S3 was ticked. Also fixed: the Deck row in the form answers still said "Not made yet".
+
+**Not done / not verified.** How the portal counts a line break (the text boxes carry no `maxlength`). Sim ticks the conflict box in person at submission. The video link waits on the S4 recording. Production was not checked after the push of `124f8a8`. Provider retention terms, Sim's name on slides 2 and 13 only, and the slide 11 link click are still open.
