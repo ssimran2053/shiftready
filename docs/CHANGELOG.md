@@ -1842,3 +1842,13 @@ S4, REQ-NONFUNC-041. `submission/video-script.md` section 1 now holds the Nov 19
 ## 2026-11-19 — Portal form answers: three wording edits approved by Sim; deck unchanged (Sim)
 
 S3, REQ-NONFUNC-042. The other submission texts were read for tone. Sim approved three edits to `submission/form-answers.md` and no others; no fact or number changed. Section 2.1: "To try it, continue as a guest, or create a demo account to come back to your saved work." and "For each unit, the warning rule combines two kinds of signal:". Section 2.2: "I'm a computer science student, working solo." Counted by script, plain ASCII: summary 1,992 of 2,000 (exactly 2,000 if the portal counts each of its 8 line breaks as two), built 1,486 of 1,500 (1,494). The deck, the feature status and the public README were left as they are; slide 11 keeps the earlier guest sentence, which differs in wording only. Not submitted.
+
+## 2026-11-19 — Sim decided to record the video on the live site, with a live score and a live huddle draft; script redrafted, not yet approved (Sim)
+
+S4, REQ-NONFUNC-041. Sim's decisions in chat: record on `https://shiftready-mauve.vercel.app`, score one hand-off on camera and draft one huddle on camera. Hosted scoring is already open (daily $2, total $5), so no database is changed; the local database stays closed.
+
+- **Honesty of the hand-off line.** The text pasted on camera is the seeded `h4_missed` text (584 characters), the same text scored on the local build on Nov 18. The narration says the text is the same and the run is new; it never presents the new result as the Nov 18 result.
+- **Redrafted in `submission/video-script.md`, awaiting Sim's approval:** the 0:40-1:00 narration (no "scored once", no 9.46 s, no "I'm not scoring it again"), one sentence at 2:33-2:55 ("Besides the run you just watched, there are two measured live scoring results, both from November 18."), the recording rules (section 3) and the huddle shot (section 5). 347 words by script; about 2:19 at 150 words per minute (computed).
+- **Not predictable:** the new run's counts and quote. The 1:00-2:05 narration is written for the Nov 18 result; the rule is to read the screen, and to fall back to the stored local result if the potassium item is not shown as missed.
+- **Other texts.** Each scored take is a new live result. The form answers and the deck say two results dated Nov 18 and were not changed. `submission/feature-status.md` is not updated for a run that has not happened; it needs a line once the recording is done.
+- Not rehearsed on the live site. S4 stays unticked.
