@@ -31,7 +31,7 @@ export default async function ScenarioPage({ params }: { params: Promise<{ id: s
         <p>{READ_THE_CHART}</p>
       </header>
       <ChartView patientName={chart.patientName} lines={chart.lines} />
-      <section className="surface" aria-labelledby="handoff-title">
+      <section className="surface detail-section" aria-labelledby="handoff-title">
         <h2 id="handoff-title">Hand-off</h2>
         {chart.type === 'handoff' ? <HandoffPanel scenarioId={chart.id} profileId={session.profileId} openAttemptId={openAttemptId} /> : null}
       </section>

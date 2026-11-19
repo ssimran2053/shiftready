@@ -1465,3 +1465,11 @@ Sim asked for the cross logo on the sign-in page next to the "ShiftReady" label,
 **Not verified.** The narrow layout in the running app. The hand-off panel and the results page with the sidebar (only the top of the chart page was viewed). The error page. The database tests were not run; no file they cover changed.
 
 **Open.** Not pushed. The sidebar changes every learner and educator screen, so the deck screenshots and the S4 video must be made after this, or this must stay off the live site until they are. The test count in the submission texts (1,252) would now be 1,260 if the database tests still pass.
+
+## 2026-11-18 — Hand-off card padding fixed; hand-off and results pages checked with the sidebar (Sim)
+
+Sim reported text touching the card border on the hand-off part. The "Hand-off" card on the scenario page (`app/(learner)/learn/scenarios/[id]/page.tsx`) had no padding, since A5 (`cf72ff2`); it was not caused by the sidebar. It now carries `detail-section`, the same padding as the other cards (24 px, 16 px on a phone). One class name changed; no text or behaviour changed.
+
+**Checks.** `pnpm tsc --noEmit` exit 0; `pnpm vitest run --project unit` 944 passed; `pnpm build` passed. Browser, local dev server at 553 px with the existing guest sessions: the hand-off card measures 24 px padding; the results page and the scenario page show the navigation as a top bar and do not scroll sideways. A script looked on `/learn`, the scenario page, the results page, `/educator`, `/educator/review`, the drill-down, `/limitations` and `/login` for any bordered box whose text starts at its border, and found none.
+
+**Not verified.** The hand-off editor after "Start hand-off" (not clicked, so no attempt was created); it sits inside the same padded card. Database tests not run.
