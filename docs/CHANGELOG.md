@@ -1227,3 +1227,11 @@ Commits `cc709fe`, `8d15bc8`, `51559d8`. Tickets S3 and S2; REQ-NONFUNC-022, 027
 **Wording (Sim approved the text Nov 18).** Slide 6 gains two lines under the table, in `deck-content.md` and `build-deck.py`. `form-answers.md` gains section 2.3, an optional success-measure answer (652 characters), for use only if the portal has that field. The Project summary is unchanged at 1,990 characters.
 
 **Not done / not verified.** The PPTX and the review PDF were not rebuilt, so they still show the old slide 6, and the fit of the two new lines on the slide is unchecked. Rule changes explored on scratch copies (a daily recheck after a Watch, one open Alert per problem) are not in the repository and are left until after Nov 20.
+
+## 2026-11-18 — S2 review copy rebuilt with the new slide 6; S2 stays unticked (Sim)
+
+`submission/ShiftReady-deck.pptx` and `ShiftReady-deck-review.pdf` rebuilt from `build-deck.py` at `2f035a7` (template from Sim's Downloads, `python-pptx` 1.0.2, PDF exported by PowerPoint from a uniquely named copy). **Still a review copy, not the final file:** the `[CONFIRM]` items are unchanged.
+
+**Measured.** PDF 16 pages, 662,917 bytes. Page text compared with the earlier review PDF: only pages 3 and 7 (1,229 to 1,231 tests) and page 6 (the two diagnostic lines) differ. Page 6 viewed as an image: the two lines and the four "Next measures" bullets fit above the footer, no overlap. Page 11 still links to `https://shiftready-mauve.vercel.app`. `pnpm tsc --noEmit` exit 0; `pnpm vitest run` 1,231 passed, 31 files.
+
+**Not done.** Pages other than 6 were not viewed again as images (their text is unchanged or changed by one number of the same length). The slide 11 link was not clicked in a PDF viewer. No push.
