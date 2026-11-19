@@ -1,17 +1,18 @@
 // Ticket E5 (REQ-FUNC-085, 086, 090, 125). Presentational: one stored snapshot from readWarningDetail.
 // Shows why the level was reached: signals, unit, time window, baseline, threshold and assumptions.
-// The huddle draft is ticket E6: no text box, Edit or Approve here.
+// Ticket E6: an Alert shows the huddle editor; any other level says a huddle is drafted only from an Alert.
 import Link from 'next/link';
 import { StateIcon } from '@/components/ui/StateIcon';
 import { WarningLabels } from './EducatorDashboard';
+import { HuddleEditor } from './HuddleEditor';
 import { IncidentChart } from './IncidentChart';
 import { FAMILY_LABEL, GROUP_TOO_SMALL } from '@/lib/warning/display';
+import { HUDDLE_NOT_ALERT, type EducatorHuddle } from '@/lib/huddle-shared';
 import type { WarningDetail } from '@/lib/warning/load';
 import {
   aboutPercent,
   formatDay,
   formatInstant,
-  HUDDLE_NOT_AVAILABLE,
   LEVEL_ICON,
   LEVEL_LABEL,
   NO_APPLICABLE_KEY,
@@ -28,7 +29,8 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function AlertDrilldown({ detail }: { detail: WarningDetail }) {
+/** `huddle` and `isGuest` come from the page (E6). Without them the section is read-only text. */
+export function AlertDrilldown({ detail, huddle = null, isGuest = false }: { detail: WarningDetail; huddle?: EducatorHuddle | null; isGuest?: boolean }) {
   const t = detail.thresholds;
   const ev = detail.evidence;
   const level = ev?.family.level ?? null;
@@ -168,7 +170,7 @@ export function AlertDrilldown({ detail }: { detail: WarningDetail }) {
 
           <section className="surface detail-section">
             <p className="eyebrow">Huddle</p>
-            <p>{HUDDLE_NOT_AVAILABLE}</p>
+            {level === 'alert' ? <HuddleEditor warningId={detail.id} initial={huddle} isGuest={isGuest} /> : <p>{HUDDLE_NOT_ALERT}</p>}
           </section>
         </>
       )}

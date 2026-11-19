@@ -12,8 +12,8 @@ export const SIGNAL_STATE_LABEL: Readonly<Record<SignalState, string>> = {
   unavailable: 'Feed missing or stale',
 };
 
-export const REVIEW_EVIDENCE = 'Review evidence';
-export const HUDDLE_NOT_AVAILABLE = 'Huddle drafting is not available yet.';
+/** 06a §7.3, exact text. E6 restored it (KNOWN_ISSUES K11 closed). */
+export const REVIEW_EVIDENCE = 'Review evidence and draft huddle';
 export const NO_APPLICABLE_KEY = 'Not shown: no approved scoring key applies to this unit.';
 
 /** A stored instant in the unit's own time zone, e.g. "Thu, Nov 19, 2026, 6:00 PM PST". */

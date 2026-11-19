@@ -1899,3 +1899,143 @@ textarea:focus-visible {
     grid-template-columns: minmax(0, 1.6fr) minmax(14rem, 1fr);
   }
 }
+
+/* Ticket E6: huddle editor on the Alert evidence page. Script and questions beside the policy excerpts when wide. */
+.huddle-editor {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.huddle-editor > * {
+  margin: 0;
+}
+
+.huddle-label {
+  justify-self: start;
+}
+
+.huddle-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.huddle-script,
+.huddle-readonly p,
+.huddle-excerpt__text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.huddle-script-input {
+  min-height: 12rem;
+}
+
+.huddle-stem-input {
+  min-height: 4rem;
+}
+
+.huddle-question {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.huddle-question legend {
+  padding: 0 var(--space-2);
+  font-weight: 750;
+}
+
+.huddle-option {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.huddle-option input[type="radio"],
+.huddle-confirm input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.huddle-option-input {
+  min-height: 0;
+}
+
+.huddle-option input:focus-visible,
+.huddle-confirm input:focus-visible,
+.huddle-editor textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.huddle-excerpts {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.huddle-excerpts > * {
+  margin: 0;
+}
+
+.huddle-excerpt-list,
+.huddle-questions {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.huddle-excerpt__source {
+  margin: 0 0 var(--space-2);
+  font-weight: 700;
+}
+
+.huddle-excerpt__text {
+  background: var(--surface);
+}
+
+.huddle-problems {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.huddle-approve {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-strong);
+}
+
+.huddle-confirm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  font-weight: 650;
+}
+
+.huddle-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container (min-width: 56rem) {
+  .huddle-layout {
+    grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr);
+  }
+}

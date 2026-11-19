@@ -7,7 +7,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AlertDrilldown } from '@/components/educator/AlertDrilldown';
 import { EducatorDashboard, SuppressedUnit, WarningNotice } from '@/components/educator/EducatorDashboard';
-import { asOfLabel, HUDDLE_NOT_AVAILABLE, REVIEW_EVIDENCE } from '@/components/educator/labels';
+import { HUDDLE_DRAFT_BUTTON, HUDDLE_INTRO } from '@/components/educator/HuddleEditor';
+import { asOfLabel, REVIEW_EVIDENCE } from '@/components/educator/labels';
+import { HUDDLE_CONTENT_LABEL, HUDDLE_NOT_ALERT } from '@/lib/huddle-shared';
 import { GROUP_TOO_SMALL, NOT_FOR_EMPLOYMENT, toView } from '@/lib/warning/display';
 import { WARNINGS_UNAVAILABLE, type WarningDetail } from '@/lib/warning/load';
 import { CUE_FAMILIES, type CueFamily, type CueResult, type FamilyResult, type UnitWarningResult } from '@/lib/warning/types';
@@ -149,11 +151,11 @@ describe('EducatorDashboard (F084, F086-F090, F125)', () => {
     expect(asOfLabel(AS_OF, TZ, false)).toBe('Evaluated at Thu, Nov 19, 2026, 6:00 PM PST.');
   });
 
-  it('links "Review evidence" to the drill-down of the alerting warning, and has no huddle controls', () => {
+  it('links the 06a §7.3 button to the drill-down of the alerting warning, and has no huddle controls itself', () => {
     const html = dashboard();
     expect(html).toMatch(new RegExp(`<a[^>]*href="/educator/alerts/${IDS.deterioration_recognition}"[^>]*>${REVIEW_EVIDENCE}</a>`));
-    expect(REVIEW_EVIDENCE).toBe('Review evidence');
-    expect(html).not.toMatch(/draft huddle|<textarea|<button|<form|Approve|>Edit</i);
+    expect(REVIEW_EVIDENCE).toBe('Review evidence and draft huddle');
+    expect(html).not.toMatch(/<textarea|<button|<form|Approve|>Edit</i);
   });
 
   it('lists the four families with their level in words, Alert first, with the role and action (F086)', () => {
@@ -233,14 +235,16 @@ describe('AlertDrilldown (F085, F086)', () => {
     }
   });
 
-  it('names the responsible role and the action, then says huddle drafting is not available', () => {
+  it('names the responsible role and the action, then offers a huddle draft on an Alert (E6)', () => {
     const html = drilldown(detail(ALERT));
     const t = text(html);
     expect(t).toContain('Recommendation Review the evidence, then run a pre-shift huddle on this cue.');
     expect(t).toContain('Responsible role Unit nurse educator');
-    expect(t).toContain(HUDDLE_NOT_AVAILABLE);
-    expect(HUDDLE_NOT_AVAILABLE).toBe('Huddle drafting is not available yet.');
-    expect(html).not.toMatch(/<textarea|<button|<form|Approve|>Edit</i);
+    expect(t).toContain(HUDDLE_INTRO);
+    expect(t).toContain(HUDDLE_CONTENT_LABEL);
+    expect(html).toMatch(new RegExp(`<button[^>]*>${HUDDLE_DRAFT_BUTTON}</button>`));
+    // Nothing to edit or approve until a draft exists.
+    expect(html).not.toMatch(/<textarea|<form|type="checkbox"|Approve private|Approve &amp; publish/);
   });
 
   it('shows the stored constants, not the current ones', () => {
