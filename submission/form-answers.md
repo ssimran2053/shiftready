@@ -86,7 +86,7 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 | Affiliation | Independent | Sim, Nov 18 |
 | Live URL | `https://shiftready-mauve.vercel.app` | Checked on Nov 18 |
 | Login | None needed. Use "Continue as Guest" for the learner or the educator | Checked on Nov 18 |
-| Deck | `submission/ShiftReady-deck.pdf` | Not made yet (ticket S2) |
+| Deck | `submission/ShiftReady-deck.pdf` | Approved by Sim on Nov 18 (ticket S2): 16 pages, 661,177 bytes, limit 5 MB |
 | Video link | to be added | Not recorded yet (ticket S4) |
 
 ## 4. For Sim to confirm before anything is final
