@@ -103,7 +103,7 @@ function HuddleText({ huddle }: { huddle: EducatorHuddle }) {
 }
 
 /**
- * D11 preview (Sim, Nov 19, 2026): the owner's private huddle through the learner-facing display. It is
+ * D11 preview (Sim, Nov 18, 2026): the owner's private huddle through the learner-facing display. It is
  * drawn in this browser from the huddle already on the page: no request, nothing published, and D11 is
  * unchanged, so no learner and no other educator can see it.
  */

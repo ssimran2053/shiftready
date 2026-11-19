@@ -1,4 +1,4 @@
-// Ticket A5 follow-up (REQ-FUNC-018, 019; Sim, Nov 19, 2026). The "SBAR sections" style of the typed hand-off.
+// Ticket A5 follow-up (REQ-FUNC-018, 019; Sim, Nov 18, 2026). The "SBAR sections" style of the typed hand-off.
 // Pure, no imports, safe in the browser.
 //
 // The learner fills four boxes; the hand-off is still ONE text. joinSbar builds it, and that exact text is

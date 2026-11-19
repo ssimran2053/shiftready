@@ -115,7 +115,7 @@ export function learnerHuddleContent(h: { script: string; questions: readonly Hu
   };
 }
 
-/** D11 preview (Sim, Nov 19, 2026): shown only to the educator who owns a private huddle. */
+/** D11 preview (Sim, Nov 18, 2026): shown only to the educator who owns a private huddle. */
 export const HUDDLE_PREVIEW_SHOW = 'Preview learner view';
 export const HUDDLE_PREVIEW_HIDE = 'Hide learner view';
 export const HUDDLE_PREVIEW_LABEL = 'Private preview · Only you can see this huddle.';

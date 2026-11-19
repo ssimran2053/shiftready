@@ -4,7 +4,7 @@
 // Typed only: this build has no voice or audio code (REQ-FUNC-023; REQ-FUNC-024 is deferred with voice).
 // The panel receives the open attempt id and nothing else about the attempt, the key or the scoring (C19).
 // State rules are in panel-state.ts, storage rules in draft.ts, text rules in lib/handoff-text.ts.
-// A5 follow-up (Sim, Nov 19): the learner chooses "Free text" or "SBAR sections". The four boxes are joined
+// A5 follow-up (Sim, Nov 18): the learner chooses "Free text" or "SBAR sections". The four boxes are joined
 // into the same single text (sbar.ts): it is what is counted, saved, submitted once and locked.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { handoffCounterText, handoffLength, handoffTextMessage, HANDOFF_MAX_CHARS, validateHandoffText } from '@/lib/handoff-text';

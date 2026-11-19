@@ -1,4 +1,4 @@
-// Ticket A5 follow-up (REQ-FUNC-018, 019; Sim, Nov 19, 2026). The "SBAR sections" style: four boxes, one text.
+// Ticket A5 follow-up (REQ-FUNC-018, 019; Sim, Nov 18, 2026). The "SBAR sections" style: four boxes, one text.
 // Pure functions and the storage rules only. The panel itself is checked in the browser.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

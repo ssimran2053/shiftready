@@ -157,7 +157,7 @@ describe('HuddleEditor', () => {
   });
 });
 
-// D11 preview (Sim, Nov 19, 2026). The click is covered by the local browser check.
+// D11 preview (Sim, Nov 18, 2026). The click is covered by the local browser check.
 describe('private preview of the learner view', () => {
   const button = new RegExp(`<button[^>]*aria-controls="huddle-preview"[^>]*>${HUDDLE_PREVIEW_SHOW}</button>`);
 

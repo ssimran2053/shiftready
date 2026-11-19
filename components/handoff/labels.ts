@@ -50,7 +50,7 @@ export const COUNT_CRITICAL_GAPS = 'Critical items missed';
 export const ACUITY_NOTE = 'A routine item came before an urgent one in your hand-off.';
 export const FAKE_SCORING = 'Fake scoring (local test, no model call)';
 
-// ---- SBAR sections style (A5 follow-up; Sim, Nov 19). Drafts for Sim to confirm; the four headings are in sbar.ts. ----
+// ---- SBAR sections style (A5 follow-up; Sim, Nov 18). Drafts for Sim to confirm; the four headings are in sbar.ts. ----
 export const STYLE_LEGEND = 'Hand-off style';
 export const STYLE_FREE = 'Free text';
 export const STYLE_SBAR = 'SBAR sections';
