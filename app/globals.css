@@ -1861,7 +1861,12 @@ textarea:focus-visible {
   display: none;
 }
 
-@media (min-width: 1200px) {
+/* Side by side when the page area (the window minus the sidebar) is at least 56rem wide, whatever the window is. */
+.app-frame__main {
+  container-type: inline-size;
+}
+
+@container (min-width: 56rem) {
   .chart-workspace {
     grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr);
   }
@@ -1873,14 +1878,19 @@ textarea:focus-visible {
   .jump-handoff {
     display: none;
   }
-}
 
-@media (min-width: 1200px) and (min-height: 700px) {
   .handoff-composer {
     position: sticky;
     top: var(--space-4);
     max-height: calc(100vh - 2rem);
     overflow: auto;
+  }
+}
+
+@media (max-height: 699px) {
+  .handoff-composer {
+    position: static;
+    max-height: none;
   }
 }
 

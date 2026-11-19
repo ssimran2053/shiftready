@@ -1494,3 +1494,11 @@ Sim sent a second zip, `ShiftReady-redesigned-flows.zip` (the repo at `f326b39` 
 **Not verified.** These screens narrower than 1200 px in the running app. The hand-off editor in the side column ("Start hand-off" not clicked). Saving a decision while a filter is on. Database tests not run.
 
 **Open.** Not pushed. The chart page, learner page, results tiles and review queue now differ from the deck screenshots and the planned video. Test count in the submission texts (1,252) would now be 1,263 if the database tests still pass.
+
+## 2026-11-18 — Side-by-side layout now follows the page area's width, not the window's (Sim)
+
+Sim saw the hand-off under the chart, not beside it. The app's preview pane was 610 px wide, and the side-by-side rule needed a 1200 px window. The rule (chart and hand-off, and the practice guide) is now a container query on the page area: side by side when the area right of the sidebar is at least 56rem (896 px) wide, whatever the window is. The sticky hand-off card is still off when the window is under 700 px tall. `app/globals.css` only.
+
+**Measured in the running app** (window width, page area, result): 1360, 1120, side by side; 1150, 910, side by side; 1100, 860, stacked; 950 (top-bar navigation), 950, side by side; 610, 610, stacked with the "Go to hand-off" link. No sideways scroll at any of the five. So a window between 1000 and about 1136 px stacks, because the sidebar takes 240 px there.
+
+**Checks.** `pnpm tsc --noEmit` exit 0; `pnpm vitest run --project unit` 947 passed; `pnpm build` passed. Not pushed.
