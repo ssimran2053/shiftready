@@ -16,10 +16,11 @@ const SCHEMA = `l11_test_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
 
 const EXPECTED_TABLES = [
   // access_limits, guest_profiles, model_prices, model_usage come from 0002_guest_access.sql (L1.2).
-  'access_limits', 'action_reservations', 'attempts', 'audit_log', 'backtest_runs', 'chart_lines',
-  'educator_reviews', 'feedback', 'feedback_items', 'guest_profiles', 'incident_feed_status', 'incident_reports',
+  // demo_accounts, login_attempts, user_sessions come from 0005_demo_accounts.sql (L1.2 follow-up).
+  'access_limits', 'action_reservations', 'attempts', 'audit_log', 'backtest_runs', 'chart_lines', 'demo_accounts',
+  'educator_reviews', 'feedback', 'feedback_items', 'guest_profiles', 'incident_feed_status', 'incident_reports', 'login_attempts',
   'model_prices', 'model_usage', 'patients', 'preceptor_weekly_digests', 'profiles', 'reviewer_signoffs', 'scenario_secrets',
-  'scenarios', 'schema_migrations', 'scoring_key_items', 'scoring_keys', 'unit_warnings', 'units',
+  'scenarios', 'schema_migrations', 'scoring_key_items', 'scoring_keys', 'unit_warnings', 'units', 'user_sessions',
 ];
 
 const EXCLUDED_TABLES = [
@@ -65,7 +66,7 @@ describe.skipIf(!url)('L1.1 schema (db/migrations)', () => {
   });
 
   it('applies each migration once and is a no-op on re-run', async () => {
-    expect(firstRun).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql', '0003_scoring_runs.sql', '0004_guest_huddle_cleanup.sql']);
+    expect(firstRun).toEqual(['0001_lean_schema.sql', '0002_guest_access.sql', '0003_scoring_runs.sql', '0004_guest_huddle_cleanup.sql', '0005_demo_accounts.sql']);
     expect(await migrate(sql)).toEqual([]);
   });
 

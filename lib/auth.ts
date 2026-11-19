@@ -1,7 +1,8 @@
 // Ticket L1.2 (F001 lean deviation, F008). Guest sessions: signed cookies, one per role.
 // A cookie only names a profile. Role, unit, notice state and guest flag always come from the database.
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { ACCOUNT_TERMS } from '@/lib/account-rules';
 import type { Sql } from '@/lib/db';
 
 export type Role = 'learner' | 'educator';
@@ -35,11 +36,43 @@ export const NOTICE_LINES: readonly string[] = [
   'Usage and audit records of AI scoring and huddle drafting are retained after guest cleanup and stay linked to your profile ID. Audit records can contain excerpts from your submitted hand-off.',
 ];
 
+/**
+ * Account notice (L1.2 follow-up, Demo accounts). Separate from NOTICE_VERSION so that adding accounts does
+ * not make existing guests accept again. Only the guest-specific statements differ from NOTICE_LINES; the
+ * account statements are lib/account-rules.ts ACCOUNT_TERMS (wording approved by Sim, Nov 18, 2026).
+ */
+export const ACCOUNT_NOTICE_VERSION = 'account-1';
+export const ACCOUNT_NOTICE_LINES: readonly string[] = [
+  NOTICE_LINES[0]!,
+  NOTICE_LINES[1]!,
+  NOTICE_LINES[2]!,
+  NOTICE_LINES[3]!,
+  "If you draft a huddle as a demo educator, Anthropic's Claude writes it from synthetic chart text and mock policy text. The draft and your edits are stored in this prototype's database and are private to your demo account.",
+  NOTICE_LINES[5]!,
+  NOTICE_LINES[6]!,
+  ...ACCOUNT_TERMS,
+  'To limit repeated sign-ups and sign-in attempts, a keyed hash of your network address may be stored.',
+  'Deletion is not immediate. Cleanup runs when a new guest session is created or when an operator runs it, and a profile that shared records refer to can be skipped.',
+  'Usage and audit records of AI scoring and huddle drafting are retained after cleanup and stay linked to your profile ID. Audit records can contain excerpts from your submitted hand-off.',
+];
+
+/**
+ * Who the profile is, always from the database and never from the kind of token:
+ * 'demo_account' has a demo_accounts row (and a guest_profiles row, so isGuest is true and its work is private);
+ * 'guest' has only a guest_profiles row; 'member' has neither (the seeded non-guest profiles).
+ */
+export type SessionKind = 'guest' | 'demo_account' | 'member';
+
 export type Session = {
   profileId: string;
   role: Role;
   unitId: string | null;
+  /** True for a guest AND for a demo account. Use `sessionKind` to tell them apart. */
   isGuest: boolean;
+  /** Set by loadSession. Optional so that code building a Session by hand keeps its meaning. */
+  kind?: SessionKind;
+  /** Demo accounts only. */
+  username?: string | null;
   /** True only when the current NOTICE_VERSION was accepted. */
   noticeAccepted: boolean;
   /** Guests only. */
@@ -114,29 +147,61 @@ type SessionRow = {
   notice_version: string | null;
   is_guest: boolean;
   expires_at: Date | null;
+  username: string | null;
 };
+
+export const sessionKind = (s: Pick<Session, 'kind' | 'isGuest'>): SessionKind => s.kind ?? (s.isGuest ? 'guest' : 'member');
+export const noticeLinesFor = (s: Pick<Session, 'kind' | 'isGuest'>): readonly string[] =>
+  sessionKind(s) === 'demo_account' ? ACCOUNT_NOTICE_LINES : NOTICE_LINES;
+
+/** Account session tokens are random, start with this prefix, and are stored only as a SHA-256. */
+export const ACCOUNT_TOKEN_PREFIX = 's2_';
+export const sessionTokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /**
  * Authenticates the token as `role`. The profile is loaded from the database on every call:
  * a deleted or expired guest, or a profile whose role differs from the cookie, is refused.
+ * Two kinds of token (L1.2 follow-up):
+ * - `s2_...`: a server-side account session. It must be unexpired and belong to a live demo account.
+ * - anything else: the signed cookie, as before. It is refused for a profile that has a password
+ *   (a demo account), so a signed cookie can never stand in for a password sign-in.
  */
 export async function loadSession(sql: Sql, token: string | null | undefined, role: Role, secret: string, now = new Date()): Promise<Session | null> {
-  const p = verifySession(token, secret, now);
-  if (!p || p.role !== role) return null;
-  const rows = await sql<SessionRow[]>`
-    select p.id, p.role, p.unit_id, p.notice_accepted_at, p.notice_version,
-           (g.profile_id is not null) as is_guest, g.expires_at
-      from profiles p left join guest_profiles g on g.profile_id = p.id
-     where p.id = ${p.pid}`;
+  let rows: SessionRow[];
+  const viaAccount = typeof token === 'string' && token.startsWith(ACCOUNT_TOKEN_PREFIX);
+  if (viaAccount) {
+    rows = await sql<SessionRow[]>`
+      select p.id, p.role, p.unit_id, p.notice_accepted_at, p.notice_version,
+             true as is_guest, g.expires_at, a.username
+        from user_sessions s
+        join demo_accounts a on a.profile_id = s.profile_id
+        join profiles p on p.id = a.profile_id
+        join guest_profiles g on g.profile_id = p.id
+       where s.token_hash = ${sessionTokenHash(token)} and s.expires_at > ${now}`;
+  } else {
+    const p = verifySession(token, secret, now);
+    if (!p || p.role !== role) return null;
+    rows = await sql<SessionRow[]>`
+      select p.id, p.role, p.unit_id, p.notice_accepted_at, p.notice_version,
+             (g.profile_id is not null) as is_guest, g.expires_at, a.username
+        from profiles p
+        left join guest_profiles g on g.profile_id = p.id
+        left join demo_accounts a on a.profile_id = p.id
+       where p.id = ${p.pid}`;
+  }
   const r = rows[0];
   if (!r || r.role !== role) return null;
+  if (!viaAccount && r.username !== null) return null;
+  const kind: SessionKind = r.username !== null ? 'demo_account' : r.is_guest ? 'guest' : 'member';
   if (r.is_guest && (!r.expires_at || r.expires_at.getTime() <= now.getTime())) return null;
   return {
     profileId: r.id,
     role,
     unitId: r.unit_id,
     isGuest: r.is_guest,
-    noticeAccepted: r.notice_accepted_at !== null && r.notice_version === NOTICE_VERSION,
+    kind,
+    username: r.username,
+    noticeAccepted: r.notice_accepted_at !== null && r.notice_version === (kind === 'demo_account' ? ACCOUNT_NOTICE_VERSION : NOTICE_VERSION),
     expiresAt: r.expires_at,
   };
 }
@@ -198,7 +263,8 @@ export async function continueAsGuest(
   if (!sameOrigin(deps.origin, deps.host)) throw new GuestError('forbidden');
   const now = deps.now ?? new Date();
   const existing = await loadSession(deps.sql, deps.existingToken, role, deps.secret, now);
-  if (existing?.isGuest && existing.expiresAt) {
+  // A demo account also has isGuest = true. The guest button must never reuse a named account.
+  if (existing && sessionKind(existing) === 'guest' && existing.expiresAt) {
     return { token: deps.existingToken!, expiresAt: existing.expiresAt, profileId: existing.profileId, reused: true };
   }
   let row: { profile_id: string; expires_at: Date } | undefined;
@@ -223,9 +289,12 @@ export async function continueAsGuest(
 
 /** Records the current notice version and the server time on this profile only. A repeat changes nothing. */
 export async function acceptNotice(sql: Sql, profileId: string): Promise<{ version: string; acceptedAt: Date }> {
+  // A demo account records ACCOUNT_NOTICE_VERSION; every other profile records NOTICE_VERSION.
   await sql`
-    update profiles set notice_accepted_at = now(), notice_version = ${NOTICE_VERSION}
-     where id = ${profileId} and (notice_accepted_at is null or notice_version is distinct from ${NOTICE_VERSION})`;
+    update profiles p set notice_accepted_at = now(), notice_version = v.version
+      from (select case when exists (select 1 from demo_accounts a where a.profile_id = ${profileId})
+                        then ${ACCOUNT_NOTICE_VERSION} else ${NOTICE_VERSION} end as version) v
+     where p.id = ${profileId} and (p.notice_accepted_at is null or p.notice_version is distinct from v.version)`;
   const rows = await sql<{ notice_accepted_at: Date; notice_version: string }[]>`
     select notice_accepted_at, notice_version from profiles where id = ${profileId}`;
   const r = rows[0];

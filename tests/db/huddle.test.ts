@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApi } from '@/lib/api';
-import { loadSession, NOTICE_VERSION, signSession, type Role, type Session } from '@/lib/auth';
+import { acceptNotice, ACCOUNT_TOKEN_PREFIX, loadSession, NOTICE_VERSION, sessionTokenHash, signSession, type Role, type Session } from '@/lib/auth';
 import {
   allExcerpts,
   approveHuddle,
@@ -481,6 +481,29 @@ describe.skipIf(!url)('E6 educator huddle (lib/huddle.ts)', () => {
       expect(other).toMatchObject({ huddleId: h.huddleId, mine: false, status: 'approved_published' });
       await expect(reviseHuddle(sql, guestEdu.session, { huddleId: h.huddleId, revision: 1 }, quiet)).rejects.toBeInstanceOf(HuddleNotFound);
       await expect(listLearnerHuddles(sql, staff.session, quiet)).rejects.toThrow();
+    });
+
+    // L1.2 follow-up (Demo accounts): a self-registered educator must never publish to the unit.
+    it('a demo-account educator’s approved huddle stays private: no learner and no other educator sees it', async () => {
+      const username = `demoedu_${randomUUID().slice(0, 6)}`;
+      const [acct] = await sql<{ profile_id: string }[]>`select profile_id from provision_demo_account('educator'::user_role, ${username}, 'scrypt$test$not$a$real$hash')`;
+      const token = `${ACCOUNT_TOKEN_PREFIX}${randomUUID()}`;
+      await sql`insert into user_sessions (token_hash, profile_id, expires_at) values (${sessionTokenHash(token)}, ${acct!.profile_id}, now() + interval '1 hour')`;
+      await acceptNotice(sql, acct!.profile_id);
+      const demo = (await loadSession(sql, token, 'educator', SECRET))!;
+      expect(demo).toMatchObject({ kind: 'demo_account', isGuest: true, noticeAccepted: true, unitId: westId });
+      const learner = await person('learner', westId);
+      const otherEdu = await person('educator', westId);
+      const staff = await person('educator', westId, false);
+
+      const h = draft(await generateHuddle(sql, demo, alertId, deps(spy())));
+      expect(h.audience).toBe('private');
+      const approved = await approveHuddle(sql, demo, { huddleId: h.huddleId, revision: 1, confirmed: true }, quiet);
+      expect(approved).toMatchObject({ status: 'approved_published', audience: 'private' });
+      expect(await listLearnerHuddles(sql, learner.session, quiet)).toEqual([]);
+      expect(await readHuddleForWarning(sql, otherEdu.session, alertId, quiet)).toBeNull();
+      expect(await readHuddleForWarning(sql, staff.session, alertId, quiet)).toBeNull();
+      await expect(reviseHuddle(sql, otherEdu.session, { huddleId: h.huddleId, revision: 2 }, quiet)).rejects.toBeInstanceOf(HuddleNotFound);
     });
   });
 
