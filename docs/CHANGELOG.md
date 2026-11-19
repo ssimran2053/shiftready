@@ -1404,3 +1404,17 @@ Sim approved building B6 locally after the feature freeze, with five files beyon
 **Not done or not verified.** B6 is not ticked (Sim's manual check). Not pushed; the hosted site and database are unchanged. All 132 seeded items are `standard_sample`, so priority-first order is shown by tests with changed tiers, not in the demo data. Page text has no spec wording and is draft copy. The deck, form answers, feature status and video script still list the queue as Planned, which is true of the hosted site. No `audit_log` row is written for a review (that table records model calls). A first browser attempt at the override did not save (the click was sent while the button was off-screen); the repeat after scrolling saved. Two local test review rows are left in place. Subagent spec review not run.
 
 **E6 (huddle): not started.** The specs require approved policy text (F094, F096, F099, F128) and the lean schema has no policy tables, so a spec-faithful generator would refuse every time. It waits on Sim's decision.
+
+## 2026-11-18 — Submission texts reworded for the review queue; deck rebuilt; S2 and S3 unticked until Sim approves (Sim)
+
+On Sim's instruction the submission texts now describe B6. **They are true of the live site only after B6 is deployed; nothing is pushed.**
+
+- `feature-status.md`: "Educator review queue" is **Partial** (was "Educator review queue for held items", Planned). Basis: confirm or override on seeded synthetic items, saved per educator, no effect on results or warnings; database tests and a local browser check; not yet seen hosted; a learner's held items are not in the queue and stay held; all seeded items are in one tier. Test count 1,252.
+- `form-answers.md` section 2.2: "Built and running:" is now "Built:"; 1,252 tests; "Guest scoring has a daily budget. The educator review queue covers seeded synthetic items only."; "Planned: voice call, policy Q&A and more patients." 1,485 of 1,500 (1,493 if a line break counts as two; was 1,491 and 1,499). The summary (2.1) is unchanged: it does not mention the queue.
+- `deck-content.md` and `build-deck.py`: slide 3 and slide 7 test count; slide 9 human-oversight limit ("The review queue covers seeded synthetic items only; a learner's held items stay held. No clinical review yet"); slide 11 educator row (the dashboard is read-only; "Review queue" confirms or overrides a seeded synthetic item); slide 15 (queue moved to Partial, with what Partial means for it).
+- `video-script.md`: unchanged. It does not mention the queue and shows no review footage.
+
+**Rebuild and checks.** `python build-deck.py` with `python-pptx` 1.0.2 from an earlier scratch environment, template from Sim's Downloads; PowerPoint exported a uniquely named copy (the first export timed out and was repeated). PDF 16 pages, 662,308 bytes. Compared with the PDF at `c5778eb`: only pages 3, 7, 9, 11 and 15 differ; all five viewed as images, nothing overlaps or leaves the page; smallest type 7 pt. No banned wording in `submission/`.
+
+**Open.** S2 and S3 are unticked until Sim approves the five pages and section 2.2. The results page still says "Educator review is not part of this build yet" for held items (`components/results/labels.ts`); that is app text and was not changed. The slide 11 link was not clicked in a PDF viewer.
+

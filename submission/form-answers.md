@@ -1,6 +1,6 @@
 # ShiftReady portal form answers (ticket S3)
 
-Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Approved by Sim on Wed Nov 18, 2026, as fitted to the portal form (section 0), and again later that day with the scoring wording changed after hosted scoring was opened. **Section 2.2 and the deck row were changed later on Nov 18 for the educator review queue and await Sim's approval; they are true of the live site only after that build is deployed.** Not submitted. Source: `submission/feature-status.md`, `docs/CHANGELOG.md`, `submission/backtest/MULTI_SEED.md`. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
@@ -13,10 +13,10 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 | 1 | Challenges | One choice from a list | `[Population Health] Population and Workforce Health Early Warning` |
 | 2 | Solution summary | Text, counter 0/2000 | Section 2.1 (1,987) |
 | 3 | Solution stage | One choice: Idea, Concept validated, Prototype, Pilot-ready, Operating solution | `Prototype` |
-| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,491) |
+| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,485) |
 | 5 | Technology type | Checkboxes: AI agent, Machine learning, Software application, Analytics, Wearable, Sensor, Connected device, Other hardware | `AI agent`, `Software application`, `Analytics` |
 | 6 | Prototype / Deployment Link ("Required if an existing prototype is claimed.") | Text, counter 0/1024 | `https://shiftready-mauve.vercel.app` (35) |
-| 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (661,866 bytes) |
+| 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (662,308 bytes) |
 | 8 | Does any member of your team have a conflict of interest to declare? | Checkboxes, "Select all that apply" | Only the last box: `None. No member of our team has a conflict of interest to declare.` |
 | 9 | Is your solution software-based, hardware-based, or both? | One choice: Software, Hardware, Both software and hardware, Other | `Software` |
 | 10 | Share a link to a short demo video of your solution | Text, counter 0/1024. "viewable by anyone who has it", "under 3 minutes" | To be added after the S4 recording |
@@ -34,7 +34,7 @@ Counted by script on Nov 18 (section 5 gives the method). Limits for the first t
 | Field | Limit | Count | Room left |
 |---|---:|---:|---:|
 | Solution summary | 2,000 | 1,987 | 13 |
-| What has been built during the challenge? | 1,500 | 1,491 | 9 |
+| What has been built during the challenge? | 1,500 | 1,485 | 15 |
 | Prototype / Deployment Link | 1,024 | 35 | 989 |
 | Success measures (section 2.3, not on the form) | none | 652 | n/a |
 | Project title (not on the form) | none | 61 | n/a |
@@ -63,11 +63,11 @@ Synthetic back-test results (10-seed mean): sensitivity 33% (target at least 80%
 ```text
 I am one computer science student, working solo. I built and tested ShiftReady with AI coding assistance and deployed the guest demo. All of the software was written in November 2026; the first commit is dated November 9, 2026. The concept and written specifications came first, in October and early November 2026.
 
-Built and running: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access with a notice, rate limits and a seven-day session; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,231 automated tests, all passing locally on November 18 (measured).
+Built: a Next.js and TypeScript web app on Vercel with a Postgres database on Supabase; the Unit Early Warning rule with small-group suppression; an educator dashboard with an Alert banner and an evidence page; a synthetic Bed 12 chart from a hand-built synthetic FHIR R4 bundle; a typed hand-off that is saved and locked; guest access with a notice, rate limits and a seven-day session; a seeded synthetic unit of 12 learners with incident reports; a back-test harness with a 10-seed summary; and 1,252 automated tests, all passing locally on November 18 (measured).
 
-Partial: hand-off scoring with a Claude model, with quote checks, confidence tiers and dependency rules run by code, and a results page that shows counts, never a grade. Two live scoring results exist, from November 18 (two observations: one local, one on the public site). Guest scoring is on with a daily budget.
+Partial: hand-off scoring with a Claude model, with quote checks, confidence tiers and dependency rules run by code, and a results page that shows counts, never a grade. Two live scoring results exist, from November 18 (two observations: one local, one on the public site). Guest scoring has a daily budget. The educator review queue covers seeded synthetic items only.
 
-Planned, not built: voice escalation call, policy Q&A, more patients, and an educator review queue. Educators can review the evidence behind an Alert. Huddle drafting and approval are planned.
+Planned: voice call, policy Q&A and more patients. Educators can review the evidence behind an Alert. Huddle drafting and approval are planned.
 
 Not done: clinical review of the content. No real patient or hospital data was used.
 ```
@@ -110,7 +110,7 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 | Affiliation | Independent | Sim, Nov 18 |
 | Live URL | `https://shiftready-mauve.vercel.app` | Checked on Nov 18 |
 | Login | None needed. Use "Continue as Guest" for the learner or the educator | Checked on Nov 18 |
-| Deck | `submission/ShiftReady-deck.pdf` | Rebuilt Nov 18 after hosted scoring was opened: 16 pages, 661,866 bytes, limit 5 MB. Approved by Sim on Nov 18 |
+| Deck | `submission/ShiftReady-deck.pdf` | Rebuilt again on Nov 18 for the educator review queue: 16 pages, 662,308 bytes, limit 5 MB. **Awaits Sim's approval** (pages 3, 7, 9, 11 and 15 changed). The PDF approved earlier is in git at `c5778eb` |
 | Video link | to be added | Not recorded yet (ticket S4) |
 
 ## 4. Confirmations
@@ -135,5 +135,5 @@ A script read this file, took the text inside the fenced block that follows each
 | Field | Line breaks in the text |
 |---|---:|
 | Project summary | 8 (1,995 if each counts as two) |
-| What was built during the challenge | 8 (1,499 if each counts as two) |
+| What was built during the challenge | 8 (1,493 if each counts as two) |
 | Success measures (draft) | 4 (656 if each counts as two) |

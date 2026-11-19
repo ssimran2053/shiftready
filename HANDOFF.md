@@ -1,4 +1,4 @@
-# Handoff — Wed Nov 18, 2026 (hosted scoring open and scored once; S2, S3 ticked; B6 built locally, not pushed; S4 and S5 left)
+# Handoff — Wed Nov 18, 2026 (hosted scoring open and scored once; S2, S3 ticked; B6 built locally and texts reworded, not pushed; S2 and S3 await re-approval; S4 and S5 left)
 
 ## 1. Current Objective
 **Phase L5, Submission: Sim's S4 recording, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. **S4, S5, B4 and B5 are unticked; scoring and results stay Partial. B6 (review queue) is built and verified locally (`eafef58`), unticked, not pushed, not on the hosted site. E6 (huddle) is unbuilt and waits on Sim's decision about policy text.**
@@ -15,7 +15,7 @@
 - [VERIFIED on production `317673d`] One hosted score: attempt `97c0b959-…` `succeeded`; 6 covered, 3 partly, 0 missed, 2 held of 11; one generation call, 9.7 s; reserved $0.44, settled $0.0215; results page opened.
 - [VERIFIED on production `a3dbee5`] Judge flow with fresh guests (learner and educator) in a Chrome tab with no session.
 - [VERIFIED] Counts by script: summary 1,987 of 2,000 (1,995 if a line break counts as two); built 1,491 of 1,500 (1,499). Banned-wording `grep` on `submission/`: no hits.
-- [VERIFIED] Deck rebuilt: 16 pages, 661,866 bytes; only pages 4, 6, 7, 8, 11, 15 differ from the earlier PDF; all six viewed as images. Sim approved it; S2 ticked again.
+- [VERIFIED] Deck rebuilt for B6: 16 pages, 662,308 bytes; only pages 3, 7, 9, 11, 15 differ from the PDF at `c5778eb`; all five viewed as images. **S2 and S3 are unticked until Sim approves** (built answer now 1,485 of 1,500, 1,493 if a line break counts as two).
 - [VERIFIED on `c5778eb`, no session] Health 200; guest buttons on `/login`; `/learn` redirects to `/login`.
 - [VERIFIED on `eafef58`, local] B6: `pnpm vitest run` 1,252 passed, 33 files; tsc exit 0; build passed; browser check as a guest educator (CHANGELOG 2026-11-18 B6).
 - [IN PROGRESS] Nothing.
@@ -40,11 +40,11 @@
 
 ## 6. Risks & Failing Checks
 - No failing checks known.
-- A push would deploy B6 to the site judges use, while the deck, form answers, feature status and video script list the queue as Planned. Decide the push and the rewording together.
+- The deck, form answers and feature status now describe B6, which is not deployed. Submit them only after B6 is pushed and seen on the live site, or restore the texts from `c5778eb`.
 - Hosted scoring has run once. Not observed: the retry path, two guests at once, a budget refusal, the other Part B texts.
 - The token count runs before the rate limit and the budget (unmetered requests); Sim did not say whether that is accepted.
 - Slide 8 says provider retention terms are open, while visitor text now goes to the provider.
-- The built answer has 9 characters of room, 1 if a line break counts as two.
+- The built answer has 15 characters of room, 7 if a line break counts as two.
 - A push redeploys production; re-confirm the site before submitting.
 - Test guests and attempts from Claude's checks are left to expire.
 - Deadline Fri Nov 20, 10:29 AM Pacific; submit Thu Nov 19.

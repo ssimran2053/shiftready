@@ -1,6 +1,6 @@
 # ShiftReady feature status (ticket S1)
 
-Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count, and again that day after Sim opened hosted scoring and one hosted score succeeded. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
+Wording approved by Sim on Nov 18, 2026, as committed at `2d08378`; updated later on Nov 18, with Sim's approval, for the hosted guest checks, the huddle sentence and the test count, and again that day after Sim opened hosted scoring and one hosted score succeeded. The educator review queue row was changed later on Nov 18 after the queue was built locally; that row and the test count await Sim's approval and are true of the hosted site only after the build is deployed. REQ-NONFUNC-022, 027, 041; `docs/05b` §11 items 5 and 6. Written Wed Nov 18, 2026, from `PROJECT_STATE.md`, `docs/CHANGELOG.md` and the stored Nov 18 result. The patient charts, seeded learner records and incident reports are synthetic. Clinical content is not clinically reviewed.
 
 Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; what is missing is named), **Planned** (not built).
 
@@ -18,7 +18,7 @@ Tags: **Built** (runs, with the stated evidence), **Partial** (runs in part; wha
 | **Hand-off scoring with a Claude model** | **Partial** | Section 2 |
 | **Results page** | **Partial** | Section 2 |
 | Educator huddle draft and approval | Planned | Educators can review the evidence behind an Alert. Huddle drafting and approval are planned. |
-| Educator review queue for held items | Planned | Not started; held items stay held |
+| Educator review queue | Partial | Educators can confirm a scored item from a seeded synthetic hand-off, or override it with a note. A decision is saved to that educator's own profile and changes no result and no warning. Database tests and a local browser check on Nov 18; not yet seen on the hosted site. Missing: a learner's held items are not in the queue and stay held, and all seeded items are in one tier |
 | Voice escalation call, policy Q&A, Beds 7 and 21, replay mode, tester accounts, SMART on FHIR, weekly digest | Planned | Out of scope until after Nov 20 |
 | Clinical review of content | Not done | All clinical content is labeled "Not clinically reviewed" |
 
@@ -73,7 +73,7 @@ Scope: results, timings, rates and counts of evidence. Navigation details (chart
 | Sensitivity 33% (range 20% to 60%); design target at least 80%; missed | Modeled, 10-seed mean | `submission/backtest/MULTI_SEED.md`; REQ-NONFUNC-019 |
 | Positive predictive value 25%; design target at least 60%; missed | Modeled, 10-seed mean | same |
 | 0.07 false Alerts per 26 control unit-weeks; design target at most 1; met | Modeled, 10-seed mean | same |
-| 1,231 automated tests, all passing | Measured, local, Nov 18 | `pnpm vitest run` |
+| 1,252 automated tests, all passing | Measured, local, Nov 18 | `pnpm vitest run` |
 
 The back-test generator and the alert rule share assumptions. The back-test checks the logic, not real-world prediction.
 
