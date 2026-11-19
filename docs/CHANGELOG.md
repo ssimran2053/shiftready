@@ -1821,3 +1821,12 @@ Sim approved `submission/video-script.md` section 5 as written: a shot of the SB
 ## 2026-11-18 — README for a public repository written (Sim)
 
 `submission/public-repo/README.md`: a project description with the live demo link, for Sim to publish in a separate public repository (this repository stays private). Wording and numbers come from the approved deck, form answers and feature status. After a reviewer's two notes, the synthetic-data sentences say "the demo's seeded patient charts, learner records and incident reports", and the scoring sentences say a submitted hand-off is saved and is sent to Anthropic's Claude API when scoring runs. It names Sim as the author, has no license section and no screenshots. **Not published by Claude; nothing was sent to any public repository.**
+
+## 2026-11-19 — Reviewer's four findings on `7682ffa` checked; all fixes deferred until after Nov 20 (reviewer; no code change)
+
+A reviewer reported four issues, each reproduced locally with synthetic in-memory data. All four were confirmed by reading the code on `61412a9`. No code, test, threshold or submission text changed. They are listed in `docs/KNOWN_ISSUES.md` as R08, K07, R06 (updated) and R09.
+
+- **R08, timestamp tie (REQ-FUNC-077).** Checked read-only: the seed validator rejects a repeated learner and the Bed 12 roster has 12 rows, 12 learners and no shared timestamp, so the seeded demo cannot hold a tie. The hosted database was not queried. Rule for the later fix: latest submission at full PostgreSQL precision, then the greatest attempt id on an exact tie.
+- **R06, raw episode count, and R09, latency with no incidents (REQ-FUNC-105 to 107).** Recomputed in memory for 10 seeds × 4 modes on `61412a9`: raw and reported episode counts are equal in all 40 runs, the 10 full-data runs give 96 false Alert episodes as published, and every seed has incidents (latency median 36 to 37 h, maximum 72 h). No submitted value is affected.
+- **K07, rejected output not kept (REQ-FUNC-113).** A digest and length until D4 is settled is the reviewer's recommendation. Sim has not decided it and nothing is built.
+- S4 and S5 stay on the critical path.
