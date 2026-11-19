@@ -1809,3 +1809,7 @@ Also: one pointer in `HANDOFF.md` section 4 corrected (where the new code sits i
 ## 2026-11-18 — Sim approved the test count of 1,410 and the rebuilt deck; S2 and S3 stand (Sim)
 
 Sim approved the rebuilt deck (pages 3 and 7, the number only; 16 pages, 663,731 bytes) and the same number in the form answers and feature status. S2 and S3 stay ticked on these texts. **Still not approved:** `submission/video-script.md` section 5 (the two caption-only shots) and the two sentences added to `feature-status.md` for SBAR sections and the private preview. Left: that approval, Sim's S4 recording, then S5.
+
+## 2026-11-18 — Sim approved the two feature-status sentences for SBAR sections and the private preview (Sim)
+
+Sim approved, as written, the sentence added to the typed hand-off row and the sentence added to the educator huddle row of `submission/feature-status.md`. The "not yet approved" markers were removed and the approval is noted in the file's header. **Still not approved:** `submission/video-script.md` section 5 (the two caption-only shots). Left: that decision, Sim's S4 recording, then S5.

@@ -15,7 +15,7 @@
 - [VERIFIED on the live site, `11d1163`] Vercel status `success`; `/api/health` and `/login` 200; guest learner: notice, chart, SBAR sections typed and restored after a reload, nothing submitted; guest educator: Alert, Watch, drill-down, "Draft huddle" button. No console errors.
 - [VERIFIED by page text compare and by viewing pages 3 and 7] Deck rebuilt for the test count only: 16 pages, 663,731 bytes; nothing else differs from the approved PDF.
 - [IN PROGRESS] Nothing.
-- [BLOCKED on Sim] Approval of `submission/video-script.md` section 5 and the two added sentences in `feature-status.md`; the S4 recording and link; S5 and any personal attestation.
+- [BLOCKED on Sim] Approval of `submission/video-script.md` section 5 (the two feature-status sentences were approved late on Nov 18); the S4 recording and link; S5 and any personal attestation.
 
 ## 4. Modified & Key Files
 - `components/handoff/sbar.ts` (123 lines): join, exact split, kept boxes (`SbarPair`), stored style.
