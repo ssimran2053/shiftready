@@ -1,5 +1,5 @@
 // Ticket E5 (REQ-FUNC-084, 086, 087, 089, 090, 125). The educator's own unit, from the stored snapshot.
-// Read-only: nothing is evaluated or written here. The unit comes from the session, never from the request.
+// Read-only: nothing is evaluated or written here. B6 adds the link to the review queue. The unit comes from the session, never from the request.
 import Link from 'next/link';
 import { EducatorDashboard, SuppressedUnit, WarningNotice } from '@/components/educator/EducatorDashboard';
 import { NO_APPLICABLE_KEY } from '@/components/educator/labels';
@@ -22,6 +22,11 @@ export default async function EducatorPage() {
         <p className="eyebrow">Unit Early Warning</p>
         <h1>Educator dashboard</h1>
         <p>{session.isGuest ? 'You are signed in as a guest educator. This view is read-only.' : 'This view is read-only.'}</p>
+        <p className="page-actions">
+          <Link className="button button--secondary" href="/educator/review">
+            Review queue
+          </Link>
+        </p>
       </header>
       {warnings.status !== 'ok' ? (
         <WarningNotice title="Unit Early Warning" message={WARNINGS_UNAVAILABLE} />
