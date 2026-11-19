@@ -108,7 +108,9 @@ describe.skipIf(!url)('B6 educator review queue (lib/reviews.ts)', () => {
     (
       await sql<{ id: string }[]>`
         select fi.id from feedback_items fi join feedback f on f.id = fi.feedback_id join attempts a on a.id = f.attempt_id
-         where a.is_synthetic_seed and fi.verdict = ${verdict}::verdict order by fi.id offset ${offset} limit 1`
+          join profiles p on p.id = a.learner_id
+         -- 4-West only: the extra seeded 3 North item has a random id and could otherwise sort first (seen once, Nov 18).
+         where a.is_synthetic_seed and p.unit_id = ${westId} and fi.verdict = ${verdict}::verdict order by fi.id offset ${offset} limit 1`
     )[0]!.id;
 
   beforeAll(async () => {
