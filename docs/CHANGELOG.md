@@ -1245,3 +1245,7 @@ Commits `cc709fe`, `8d15bc8`, `51559d8`. Tickets S3 and S2; REQ-NONFUNC-022, 027
 **Measured.** PDF 16 pages, 661,177 bytes (limit 5 MB). Page text compared with the previous build: only pages 2, 8, 13 and 14 differ, each as intended. Pages 2, 13 and 14 viewed as images: no overlap, nothing off the page. No "CONFIRM" or "Draft" text on any page. Page 11 links to `https://shiftready-mauve.vercel.app`. `pnpm tsc --noEmit` exit 0, `pnpm vitest run` 1,231 passed (31 files) and `pnpm build` passed, on the same code.
 
 **Still open (Sim).** Provider retention terms: not answered; slide 8 keeps "open until verified" and makes no claim, now without the marker. Whether Sim's name may appear only on slides 2 and 13. The country and age wording against the portal's own fields; the portal's field list, limits and challenge window; clicking the slide 11 link in a PDF viewer. S2 and S3 are ticked only after Sim approves the final PDF and the form text. No push.
+
+## 2026-11-18 — S2 ticked: Sim approved the final deck PDF (Sim)
+
+Sim approved `submission/ShiftReady-deck.pdf` (`3d4475f`; 16 pages, 661,177 bytes; slide 11 has the guest instructions). S2 is ticked with an Evidence Log row. S3, S4 and S5 stay unticked. Not pushed.
