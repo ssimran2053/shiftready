@@ -1473,3 +1473,24 @@ Sim reported text touching the card border on the hand-off part. The "Hand-off" 
 **Checks.** `pnpm tsc --noEmit` exit 0; `pnpm vitest run --project unit` 944 passed; `pnpm build` passed. Browser, local dev server at 553 px with the existing guest sessions: the hand-off card measures 24 px padding; the results page and the scenario page show the navigation as a top bar and do not scroll sideways. A script looked on `/learn`, the scenario page, the results page, `/educator`, `/educator/review`, the drill-down, `/limitations` and `/login` for any bordered box whose text starts at its border, and found none.
 
 **Not verified.** The hand-off editor after "Start hand-off" (not clicked, so no attempt was created); it sits inside the same padded card. Database tests not run.
+
+## 2026-11-18 — Layout pieces from the redesigned-flows zip, and a filter on the review queue; local only (Sim)
+
+Sim sent a second zip, `ShiftReady-redesigned-flows.zip` (the repo at `f326b39` plus the first copy's restyle and new layout work), chose five layout pieces from it, and asked for a way to filter the review queue by result. No ticket; UI only; after the feature freeze, on Sim's instruction. Each piece was rebuilt on the current tokens and the current sidebar; no file was copied from the zip.
+
+**Taken.**
+- **Chart and hand-off side by side** (`app/(learner)/learn/scenarios/[id]/page.tsx`): at 1200 px and wider the hand-off card sits beside the chart and stays in view while the chart scrolls. Narrower, the order is as before and a "Go to hand-off" link appears above the chart. The chart comes first in the page order in both. No chart line is marked or highlighted.
+- **Review queue header** (`components/educator/ReviewQueue.tsx`): the reviewed count as a number and a progress bar beside the intro; the "You have reviewed N of M items." line is kept. Items are in two columns where there is room.
+- **Practice guide** (`app/(learner)/learn/page.tsx`): three steps beside the scenario list. The third step reads "When a result is ready, open it from your submitted hand-offs on this page." (the zip said "When scoring is available").
+- **Results count tiles**: the number is above its label and larger. Colours and counts unchanged; still counts, never a single score.
+- **Scenario card**: an icon strip, and "Open chart" is the filled button.
+
+**New: filter by original result.** Buttons above the queue: All, Missed, Partly covered, Covered, Not counted, each with its count; a result with no items is disabled. One is active at a time. "Showing N of M items." is announced. A filtered-out item is hidden, not removed, so a decision saved on it is still shown when it returns. The filter is in the browser only: it reads the items the page already holds, sends nothing, and changes no stored row. The reviewed count is always for the whole queue.
+
+**Not taken from the zip.** Its sidebar and top bar (both roles' links for everyone), its palette (Alert and Missed in amber), and its drill-down redesign with new wording (two existing tests fail against it unless their expectations are edited). Correction to the entry two above: the review queue already shows key item labels to guest educators, so cue names on the drill-down would not be a new exposure; K12 stays open as Sim's decision, and it needs a change in `lib/warning/load.ts`.
+
+**Checks.** `pnpm tsc --noEmit` exit 0. `pnpm vitest run --project unit`: 947 passed, 24 files (944 before; 3 new filter tests in `review-queue.test.ts`). `pnpm build` passed. Browser, local dev server at 1360 px with the existing guest sessions: the hand-off card is sticky at 16 px from the top with the chart scrolled; the practice guide, scenario card and results tiles render; the review queue shows 2 / 132 and the five filter buttons (132, 9, 1, 104, 18); choosing Missed leaves 9 of 132 items visible, all "Missed", under "Standard sample (9)"; no console errors. The zip itself was viewed by overlaying its files on `f326b39` in the working tree and was then discarded; `main` was confirmed clean afterwards.
+
+**Not verified.** These screens narrower than 1200 px in the running app. The hand-off editor in the side column ("Start hand-off" not clicked). Saving a decision while a filter is on. Database tests not run.
+
+**Open.** Not pushed. The chart page, learner page, results tiles and review queue now differ from the deck screenshots and the planned video. Test count in the submission texts (1,252) would now be 1,263 if the database tests still pass.

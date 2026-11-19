@@ -30,11 +30,19 @@ export default async function ScenarioPage({ params }: { params: Promise<{ id: s
         <h1>{chart.title}</h1>
         <p>{READ_THE_CHART}</p>
       </header>
-      <ChartView patientName={chart.patientName} lines={chart.lines} />
-      <section className="surface detail-section" aria-labelledby="handoff-title">
-        <h2 id="handoff-title">Hand-off</h2>
-        {chart.type === 'handoff' ? <HandoffPanel scenarioId={chart.id} profileId={session.profileId} openAttemptId={openAttemptId} /> : null}
-      </section>
+      {/* UI only (no ticket): on a wide screen the hand-off sits beside the chart and stays in view. */}
+      {chart.type === 'handoff' ? (
+        <a className="jump-handoff" href="#handoff-title">
+          Go to hand-off
+        </a>
+      ) : null}
+      <div className="chart-workspace">
+        <ChartView patientName={chart.patientName} lines={chart.lines} />
+        <section className="surface detail-section handoff-composer" aria-labelledby="handoff-title">
+          <h2 id="handoff-title">Hand-off</h2>
+          {chart.type === 'handoff' ? <HandoffPanel scenarioId={chart.id} profileId={session.profileId} openAttemptId={openAttemptId} /> : null}
+        </section>
+      </div>
       <p className="page-actions">
         <Link href="/learn">Back to scenarios</Link> · <Link href="/limitations">Limits and assumptions</Link>
       </p>

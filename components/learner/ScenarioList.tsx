@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { NO_SCENARIOS, OPEN_CHART, scenarioHref } from '@/components/learner/labels';
 import { NotReviewedBadge } from '@/components/shared/NotReviewedBadge';
 import { SyntheticBanner } from '@/components/shared/SyntheticBanner';
+import { StateIcon } from '@/components/ui/StateIcon';
 import type { ScenarioSummary } from '@/lib/scenarios';
 
 export function ScenarioList({ unitName, scenarios }: { unitName: string; scenarios: readonly ScenarioSummary[] }) {
@@ -22,13 +23,16 @@ export function ScenarioList({ unitName, scenarios }: { unitName: string; scenar
         <div className="scenario-grid">
           {scenarios.map((scenario) => (
             <article className="surface scenario-card" key={scenario.id}>
+              <div className="scenario-illustration" aria-hidden="true">
+                <StateIcon name="chart" />
+              </div>
               <div>
                 <NotReviewedBadge />
                 <h3>{scenario.title}</h3>
                 <p>{scenario.patientName}</p>
                 <p className="muted-text">{unitName}</p>
               </div>
-              <Link className="button button--secondary" href={scenarioHref(scenario.id)}>
+              <Link className="button button--primary" href={scenarioHref(scenario.id)}>
                 {OPEN_CHART}
               </Link>
             </article>

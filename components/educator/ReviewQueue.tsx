@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import { VERDICT_LABEL, SBAR_LABEL, CRITICAL } from '@/components/results/labels';
 import type { SbarSection } from '@/lib/results';
-import { NOTE_MAX_CHARS, OVERRIDE_VERDICTS, TIER_ORDER, type MyReview, type OverrideVerdict, type QueueItem, type TriageTier } from '@/lib/reviews-shared';
+import { NOTE_MAX_CHARS, OVERRIDE_VERDICTS, TIER_ORDER, type MyReview, type OverrideVerdict, type QueueItem, type TriageTier, type Verdict } from '@/lib/reviews-shared';
 
 export const REVIEW_QUEUE = 'Review queue';
 export const TIER_LABEL: Readonly<Record<TriageTier, string>> = {
@@ -28,9 +28,23 @@ export const attemptLabel = (n: number): string => `Seeded hand-off ${n}`;
 export const decisionLine = (r: Pick<MyReview, 'decision' | 'overrideVerdict'>): string =>
   r.decision === 'confirm' || r.overrideVerdict === null ? 'Your decision: confirmed' : `Your decision: changed to ${VERDICT_LABEL[r.overrideVerdict]}`;
 
+
+/** Filter by the original result (UI only, no ticket). Most serious first; "all" shows everything. */
+export type ResultFilter = 'all' | Verdict;
+export const FILTER_ORDER: readonly Verdict[] = ['missed', 'partial', 'covered', 'blocked_by_unrecognized_cue'];
+export const FILTER_ALL = 'All';
+export const FILTER_LABEL = 'Filter by original result';
+export const matchesFilter = (item: Pick<QueueItem, 'verdict'>, filter: ResultFilter): boolean => filter === 'all' || item.verdict === filter;
+export function verdictCounts(items: readonly Pick<QueueItem, 'verdict'>[]): Record<Verdict, number> {
+  const counts: Record<Verdict, number> = { covered: 0, partial: 0, missed: 0, blocked_by_unrecognized_cue: 0 };
+  for (const i of items) counts[i.verdict] += 1;
+  return counts;
+}
+export const showingLine = (shown: number, total: number): string => `Showing ${shown} of ${total} items.`;
+
 type Saved = Pick<MyReview, 'decision' | 'overrideVerdict' | 'note'>;
 
-function ReviewItem({ item, onSaved }: { item: QueueItem; onSaved: (had: boolean) => void }) {
+function ReviewItem({ item, hidden, onSaved }: { item: QueueItem; hidden: boolean; onSaved: (had: boolean) => void }) {
   const [mine, setMine] = useState<Saved | null>(item.myReview);
   const [open, setOpen] = useState(false);
   const choices = OVERRIDE_VERDICTS.filter((v) => v !== item.verdict);
@@ -76,7 +90,7 @@ function ReviewItem({ item, onSaved }: { item: QueueItem; onSaved: (had: boolean
   const noteId = `note-${item.itemId}`;
   const verdictId = `verdict-${item.itemId}`;
   return (
-    <li className="surface review-item">
+    <li className="surface review-item" hidden={hidden}>
       <p className="review-item__meta">
         <span className="review-chip">{TIER_LABEL[item.tier]}</span>
         {item.critical ? <span className="review-chip review-chip--critical">{CRITICAL}</span> : null}
@@ -138,30 +152,64 @@ function ReviewItem({ item, onSaved }: { item: QueueItem; onSaved: (had: boolean
 
 export function ReviewQueue({ items, reviewed, isGuest }: { items: QueueItem[]; reviewed: number; isGuest: boolean }) {
   const [done, setDone] = useState(reviewed);
+  const [filter, setFilter] = useState<ResultFilter>('all');
+  const counts = verdictCounts(items);
+  const shown = items.filter((i) => matchesFilter(i, filter)).length;
   return (
     <section className="review-queue" aria-labelledby="review-queue-title">
-      <div className="surface detail-section">
-        <h2 id="review-queue-title">{REVIEW_QUEUE}</h2>
-        <p>{QUEUE_INTRO}</p>
-        <p>
-          {QUEUE_EFFECT}
-          {isGuest ? ` ${QUEUE_GUEST}` : ''}
-        </p>
-        <p role="status">{items.length === 0 ? QUEUE_EMPTY : reviewedLine(done, items.length)}</p>
+      <div className="surface detail-section review-overview">
+        <div>
+          <h2 id="review-queue-title">{REVIEW_QUEUE}</h2>
+          <p>{QUEUE_INTRO}</p>
+          <p>
+            {QUEUE_EFFECT}
+            {isGuest ? ` ${QUEUE_GUEST}` : ''}
+          </p>
+        </div>
+        <div className="review-progress">
+          {items.length > 0 ? (
+            <>
+              <strong aria-hidden="true">
+                {done}
+                <small> / {items.length}</small>
+              </strong>
+              <progress aria-label="Items reviewed" value={done} max={items.length} />
+            </>
+          ) : null}
+          <p role="status">{items.length === 0 ? QUEUE_EMPTY : reviewedLine(done, items.length)}</p>
+        </div>
       </div>
+      {items.length > 0 ? (
+        <div className="review-filter" role="group" aria-label={FILTER_LABEL}>
+          <span className="review-filter__label">{FILTER_LABEL}</span>
+          <button type="button" className="review-filter__button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            {FILTER_ALL} ({items.length})
+          </button>
+          {FILTER_ORDER.map((v) => (
+            <button key={v} type="button" className="review-filter__button" aria-pressed={filter === v} disabled={counts[v] === 0} onClick={() => setFilter(v)}>
+              {VERDICT_LABEL[v]} ({counts[v]})
+            </button>
+          ))}
+          <p className="review-filter__status muted-text" role="status">
+            {showingLine(shown, items.length)}
+          </p>
+        </div>
+      ) : null}
       {TIER_ORDER.map((tier) => {
         const group = items.filter((i) => i.tier === tier);
         if (group.length === 0) return null;
+        const visible = group.filter((i) => matchesFilter(i, filter)).length;
         return (
-          <div key={tier}>
+          // A filtered-out item is hidden, not removed, so a decision saved on it is still shown when it returns.
+          <div key={tier} hidden={visible === 0}>
             <div className="section-heading">
               <h2>
-                {TIER_LABEL[tier]} ({group.length})
+                {TIER_LABEL[tier]} ({visible})
               </h2>
             </div>
             <ol className="review-list">
               {group.map((item) => (
-                <ReviewItem key={item.itemId} item={item} onSaved={(had) => (had ? undefined : setDone((d) => d + 1))} />
+                <ReviewItem key={item.itemId} item={item} hidden={!matchesFilter(item, filter)} onSaved={(had) => (had ? undefined : setDone((d) => d + 1))} />
               ))}
             </ol>
           </div>

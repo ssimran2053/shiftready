@@ -5,7 +5,21 @@ import path from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { attemptLabel, decisionLine, QUEUE_EFFECT, QUEUE_EMPTY, QUEUE_GUEST, QUEUE_INTRO, ReviewQueue, reviewedLine, TIER_LABEL } from '@/components/educator/ReviewQueue';
+import {
+  attemptLabel,
+  decisionLine,
+  FILTER_ORDER,
+  matchesFilter,
+  QUEUE_EFFECT,
+  QUEUE_EMPTY,
+  QUEUE_GUEST,
+  QUEUE_INTRO,
+  ReviewQueue,
+  reviewedLine,
+  showingLine,
+  TIER_LABEL,
+  verdictCounts,
+} from '@/components/educator/ReviewQueue';
 import type { QueueItem } from '@/lib/reviews';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -65,6 +79,41 @@ describe('ReviewQueue', () => {
   it('uses counts and labels only: no grade wording', () => {
     const out = html([item({}), item({ itemId: 'x', verdict: 'covered' })]);
     expect(out).not.toMatch(/\b(pass|passed|fail|failed|score of|grade)\b/i);
+  });
+});
+
+describe('ReviewQueue filter by original result (UI only)', () => {
+  const mixed = [
+    item({ itemId: 'a', verdict: 'missed' }),
+    item({ itemId: 'b', verdict: 'missed' }),
+    item({ itemId: 'c', verdict: 'covered' }),
+    item({ itemId: 'd', verdict: 'blocked_by_unrecognized_cue' }),
+  ];
+
+  it('counts items per original result and matches one result or all', () => {
+    expect(verdictCounts(mixed)).toEqual({ missed: 2, partial: 0, covered: 1, blocked_by_unrecognized_cue: 1 });
+    expect(mixed.filter((i) => matchesFilter(i, 'all'))).toHaveLength(4);
+    expect(mixed.filter((i) => matchesFilter(i, 'missed')).map((i) => i.itemId)).toEqual(['a', 'b']);
+    expect(mixed.filter((i) => matchesFilter(i, 'partial'))).toHaveLength(0);
+    expect([...FILTER_ORDER].sort()).toEqual(['blocked_by_unrecognized_cue', 'covered', 'missed', 'partial']);
+  });
+
+  it('renders a button per result with its count, All pressed first, and an empty result disabled', () => {
+    const out = html(mixed);
+    expect(out).toMatch(/<button[^>]*aria-pressed="true"[^>]*>All \(<!-- -->4<!-- -->\)<\/button>|<button[^>]*aria-pressed="true"[^>]*>All \(4\)<\/button>/);
+    const plain = out.replace(/<!-- -->/g, '');
+    expect(plain).toContain('>Missed (2)</button>');
+    expect(plain).toContain('>Covered (1)</button>');
+    expect(plain).toContain('>Not counted (1)</button>');
+    expect(plain).toMatch(/<button[^>]*disabled=""[^>]*>Partly covered \(0\)<\/button>/);
+    expect(plain).toContain(showingLine(4, 4));
+    expect(plain.match(/aria-pressed="true"/g)).toHaveLength(1);
+    // Nothing is hidden before a filter is chosen.
+    expect(plain).not.toMatch(/<li[^>]*hidden/);
+  });
+
+  it('shows no filter when the queue is empty', () => {
+    expect(html([])).not.toContain('Filter by original result');
   });
 });
 

@@ -1650,3 +1650,242 @@ textarea:focus-visible {
     white-space: nowrap;
   }
 }
+
+/* Layout work taken from the redesigned-flows zip, on the current tokens, plus the review filter (no ticket, UI only). */
+.jump-handoff {
+  justify-self: start;
+}
+
+#handoff-title {
+  scroll-margin-top: var(--space-4);
+}
+
+.chart-workspace,
+.practice-layout {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.chart-workspace > *,
+.practice-layout > * {
+  min-width: 0;
+}
+
+.handoff-composer {
+  border-top: 4px solid var(--accent);
+}
+
+.handoff-composer .handoff-panel {
+  justify-items: stretch;
+}
+
+.handoff-composer .button {
+  justify-self: start;
+}
+
+.practice-layout .scenario-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.practice-guide {
+  padding: var(--space-5);
+  background: var(--surface-subtle);
+}
+
+.practice-guide h2 {
+  font-size: 1.25rem;
+}
+
+.practice-steps {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  list-style: none;
+  counter-reset: step;
+}
+
+.practice-steps li {
+  padding-block: var(--space-3);
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  column-gap: var(--space-3);
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.practice-steps li::before {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  content: counter(step);
+}
+
+.practice-steps span {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.scenario-illustration {
+  width: 100%;
+  height: 6rem;
+  margin-bottom: var(--space-4);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.scenario-illustration .status-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.scenario-card .button {
+  margin-top: auto;
+}
+
+.results-count {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.results-count dd {
+  margin: 0;
+  font-size: 2.25rem;
+}
+
+.review-overview {
+  display: grid;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.review-overview p {
+  margin-block: var(--space-2);
+}
+
+.review-progress {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.review-progress strong {
+  display: block;
+  font-size: 2.75rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-progress small {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.review-progress progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--accent);
+}
+
+.review-progress p {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+}
+
+.review-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.review-filter__label {
+  margin-right: var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.review-filter__button {
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--surface);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.review-filter__button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: var(--surface-subtle);
+}
+
+.review-filter__button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: #ffffff;
+  background: var(--accent);
+}
+
+.review-filter__button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.review-filter__status {
+  width: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.review-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+}
+
+.review-item[hidden] {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .chart-workspace {
+    grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr);
+  }
+
+  .practice-layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+  }
+
+  .jump-handoff {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 700px) {
+  .handoff-composer {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+  }
+}
+
+@media (min-width: 800px) {
+  .review-overview {
+    grid-template-columns: minmax(0, 1.6fr) minmax(14rem, 1fr);
+  }
+}

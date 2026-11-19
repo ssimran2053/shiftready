@@ -27,7 +27,27 @@ export default async function LearnPage() {
             : `You are signed in as a learner on ${unitName} (synthetic unit).`}
         </p>
       </header>
-      <ScenarioList unitName={unitName} scenarios={scenarios} />
+      {/* UI only (no ticket): the three steps of a practice session, beside the list on a wide screen. */}
+      <div className="practice-layout">
+        <ScenarioList unitName={unitName} scenarios={scenarios} />
+        <aside className="surface practice-guide" aria-labelledby="practice-guide-title">
+          <h2 id="practice-guide-title">Your practice session</h2>
+          <ol className="practice-steps">
+            <li>
+              <strong>Read the chart</strong>
+              <span>Open a scenario and review the patient information.</span>
+            </li>
+            <li>
+              <strong>Give your hand-off</strong>
+              <span>Write what you would tell the incoming nurse.</span>
+            </li>
+            <li>
+              <strong>Review your feedback</strong>
+              <span>When a result is ready, open it from your submitted hand-offs on this page.</span>
+            </li>
+          </ol>
+        </aside>
+      </div>
       <RecentAttempts attempts={attempts} />
       <p className="page-actions">
         <Link href="/limitations">Limits and assumptions</Link> · <Link href="/login">Back to sign-in</Link>
