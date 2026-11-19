@@ -40,6 +40,7 @@ import {
   HUDDLE_PAUSED,
   HUDDLE_POLICY_CHANGED,
   HUDDLE_STALE_REVISION,
+  learnerHuddleContent,
   QUESTION_OPTIONS,
   QUESTION_STEPS,
   type ContentProblem,
@@ -643,17 +644,7 @@ export async function listLearnerHuddles(db: Db, session: Session, overrides: Pa
   if (session.role !== 'learner' || !session.noticeAccepted || !session.unitId) throw new HuddleAccessError('Unit huddles need a learner session with the notice accepted.');
   return (await huddleRows(db, { unitId: session.unitId }))
     .filter((r) => r.summary_json.audience === 'unit' && r.status === 'approved_published' && r.summary_json.state === 'ready' && r.approved_at !== null && !isStale(r, d))
-    .map((r): LearnerHuddle => {
-      const s = r.summary_json;
-      const policies = s.citations.filter((c, i, all) => all.findIndex((o) => o.policyId === c.policyId && o.version === c.version) === i);
-      return {
-        huddleId: r.id,
-        approvedAt: r.approved_at!.toISOString(),
-        script: s.script,
-        questions: s.questions.map((q) => ({ step: q.step, stem: q.stem, options: [...q.options] })),
-        citations: policies.map((c) => ({ policyId: c.policyId, title: c.title, version: c.version, effectiveDate: c.effectiveDate })),
-      };
-    });
+    .map((r): LearnerHuddle => ({ huddleId: r.id, approvedAt: r.approved_at!.toISOString(), ...learnerHuddleContent(r.summary_json) }));
 }
 
 // ---------------------------------------------------------------------------

@@ -19,11 +19,16 @@ import {
   HUDDLE_MAX_WORDS,
   HUDDLE_NEEDS_REREVIEW,
   HUDDLE_NO_POLICY,
+  HUDDLE_PREVIEW_HIDE,
+  HUDDLE_PREVIEW_LABEL,
+  HUDDLE_PREVIEW_SHOW,
+  learnerHuddleContent,
   QUESTION_STEP_LABEL,
   type EducatorHuddle,
   type HuddleCitation,
   type HuddleQuestion,
 } from '@/lib/huddle-shared';
+import { LearnerHuddleCard, UNIT_HUDDLES_HEADING } from '@/components/learner/UnitHuddles';
 
 export const HUDDLE_INTRO =
   'Draft a short pre-shift huddle on the missed cue. The draft is written by an AI model from the chart line, the key item and approved mock policy text only. You edit and approve it.';
@@ -97,6 +102,28 @@ function HuddleText({ huddle }: { huddle: EducatorHuddle }) {
   );
 }
 
+/**
+ * D11 preview (Sim, Nov 19, 2026): the owner's private huddle through the learner-facing display. It is
+ * drawn in this browser from the huddle already on the page: no request, nothing published, and D11 is
+ * unchanged, so no learner and no other educator can see it.
+ */
+export function LearnerPreview({ script, questions, citations }: { script: string; questions: HuddleQuestion[]; citations: HuddleCitation[] }) {
+  return (
+    <section id="huddle-preview" className="huddle-preview" aria-labelledby="huddle-preview-title">
+      <p className="group-label status-with-icon huddle-label" role="note">
+        {HUDDLE_PREVIEW_LABEL}
+      </p>
+      <h4 id="huddle-preview-title">{UNIT_HUDDLES_HEADING}</h4>
+      <p className="group-label status-with-icon huddle-label" role="note">
+        {HUDDLE_CONTENT_LABEL}
+      </p>
+      <div className="huddle-readonly">
+        <LearnerHuddleCard huddle={learnerHuddleContent({ script, questions, citations })} />
+      </div>
+    </section>
+  );
+}
+
 export function HuddleEditor({ warningId, initial, isGuest, demoAccount = false }: { warningId: string; initial: EducatorHuddle | null; isGuest: boolean; demoAccount?: boolean }) {
   const [huddle, setHuddle] = useState<EducatorHuddle | null>(initial);
   const [script, setScript] = useState(initial?.script ?? '');
@@ -105,6 +132,7 @@ export function HuddleEditor({ warningId, initial, isGuest, demoAccount = false 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [preview, setPreview] = useState(false);
   /** One request at a time, even for two clicks in the same frame. */
   const inFlight = useRef(false);
 
@@ -191,6 +219,13 @@ export function HuddleEditor({ warningId, initial, isGuest, demoAccount = false 
       {HUDDLE_NEEDS_REREVIEW}
     </p>
   ) : null;
+  /** Only the owner of a private huddle gets the preview; a unit huddle is on `/learn` itself once approved. */
+  const canPreview = huddle.mine && huddle.audience === 'private';
+  const previewButton = canPreview ? (
+    <button type="button" className="button button--secondary" aria-expanded={preview} aria-controls="huddle-preview" onClick={() => setPreview(!preview)}>
+      {preview ? HUDDLE_PREVIEW_HIDE : HUDDLE_PREVIEW_SHOW}
+    </button>
+  ) : null;
 
   if (!huddle.mine || approved) {
     return (
@@ -215,7 +250,9 @@ export function HuddleEditor({ warningId, initial, isGuest, demoAccount = false 
               <button type="button" className="button button--secondary" disabled={busy} onClick={() => act('/revise', 'POST', {})}>
                 {HUDDLE_REVISE}
               </button>
+              {previewButton}
             </div>
+            {canPreview && preview ? <LearnerPreview script={huddle.script} questions={huddle.questions} citations={huddle.citations} /> : null}
           </>
         ) : null}
       </div>
@@ -302,7 +339,9 @@ export function HuddleEditor({ warningId, initial, isGuest, demoAccount = false 
             {HUDDLE_REVISE}
           </button>
         ) : null}
+        {previewButton}
       </div>
+      {canPreview && preview ? <LearnerPreview script={script} questions={questions} citations={huddle.citations} /> : null}
 
       <div className="huddle-approve">
         <label className="huddle-confirm" htmlFor="huddle-confirm">

@@ -99,6 +99,27 @@ export type LearnerHuddle = {
   citations: LearnerCitation[];
 };
 
+/** The part of a huddle a learner's page shows: the script, the questions and the cited policies. */
+export type LearnerHuddleContent = Pick<LearnerHuddle, 'script' | 'questions' | 'citations'>;
+
+/**
+ * The one mapping from a stored huddle to what a learner is shown: no answer index, no cue label, no
+ * excerpt record, each cited policy version once. Used for `/learn` and for the educator's private preview.
+ */
+export function learnerHuddleContent(h: { script: string; questions: readonly HuddleQuestion[]; citations: readonly HuddleCitation[] }): LearnerHuddleContent {
+  const policies = h.citations.filter((c, i, all) => all.findIndex((o) => o.policyId === c.policyId && o.version === c.version) === i);
+  return {
+    script: h.script,
+    questions: h.questions.map((q) => ({ step: q.step, stem: q.stem, options: [...q.options] })),
+    citations: policies.map((c) => ({ policyId: c.policyId, title: c.title, version: c.version, effectiveDate: c.effectiveDate })),
+  };
+}
+
+/** D11 preview (Sim, Nov 19, 2026): shown only to the educator who owns a private huddle. */
+export const HUDDLE_PREVIEW_SHOW = 'Preview learner view';
+export const HUDDLE_PREVIEW_HIDE = 'Hide learner view';
+export const HUDDLE_PREVIEW_LABEL = 'Private preview · Only you can see this huddle.';
+
 export function countWords(s: string): number {
   const t = s.trim();
   return t === '' ? 0 : t.split(/\s+/u).length;

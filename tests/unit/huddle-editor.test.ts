@@ -14,6 +14,7 @@ import {
   HUDDLE_REVISE,
   HUDDLE_SAVE,
   HuddleEditor,
+  LearnerPreview,
   wordLine,
 } from '@/components/educator/HuddleEditor';
 import {
@@ -25,6 +26,9 @@ import {
   HUDDLE_CONFIRM_TEXT,
   HUDDLE_CONTENT_LABEL,
   HUDDLE_NEEDS_REREVIEW,
+  HUDDLE_PREVIEW_LABEL,
+  HUDDLE_PREVIEW_SHOW,
+  learnerHuddleContent,
   type EducatorHuddle,
 } from '@/lib/huddle-shared';
 
@@ -150,6 +154,59 @@ describe('HuddleEditor', () => {
     expect(text(html)).toContain(HUDDLE_OTHER_EDUCATOR);
     expect(text(html)).toContain(HUDDLE_APPROVED_UNIT);
     expect(html).not.toMatch(/<button|<textarea/);
+  });
+});
+
+// D11 preview (Sim, Nov 19, 2026). The click is covered by the local browser check.
+describe('private preview of the learner view', () => {
+  const button = new RegExp(`<button[^>]*aria-controls="huddle-preview"[^>]*>${HUDDLE_PREVIEW_SHOW}</button>`);
+
+  it('is offered to the owner of a private huddle, as a draft and once approved, and starts closed', () => {
+    for (const h of [huddle(), huddle({ status: 'approved_published', approvedAt: '2026-11-19T20:00:00.000Z' })]) {
+      const html = render(h);
+      expect(html).toMatch(button);
+      expect(html).toContain('aria-expanded="false"');
+      expect(text(html)).not.toContain(HUDDLE_PREVIEW_LABEL);
+    }
+  });
+
+  it('is not offered on a unit huddle, on another educator\u2019s huddle, or before a draft exists', () => {
+    expect(render(huddle({ audience: 'unit' }), false)).not.toMatch(/huddle-preview/);
+    expect(render(huddle({ mine: false, audience: 'unit', status: 'approved_published' }))).not.toMatch(/huddle-preview/);
+    expect(render(null)).not.toMatch(/huddle-preview/);
+    expect(render(huddle({ state: 'generating' }))).not.toMatch(/huddle-preview/);
+  });
+
+  it('shows the exact label, then what a learner would read: no answer, no excerpt, no cue label', () => {
+    const h = huddle();
+    const html = renderToStaticMarkup(createElement(LearnerPreview, { script: h.script, questions: h.questions, citations: h.citations }));
+    const t = text(html);
+    expect(HUDDLE_PREVIEW_LABEL).toBe('Private preview · Only you can see this huddle.');
+    expect(t.startsWith(HUDDLE_PREVIEW_LABEL)).toBe(true);
+    expect(t).toContain(HUDDLE_CONTENT_LABEL);
+    expect(t).toContain(h.script);
+    expect(t).toContain('What belongs in the hand-off?');
+    expect(t).toContain('Who follows up');
+    expect(t).toContain('Cites: Critical Lab Reporting and Electrolyte Replacement, version 1.4, effective November 1, 2025.');
+    expect(t).not.toContain('(correct)');
+    expect(t).not.toContain(h.citations[0]!.excerpt);
+    expect(t).not.toContain('H4');
+    expect(html).not.toMatch(/<button|<textarea|<input/);
+  });
+
+  it('uses the same mapping as the learner page: no answer index, one line per policy version', () => {
+    const h = huddle();
+    const twice = [...h.citations, { ...h.citations[0]!, cueCode: 'H2', section: '2' }];
+    const c = learnerHuddleContent({ script: h.script, questions: h.questions, citations: twice });
+    expect(c.citations).toEqual([{ policyId: 'POL-LAB-009', title: h.citations[0]!.title, version: '1.4', effectiveDate: '2025-11-01' }]);
+    expect(c.questions.every((q) => !('answerIndex' in q))).toBe(true);
+    expect(read('lib/huddle.ts')).toContain('...learnerHuddleContent(r.summary_json)');
+  });
+
+  it('makes no request and adds no route: it is drawn from the huddle already on the page', () => {
+    const src = read('components/educator/HuddleEditor.tsx');
+    expect(src.match(/fetch\(/g)).toHaveLength(1);
+    expect(read('components/learner/UnitHuddles.tsx')).not.toMatch(/'use client'|fetch\(|from '@\/lib\/(huddle|db|auth|api)'/);
   });
 });
 
