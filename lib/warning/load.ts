@@ -517,6 +517,12 @@ export type WarningDetail = {
    * group carries no counts), and `signalB` holds the stored incident figures.
    */
   evidence: { family: FamilyView; signalB: SignalBEvidence; bannerText: string | null } | null;
+  /**
+   * K12 (REQ-FUNC-085). Scoring-key labels for the cues in `evidence`, by `cueItemId`, with the parent cue's
+   * label when the cue depends on one. Read when the page is opened, never stored in the snapshot. Absent when
+   * the unit view is suppressed or the evidence lists no cue; a cue with no key item has no entry.
+   */
+  cueNames?: Record<string, { label: string; dependsOn: string | null }>;
 };
 
 export type WarningDetailRead =
@@ -608,6 +614,16 @@ export async function readWarningDetail(
         ? { family, signalB, bannerText: view.banners.find((b) => b.cueFamily === row.cue_family)?.text ?? null }
         : null,
   };
+  // Last, after the educator, unit and snapshot checks above, and only for the cue ids in the visible evidence.
+  const cueIds = detail.evidence ? detail.evidence.family.signalA.cues.map((c) => c.cueItemId).filter(isUuid) : [];
+  if (cueIds.length > 0) {
+    const names = await sql<{ id: string; label: string; parent: string | null }[]>`
+      select i.id, i.label, p.label as parent
+        from scoring_key_items i
+        left join scoring_key_items p on p.id = i.parent_cue_item_id
+       where i.id in ${sql(cueIds)}`;
+    detail.cueNames = Object.fromEntries(names.map((n) => [n.id, { label: n.label, dependsOn: n.parent }]));
+  }
   return { status: 'ok', detail };
 }
 

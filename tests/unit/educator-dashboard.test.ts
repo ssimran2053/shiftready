@@ -383,3 +383,24 @@ describe('educator pages (static)', () => {
     expect(dash.indexOf("warnings.status !== 'ok'")).toBeLessThan(dash.indexOf('warnings.suppression !== null'));
   });
 });
+
+describe('named cues on the evidence page (K12, F085)', () => {
+  it('shows the scoring-key label, the dependency and the unreviewed note', () => {
+    const d = detail(ALERT, { cueNames: { 'cue-h4': { label: 'Links low potassium to rhythm risk', dependsOn: 'Reports potassium 3.1' } } });
+    const t = text(drilldown(d));
+    expect(t).toContain('Links low potassium to rhythm risk Above threshold');
+    expect(t).toContain('Depends on Reports potassium 3.1. For results included in this warning, a blocked cue counts as a miss.');
+    expect(t).toContain('Cue names come from the scoring key. Not clinically reviewed.');
+    expect(t).not.toContain('Critical cue 1');
+  });
+  it('a cue with no parent shows no dependency line', () => {
+    const t = text(drilldown(detail(ALERT, { cueNames: { 'cue-h4': { label: 'Reports potassium 3.1', dependsOn: null } } })));
+    expect(t).toContain('Reports potassium 3.1 Above threshold');
+    expect(t).not.toContain('Depends on');
+  });
+  it('falls back to "Critical cue N" without names, or for a cue that has none', () => {
+    expect(text(drilldown(detail(ALERT)))).toContain('Critical cue 1 Above threshold');
+    expect(text(drilldown(detail(ALERT)))).not.toContain('Cue names come from the scoring key');
+    expect(text(drilldown(detail(ALERT, { cueNames: {} })))).toContain('Critical cue 1 Above threshold');
+  });
+});

@@ -11,6 +11,8 @@ import { HUDDLE_NOT_ALERT, type EducatorHuddle } from '@/lib/huddle-shared';
 import type { WarningDetail } from '@/lib/warning/load';
 import {
   aboutPercent,
+  BLOCKED_COUNTS_AS_MISS,
+  CUE_NAMES_NOTE,
   formatDay,
   formatInstant,
   LEVEL_ICON,
@@ -89,9 +91,14 @@ export function AlertDrilldown({ detail, huddle = null, isGuest = false, demoAcc
                   submitted hand-off counts once.
                 </p>
                 {ev.family.signalA.cues.length === 0 ? <p>No critical cue is scored for this family.</p> : null}
-                {ev.family.signalA.cues.map((c, i) => (
-                  <dl className="metric-list" key={c.cueItemId} aria-label={`Critical cue ${i + 1}`}>
-                    <Metric label={`Critical cue ${i + 1}`} value={c.shown ? (c.fires ? 'Above threshold' : 'Not above threshold') : c.note} />
+                {ev.family.signalA.cues.length > 0 && detail.cueNames ? <p className="muted-text">{CUE_NAMES_NOTE}</p> : null}
+                {ev.family.signalA.cues.map((c, i) => {
+                  const named = detail.cueNames?.[c.cueItemId];
+                  const title = named?.label ?? `Critical cue ${i + 1}`;
+                  return (
+                  <dl className="metric-list" key={c.cueItemId} aria-label={title}>
+                    <Metric label={title} value={c.shown ? (c.fires ? 'Above threshold' : 'Not above threshold') : c.note} />
+                    {named?.dependsOn ? <Metric label="Depends on" value={`${named.dependsOn}. ${BLOCKED_COUNTS_AS_MISS}`} /> : null}
                     {c.shown ? (
                       <>
                         <Metric label="Active learners" value={String(c.activeLearners)} />
@@ -102,7 +109,8 @@ export function AlertDrilldown({ detail, huddle = null, isGuest = false, demoAcc
                       </>
                     ) : null}
                   </dl>
-                ))}
+                  );
+                })}
               </article>
 
               <article className="signal-card">

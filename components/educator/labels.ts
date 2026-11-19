@@ -16,6 +16,11 @@ export const SIGNAL_STATE_LABEL: Readonly<Record<SignalState, string>> = {
 export const REVIEW_EVIDENCE = 'Review evidence and draft huddle';
 export const NO_APPLICABLE_KEY = 'Not shown: no approved scoring key applies to this unit.';
 
+/** K12. Shown above the named cues on the evidence page. */
+export const CUE_NAMES_NOTE = 'Cue names come from the scoring key. Not clinically reviewed.';
+/** K12. After "Depends on: [parent cue]." Proved by tests/unit/warning.test.ts (a blocked cue counts as a miss). */
+export const BLOCKED_COUNTS_AS_MISS = 'For results included in this warning, a blocked cue counts as a miss.';
+
 /** A stored instant in the unit's own time zone, e.g. "Thu, Nov 19, 2026, 6:00 PM PST". */
 export function formatInstant(iso: string, timezone: string): string {
   return new Intl.DateTimeFormat('en-US', {

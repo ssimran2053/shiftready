@@ -77,6 +77,28 @@ describe('Signal A (CVI)', () => {
     const f = det(evaluateUnitWarning(inputs({ cues: [{ cueItemId: 'x', cueFamily: 'deterioration_recognition', critical: true, latestByLearner: learners(12, 6, { partial: 5 }) }] }), AS_OF));
     expect(f.signalA.cues[0]).toMatchObject({ misses: 6, partials: 5, active: 12, fires: false });
   });
+  it('a blocked cue counts as a miss, among the results the warning includes (K12, F077, F078)', () => {
+    // The seeded Bed 12 shape: parent missed by 9, partial for 1, covered by 2; the dependent cue blocked for the same 9.
+    const parent = learners(12, 9, { partial: 1 });
+    const child = parent.map((r) => ({ ...r, verdict: (r.verdict === 'missed' ? 'blocked_by_unrecognized_cue' : 'covered') as Verdict }));
+    const cue = (id: string, rows: typeof parent) => ({ cueItemId: id, cueFamily: 'deterioration_recognition' as const, critical: true, latestByLearner: rows });
+    const f = det(evaluateUnitWarning(inputs({ cues: [cue('parent', parent), cue('child', child)] }), AS_OF));
+    const [p, c] = f.signalA.cues;
+    expect([p!.active, p!.misses, p!.partials]).toEqual([12, 9, 1]);
+    expect([c!.active, c!.misses, c!.partials]).toEqual([12, 9, 0]);
+    expect(c!.cvi).toBeCloseTo(p!.cvi!);
+    expect(c!.fires).toBe(true);
+
+    // Not every blocked result enters the calculation: one awaiting review, one outside the window,
+    // and one replaced by the same learner's later attempt are all left out of the misses.
+    const rows = learners(12, 0);
+    rows[0] = { ...rows[0]!, verdict: 'blocked_by_unrecognized_cue', pendingReview: true };
+    rows[1] = { ...rows[1]!, verdict: 'blocked_by_unrecognized_cue', submittedAt: iso(daysBefore(8)) };
+    rows.push({ pseudonymId: 'L2', submittedAt: iso(daysBefore(3)), verdict: 'blocked_by_unrecognized_cue', pendingReview: false });
+    rows[3] = { ...rows[3]!, verdict: 'blocked_by_unrecognized_cue' };
+    const g = det(evaluateUnitWarning(inputs({ cues: [cue('child', rows)] }), AS_OF)).signalA.cues[0]!;
+    expect([g.active, g.misses, g.excludedPendingReview]).toEqual([10, 1, 1]);
+  });
   it('pending-review rows are excluded and reported', () => {
     // 12 learners, 9 missed, last 3 pending (all covered) -> active 9, below min group
     const f = det(evaluateUnitWarning(inputs({ cues: [{ cueItemId: 'x', cueFamily: 'deterioration_recognition', critical: true, latestByLearner: learners(12, 9, { pending: 3 }) }] }), AS_OF));

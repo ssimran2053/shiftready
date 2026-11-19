@@ -551,6 +551,47 @@ describe.skipIf(!url)('E4 loader, stored snapshots and warning API', () => {
       expect((await readWarningDetail(sql, educator, det.id, ENV)).status).toBe('ok');
     });
 
+    it('names the cues from the scoring key, with the parent of a dependent cue (K12, F085)', async () => {
+      const det = await westRow('deterioration_recognition');
+      const before = frozen(await rows());
+      const d = await detail(det.id);
+      const ids = d.evidence!.family.signalA.cues.map((c) => c.cueItemId);
+      expect(ids.length).toBeGreaterThan(0);
+      const key = await sql<{ id: string; label: string; parent: string | null }[]>`
+        select i.id, i.label, p.label as parent from scoring_key_items i
+          left join scoring_key_items p on p.id = i.parent_cue_item_id where i.id in ${sql(ids)}`;
+      expect(Object.keys(d.cueNames!).sort()).toEqual([...ids].sort());
+      for (const k of key) expect(d.cueNames![k.id]).toEqual({ label: k.label, dependsOn: k.parent });
+      // The seeded Bed 12 key: the potassium cue, and a cue that depends on it.
+      const potassium = key.find((k) => /potassium 3\.1/i.test(k.label))!;
+      expect(potassium.parent).toBeNull();
+      expect(key.some((k) => k.parent === potassium.label)).toBe(true);
+      // Reading the names changes no stored snapshot and no evidence hash.
+      expect(frozen(await rows())).toEqual(before);
+    });
+
+    it('gives no cue name to a learner, to another unit\'s educator, or for a suppressed unit (K12)', async () => {
+      const det = await westRow('deterioration_recognition');
+      const labels = (await sql<{ label: string }[]>`select label from scoring_key_items`).map((r) => r.label);
+      expect(labels.length).toBeGreaterThan(0);
+      const none = (v: unknown) => {
+        const text = JSON.stringify(v);
+        for (const l of labels) expect(text).not.toContain(l);
+        expect(text).not.toContain('cueNames');
+      };
+      // A learner is refused before any read.
+      const refused = await readWarningDetail(sql, { ...educator, role: 'learner' }, det.id, ENV).catch((e: unknown) => e);
+      expect(refused).toBeInstanceOf(WarningAccessError);
+      none(String((refused as Error).message));
+      // An educator of another unit gets the same not_found as for an unknown id.
+      const other = await readWarningDetail(sql, { ...educator, unitId: northId }, det.id, ENV);
+      expect(other).toEqual({ status: 'not_found' });
+      none(other);
+      // A suppressed unit view carries no names.
+      const north = (await rows()).find((r) => r.unit_id === northId && r.cue_family === 'fall_safety')!;
+      none(await detail(north.id, { ...educator, unitId: northId }));
+    });
+
     it('carries no learner id or name, and writes nothing (F089)', async () => {
       const before = frozen(await rows());
       const ids = before.map((r) => r.id);
