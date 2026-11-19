@@ -4,17 +4,41 @@ Draft for Sim's review, Wed Nov 18, 2026. Not submitted. Source: `submission/fea
 
 How to use: paste the text inside each fenced block exactly as it stands. The counts in section 1 are of that text only, with spaces and line breaks, and with no trailing line break. Every block is plain ASCII, so a count by characters, by UTF-16 units and by bytes is the same number.
 
+## 0. The portal form, as read on Nov 18
+
+Read from the "Project Submission" form on the Hack2skill portal in Sim's signed-in Chrome, Nov 18, 2026, about 5:09 PM Pacific. Nothing was typed into the form and nothing was submitted. Every field is marked required. The form has ten fields, in this order:
+
+| # | Portal label | Type and limit | Answer |
+|---|---|---|---|
+| 1 | Challenges | One choice from a list | `[Population Health] Population and Workforce Health Early Warning` |
+| 2 | Solution summary | Text, counter 0/2000 | Section 2.1 (1,990) |
+| 3 | Solution stage | One choice: Idea, Concept validated, Prototype, Pilot-ready, Operating solution | `Prototype` |
+| 4 | What has been built during the challenge? | Text, counter 0/1500 | Section 2.2 (1,475) |
+| 5 | Technology type | Checkboxes: AI agent, Machine learning, Software application, Analytics, Wearable, Sensor, Connected device, Other hardware | `AI agent`, `Software application`, `Analytics` |
+| 6 | Prototype / Deployment Link ("Required if an existing prototype is claimed.") | Text, counter 0/1024 | `https://shiftready-mauve.vercel.app` (35) |
+| 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (661,177 bytes) |
+| 8 | Does any member of your team have a conflict of interest to declare? | Checkboxes, "Select all that apply" | Only the last box: `None. No member of our team has a conflict of interest to declare.` |
+| 9 | Is your solution software-based, hardware-based, or both? | One choice: Software, Hardware, Both software and hardware, Other | `Software` |
+| 10 | Share a link to a short demo video of your solution | Text, counter 0/1024. "viewable by anyone who has it", "under 3 minutes" | To be added after the S4 recording |
+
+**Not on the form:** project title, one-line description, success measures, country, age, role, affiliation, team name, team size, hardware. The texts for these in sections 2.3 and 3 are not needed for the portal.
+
+**Window and deadline.** The form shows "Starting Date 15/10/2026 02:30:00 AM(IST)" and "Ending Date 20/11/2026 10:29:00 AM(IST)". Its countdown read 01d 17h 19m at 5:09 PM Pacific on Nov 18, which ends at about 10:28 AM Pacific on Nov 20. So the times are shown in the browser's local time under an "IST" label, and the deadline in the project records (Fri Nov 20, 10:29 AM Pacific) holds.
+
+**Not seen:** how the portal counts a line break (the two text boxes have no `maxlength`; the counter is the page's own). Both texts fit either way (section 5). The form also has a deck template link and an "AI Evaluation Score Feedback" rating below Submit; neither is a submission field.
+
 ## 1. Character counts
 
-Counted by script on Nov 18 (section 5 gives the method).
+Counted by script on Nov 18 (section 5 gives the method). Limits for the first two rows are the portal's own counters (section 0).
 
 | Field | Limit | Count | Room left |
 |---|---:|---:|---:|
-| Project summary | 2,000 | 1,990 | 10 |
-| What was built during the challenge | 1,500 | 1,475 | 25 |
-| Success measures (draft, section 2.3) | not known | 652 | n/a |
-| Project title | not known | 61 | n/a |
-| One-line description | not known | 137 | n/a |
+| Solution summary | 2,000 | 1,990 | 10 |
+| What has been built during the challenge? | 1,500 | 1,475 | 25 |
+| Prototype / Deployment Link | 1,024 | 35 | 989 |
+| Success measures (section 2.3, not on the form) | none | 652 | n/a |
+| Project title (not on the form) | none | 61 | n/a |
+| One-line description (not on the form) | none | 137 | n/a |
 
 ## 2. Long text fields
 
@@ -50,7 +74,7 @@ Not done: clinical review of the content. No real patient or hospital data was u
 
 ### 2.3 Success measures (draft, limit not known)
 
-Not placed yet. Use it if the portal has its own success-measure field. It does not fit the Project summary as it stands: swapping it for the summary's back-test paragraph would put the summary about 320 characters over 2,000.
+Not used: the portal form has no success-measure field (section 0). It does not fit the Project summary as it stands: swapping it for the summary's back-test paragraph would put the summary about 320 characters over 2,000.
 
 <!-- field:success -->
 ```text
@@ -93,13 +117,14 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 
 | # | Field | Draft | What to confirm |
 |---|---|---|---|
-| 1 | Country | United States (Sim, Nov 18) | Recheck against the value the portal's country field offers |
-| 2 | Age declaration | 24 years old (Sim, Nov 18) | Match the portal's exact wording when filling the field |
-| 3 | Conflict of interest | "None." Confirmed (Sim, Nov 18) | No relationship with the organizers, partners or judges |
-| 4 | "Built during the challenge" | Section 2.2 | The challenge's start date is not in the project records. The text gives dates and does not say "all within the challenge window". Check that against the portal's rule |
-| 5 | Field list | Sections 2 and 3 | The portal's own field labels and limits were not seen. Send any field that is missing here, with its limit |
-| 6 | Title and one-line limits | Section 1 | Limits not known; counts are given so they can be checked |
-| 7 | Success measures | Section 2.3 | Whether the portal has this field, and its limit. The 56 of 67, 53 of 96 and 51 of 100 figures come from `submission/backtest/DIAGNOSTIC.md` (`pnpm tsx scripts/backtest/diagnose.ts`, rerun Nov 18); the three headline means are from `submission/backtest/MULTI_SEED.md` |
+| 1 | Country | United States (Sim, Nov 18) | Closed: the form has no country field (section 0). The deck carries it |
+| 2 | Age declaration | 24 years old (Sim, Nov 18) | Closed: the form has no age field. The deck carries it |
+| 3 | Conflict of interest | "None." Confirmed (Sim, Nov 18) | **Open.** The form lists five specific conflicts (section 0, field 8 names the organisations). Read the five once on the portal and confirm that none applies before ticking the "None" box |
+| 4 | "Built during the challenge" | Section 2.2 | **Open.** The portal's window is Oct 15 to Nov 20, 2026. The first commit (Nov 9) is inside it. The text says the concept and specifications came "in October and early November 2026"; confirm whether any of that work predates Oct 15 and whether the sentence should say so |
+| 5 | Field list | Section 0 | Closed: read from the portal on Nov 18 |
+| 6 | Title and one-line limits | Section 1 | Closed: not on the form |
+| 7 | Success measures | Section 2.3 | Closed: not on the form. The 56 of 67, 53 of 96 and 51 of 100 figures come from `submission/backtest/DIAGNOSTIC.md` (`pnpm tsx scripts/backtest/diagnose.ts`, rerun Nov 18); the three headline means are from `submission/backtest/MULTI_SEED.md` |
+| 8 | Prototype link | `https://shiftready-mauve.vercel.app` | **Open.** The form says "Required if an existing prototype is claimed." Confirm the bare address is the link to give; the guest instructions are on deck slide 11 |
 
 ## 5. How the counts were made
 
