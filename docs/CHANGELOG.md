@@ -1737,3 +1737,11 @@ The redirect from `shiftready-mauve.vercel.app` to `shiftready.app` was gone whe
 
 **Not done yet.** The app still connects as the owner role (C34 is shown in the catalog only). No judge accounts, signup closed, submission texts unchanged. The served commit was inferred from the page content and Vercel's status, not read from the Vercel dashboard. The earlier check guest in this browser was signed out and can no longer be opened.
 
+## 2026-11-18 — C34 met on hosted: the deployed app connects as `shiftready_app` (Sim)
+
+Sim set the role's password in Supabase, changed production `DATABASE_URL` in Vercel to the same session pooler with the user `shiftready_app.<project-ref>`, and redeployed. The operator connection (`.env.hosted`) stays on the owner role. Rollback is restoring the previous value and redeploying.
+
+**Checked (Nov 19 about 06:44 UTC).** `/api/health` 200 and `/login` 200. A sign-in probe with an unknown username answered 401, and its attempt row appeared in `login_attempts` at the same second. `pg_stat_activity` showed connections of `shiftready_app` opened at that second: the deployed app is using the new role. Catalog: `shiftready_app` cannot execute `provision_demo_account`; the owner can. Signup probe: 403 while closed. In the browser: the existing guest educator page opened; after sign-out a fresh guest learner was created (so `create_guest` and its cleanup run under the app role), saw the guest notice, accepted it and reached `/learn`.
+
+**Not checked under the app role on hosted:** a scored hand-off and a huddle draft (both paid calls; the local test covers a stand-in huddle as this role, and scoring by table grants only).
+
