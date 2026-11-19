@@ -81,9 +81,9 @@ Run on the local dev server in the original guest pane, with the database kill s
 - The spoken read-through and the full runtime.
 - Dev-server timings are from `next dev`; they are not timings of a production build.
 
-## 5. Additions for the build with SBAR sections and the private preview (draft, not approved by Sim)
+## 5. Additions for the build with SBAR sections and the private preview (approved by Sim late on Nov 18)
 
-Written late Nov 18 after Sim asked for both to be in the recording. **Sections 1 to 4 are unchanged and are still the approved script.** They say there is no huddle footage and no new hand-off in the original learner pane; the two shots below change that, so Sim must approve them, or drop them, before recording. Both are caption-only: no narration words are added, and the time comes from the about 0:41 of pauses in section 4.
+Written late Nov 18 after Sim asked for both to be in the recording, and approved by Sim that night as written. **Sections 1 to 4 are unchanged.** They say there is no huddle footage and no new hand-off in the original learner pane; for the two shots below, this section applies instead. The original learner pane is still not used for a new hand-off. Both are caption-only: no narration words are added, and the time comes from the about 0:41 of pauses in section 4.
 
 | Where | Shot | Caption |
 |---|---|---|

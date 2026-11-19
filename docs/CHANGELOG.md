@@ -1813,3 +1813,7 @@ Sim approved the rebuilt deck (pages 3 and 7, the number only; 16 pages, 663,731
 ## 2026-11-18 — Sim approved the two feature-status sentences for SBAR sections and the private preview (Sim)
 
 Sim approved, as written, the sentence added to the typed hand-off row and the sentence added to the educator huddle row of `submission/feature-status.md`. The "not yet approved" markers were removed and the approval is noted in the file's header. **Still not approved:** `submission/video-script.md` section 5 (the two caption-only shots). Left: that decision, Sim's S4 recording, then S5.
+
+## 2026-11-18 — Sim approved video script section 5: two caption-only shots (Sim)
+
+Sim approved `submission/video-script.md` section 5 as written: a shot of the SBAR sections style in a second learner session with the caption "SBAR sections: guided practice. The interface supplies the section order. One text is submitted either way.", and a shot of "Preview learner view" in the educator session with its caption. No narration words are added; sections 1 to 4 are unchanged. **Conditions that still hold:** the preview shot needs a huddle owned by the recording educator session, or it is dropped; nothing is submitted in the SBAR shot; the runtime with the two shots is not rehearsed. S4 stays unticked until the captioned recording is confirmed under three minutes. Left: Sim's S4 recording, then S5.
