@@ -1378,3 +1378,9 @@ Tickets S1, S2, S3, S4; REQ-NONFUNC-022, 027, 041, 042. **No app code changed, n
 ## 2026-11-18 — S2 ticked again: Sim approved the rebuilt deck PDF (Sim)
 
 Sim approved `submission/ShiftReady-deck.pdf` as rebuilt after hosted scoring was opened (16 pages, 661,866 bytes; slide 11 has the guest instructions). S2 is ticked again with an Evidence Log row. S4 and S5 stay unticked. Not pushed.
+
+## 2026-11-18 — Push `317673d..c5778eb`; deployment complete; handoff (Sim)
+
+On Sim's approval, `git push origin main` moved `origin/main` from `317673d` to `c5778eb` (three commits: the first-hosted-score records, the reworded submission files with the rebuilt deck, the S2 re-tick). No app code changed since `4fe59b9`. Vercel status for `c5778eb`: `success`, "Deployment has completed" (01:54:45 UTC Nov 19). With no session: `/api/health` 200, `/login` shows the guest buttons, `/learn` answers 307 to `/login`. **Not checked:** the Vercel deployment page, and a score on this deployment (the code and environment are those of the deployment that scored). `HANDOFF.md` rewritten for S4 and S5.
+
+**Answered for Sim, from the code (no change made).** An educator cannot see a learner's hand-off: the only educator pages are the dashboard and the Alert evidence page, both group-level and read from seeded snapshots; a guest's hand-off does not feed them. The educator review queue (B6) and the huddle (E6) are not built; held items stay held.
