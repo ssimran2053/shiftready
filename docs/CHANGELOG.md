@@ -1881,3 +1881,10 @@ E5 follow-up, REQ-FUNC-085. Plan approved by Sim after two rounds of reviewer co
 
 Approved as prepared in `0a7a830`: slide 9's limit cell, the test count of 1,416 (slides 3 and 7, form answer 2.2, feature status, README), the video caption and section 4 note, and the rebuilt PDF (16 pages, 663,888 bytes; pages 3, 7 and 9 changed). Pushed on Sim's request. S2 and S3 stand on these texts. S4 and S5 remain; `HANDOFF.md` is not updated yet.
 
+## 2026-11-19 — Hosted per-address guest limit raised from 10 to 30 for the recording (Sim)
+
+**Why.** While preparing the S4 recording on the live site, Sim's address reached the limit of 10 new guest profiles per hour ("Too many guest sign-ins right now"). Read-only checks at about 6:42 to 6:44 PM Pacific showed 9 and then 10 profiles from that address in the last hour, 38 guest profiles in all.
+
+**Hosted database, one write, run by Sim (2026-11-20 02:48:09 UTC).** Target `aws-1-us-west-1.pooler.supabase.com`, checked by the script before it connected; run with `--env-file=.env.hosted`, and Claude did not read that file. A one-row update that applies only when the value is 10: `guest_creates_per_addr_per_hour` 10 to 30. Read back: 30; `guest_creates_per_hour` 100, `guest_session_hours` 168, kill switch off, budgets 2,000,000 and 5,000,000 micro-USD, all unchanged. No guest profile was deleted. Claude's own attempt at this write was refused by the session's permission check, so Sim ran the command.
+
+**Open.** Set the limit back to 10 after the recording, or decide to keep 30 for judging (several judges on one network share an address). The login page keeps `?error=guest_limit` in its address after a refusal, so a refresh shows the message again; a fix is proposed and not built.
