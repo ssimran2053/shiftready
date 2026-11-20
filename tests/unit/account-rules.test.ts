@@ -84,4 +84,16 @@ describe('demo account rules', () => {
     expect(s).toContain('Continue as Guest — Educator');
     expect(s).toContain('<AccountForm />');
   });
+
+  it('a refused guest sign-in points to the demo account and does not stay in the address (L1.2 follow-up)', () => {
+    const s = read('app/(auth)/login/page.tsx');
+    expect(s).toContain("guest_limit: 'Too many guest sign-ins right now. Try again later, or sign in with a demo account below.'");
+    // The address is cleared only when a message is shown, and the message itself stays on screen.
+    expect(s).toContain('{message ? <ClearLoginError /> : null}');
+    const c = read('components/auth/ClearLoginError.tsx');
+    expect(c.startsWith("'use client';")).toBe(true);
+    expect(c).toContain("window.history.replaceState(null, '', window.location.pathname)");
+    expect(c).toContain("has('error')");
+    expect(c).not.toMatch(/fetch\(|document\.cookie|localStorage/);
+  });
 });

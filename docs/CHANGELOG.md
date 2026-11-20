@@ -1888,3 +1888,14 @@ Approved as prepared in `0a7a830`: slide 9's limit cell, the test count of 1,416
 **Hosted database, one write, run by Sim (2026-11-20 02:48:09 UTC).** Target `aws-1-us-west-1.pooler.supabase.com`, checked by the script before it connected; run with `--env-file=.env.hosted`, and Claude did not read that file. A one-row update that applies only when the value is 10: `guest_creates_per_addr_per_hour` 10 to 30. Read back: 30; `guest_creates_per_hour` 100, `guest_session_hours` 168, kill switch off, budgets 2,000,000 and 5,000,000 micro-USD, all unchanged. No guest profile was deleted. Claude's own attempt at this write was refused by the session's permission check, so Sim ran the command.
 
 **Open.** Set the limit back to 10 after the recording, or decide to keep 30 for judging (several judges on one network share an address). The login page keeps `?error=guest_limit` in its address after a refusal, so a refresh shows the message again; a fix is proposed and not built.
+
+## 2026-11-19 — Login page: a refused guest sign-in no longer stays in the address; the message points to demo accounts (Sim)
+
+L1.2 follow-up, REQ-FUNC-001 (partial). Sim found that after "Too many guest sign-ins" the address stayed `/login?error=guest_limit`, so a refresh showed the message again although nothing was retried. Approved by Sim in chat, with the added wording.
+
+- `components/auth/ClearLoginError.tsx` (new, client): when the page has loaded with an `error` in its address, the address becomes plain `/login`. The message stays on screen until the next load. No request, cookie or storage is touched.
+- `app/(auth)/login/page.tsx`: renders it only when a message is shown. Message is now "Too many guest sign-ins right now. Try again later, or sign in with a demo account below." The limits, the sign-in actions and the database are unchanged.
+- Checks: `pnpm tsc --noEmit` exit 0; `pnpm test` 1,417 passed, 42 files (1,416 before, 1 added); `pnpm build` passed. Local browser (`next start`): `/login?error=guest_limit` shows the message and the address becomes `/login`; after a reload there is no message and both guest buttons are present; no console errors.
+- The submission texts say 1,416 tests, measured on `1132c40` on Nov 19. They are left as that dated measurement.
+- Not pushed and not checked on the live site at the time of this entry.
+

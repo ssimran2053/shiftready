@@ -2,13 +2,14 @@
 // L1.2 follow-up (REQ-FUNC-001, partial): an unverified demo account beside the guest buttons (AccountForm).
 // The two-column intro is UI only, ported from the Nov 13 frontend preview (no ticket).
 import { AccountForm } from '@/components/auth/AccountForm';
+import { ClearLoginError } from '@/components/auth/ClearLoginError';
 import { LogoMark } from '@/components/shared/Logo';
 import { StateIcon } from '@/components/ui/StateIcon';
 import { continueAsEducator, continueAsLearner } from './actions';
 
 const ERRORS: Record<string, string> = {
   guest_closed: 'Guest access is not open yet.',
-  guest_limit: 'Too many guest sign-ins right now. Try again later.',
+  guest_limit: 'Too many guest sign-ins right now. Try again later, or sign in with a demo account below.',
   forbidden: 'That request could not be verified. Reload the page and try again.',
 };
 
@@ -51,6 +52,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <p>Training prototype. Every patient, chart and incident report is synthetic.</p>
           </div>
           {message ? <p className="message message--error status-with-icon" role="alert">{message}</p> : null}
+          {message ? <ClearLoginError /> : null}
           <div className="button-stack">
             <form action={continueAsLearner}>
               <button className="button button--primary button--full" type="submit">Continue as Guest — Learner</button>
