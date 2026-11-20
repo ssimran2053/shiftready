@@ -1924,3 +1924,7 @@ REQ-NONFUNC-042. About 7:40 PM Pacific, roughly 14 hours 47 minutes before the p
 - **Not done.** A full incognito judge flow on the final build. S4 is unticked until Sim confirms the captions against the audio. The hosted guest limit is still 30 per address per hour.
 - The form can be resubmitted until Fri Nov 20, 10:29 AM Pacific.
 
+## 2026-11-19 — S4 ticked on Sim's confirmation of the captions (Sim)
+
+Sim confirmed in chat that the captions of the uploaded video match the audio. S4 is ticked: captioned, 2:53.1, Unlisted, plays signed out. The departures from the approved script recorded in `submission/video-script.md` section 0 stand. All five submission tickets (S1 to S5) are ticked. Open: the hosted guest limit (30), and the items deferred until after Nov 20.
+

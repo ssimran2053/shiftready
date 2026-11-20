@@ -1,7 +1,7 @@
 # Handoff — Thu Nov 19, 2026, about 7:45 PM Pacific (submitted on the portal)
 
 ## 1. Current Objective
-**Phase L5, Submission: submitted.** Sim submitted the portal form on Nov 19 at about 7:40 PM Pacific; the saved form was read back and two screenshots are in `submission/` (CHANGELOG 2026-11-19, S5). The form can be resubmitted until **Fri Nov 20, 2026, 10:29 AM Pacific**. S1, S2, S3, S5 and E6 are ticked. S4 has its video and link but is not ticked until Sim confirms the captions against the audio. B4, B5 and B6 are unticked.
+**Phase L5, Submission: submitted.** Sim submitted the portal form on Nov 19 at about 7:40 PM Pacific; the saved form was read back and two screenshots are in `submission/` (CHANGELOG 2026-11-19, S5). The form can be resubmitted until **Fri Nov 20, 2026, 10:29 AM Pacific**. S1 to S5 and E6 are ticked (S4 on Sim's confirmation of the captions, Nov 19). B4, B5 and B6 are unticked.
 
 ## 2. Repository State
 - Branch `main`, pushed through the commit that carries this handoff; confirm with `git status -sb`.
@@ -17,7 +17,7 @@
 - [VERIFIED by page compare] Deck: 16 pages, 663,888 bytes; pages 3, 7 and 9 changed on Nov 19; approved by Sim.
 - [VERIFIED by script] Form answers: summary 1,992 of 2,000; built 1,486 of 1,500; video link filled in.
 - [VERIFIED] Portal: the reloaded form holds all ten answers, with the "None" conflict box ticked.
-- [BLOCKED on Sim] Confirm the captions against the audio (then S4 can be ticked); decide the guest limit (30 or back to 10).
+- [BLOCKED on Sim] Decide the guest limit (30 or back to 10).
 
 ## 4. Modified & Key Files (Nov 19)
 - `lib/warning/load.ts` (`readWarningDetail`, `cueNames`), `components/educator/AlertDrilldown.tsx`, `components/educator/labels.ts`: named cues (K12).
@@ -47,4 +47,4 @@
 - Earlier dead ends still hold (see Git history of this file).
 
 ## 8. Exact Next Step
-Nothing is required before the deadline. Optional, with Sim: watch the video with sound and tick S4; decide the hosted guest limit; run one incognito judge flow on the live site. After Nov 20: the deferred reviewer findings (R08, R06, R09, K07) and the RLS revisit. Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md and @HANDOFF.md. Run `git status -sb` and `pnpm vitest run`. Report the test count and what is still open."
+Nothing is required before the deadline. Optional, with Sim: decide the hosted guest limit; run one incognito judge flow on the live site. After Nov 20: the deferred reviewer findings (R08, R06, R09, K07) and the RLS revisit. Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md and @HANDOFF.md. Run `git status -sb` and `pnpm vitest run`. Report the test count and what is still open."
