@@ -1,53 +1,49 @@
-# Handoff — Wed Nov 18, 2026, near midnight (SBAR sections and private preview are live; S4 and S5 left)
+# Handoff — Thu Nov 19, 2026, about 7:35 PM Pacific (video uploaded; only the portal submission is left)
 
 ## 1. Current Objective
-**Phase L5, Submission: Sim's S4 recording on the live build, then the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. This session built and released two follow-ups: **A5 follow-up, SBAR sections** (REQ-FUNC-018, 019) and **E6 follow-up, private preview of the learner view** (REQ-FUNC-098, 132). S1, S2, S3 and E6 are ticked. S4, S5, B4, B5 and B6 are unticked.
+**Phase L5, Submission: the S5 portal submission.** REQ-NONFUNC-022, 027, 041, 042. Deadline **Fri Nov 20, 2026, 10:29 AM Pacific**. S1, S2, S3 and E6 are ticked. S4 has its video and link but is not ticked until Sim confirms the captions against the audio. S5, B4, B5 and B6 are unticked.
 
 ## 2. Repository State
-- Branch `main`. Production serves `11d1163` (pushed `1699df8..11d1163`). The records and handoff commits above it are pushed with this handoff; confirm with `git status -sb`.
-- No uncommitted changes. Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
-- Hosted database: unchanged this session (migrations 0001 to 0006; scoring open, daily $2, total $5). Two new guests from the live check; the learner has one open, unsubmitted attempt.
-- Local database: kill switch on, budgets 0 (read back). One guest learner (one submitted attempt) and one guest educator were added by the check.
+- Branch `main`, pushed through the commit that carries this handoff; confirm with `git status -sb`.
+- Production: `1132c40` (named cues) was checked on the live site. `3f80618` (login error address) is live: Vercel reported the deployment of `f0ed798` complete, and `/login?error=guest_limit` showed the new message and cleared its address (Nov 19, about 7:35 PM).
+- Untracked, leave alone: `.DS_Store` files, `.idea/`, `.claude/launch.json`. Never read: `.env.local`, `.env.hosted`.
+- Hosted database: migrations 0001 to 0006; scoring open (daily $2, total $5). **`guest_creates_per_addr_per_hour` is 30, raised from 10 by Sim on Nov 19 for the recording; decide whether to restore 10.** New on Nov 19: several guest profiles, one scored hand-off, one approved private huddle, one review decision.
+- Local database: kill switch on, budgets 0, not changed on Nov 19. Two new local guest educators from browser checks.
 
 ## 3. State of Play
-- [VERIFIED on `df8dd5d`] `pnpm tsc --noEmit` exit 0; `pnpm build` passed. [VERIFIED on `11d1163`] `pnpm test`: 1,410 passed, 42 files.
-- [VERIFIED locally, dev server, fresh guests] SBAR sections: style switch, reload in each style, "Assessment:" typed inside Background stays there; a 4,000-character free text shows 4,011 / 4,000 in sections and loses nothing; a submit locks the joined text with its headings. Private preview on a test row: label, script, questions without answers, citations.
-- [VERIFIED on the live site, `11d1163`] Vercel status `success`; `/api/health` and `/login` 200; guest learner: notice, chart, SBAR sections typed and restored after a reload, nothing submitted; guest educator: Alert, Watch, drill-down, "Draft huddle" button. No console errors.
-- [VERIFIED by page text compare and by viewing pages 3 and 7] Deck rebuilt for the test count only: 16 pages, 663,731 bytes; nothing else differs from the approved PDF.
-- [IN PROGRESS] Nothing.
-- [BLOCKED on Sim] The S4 recording and link; S5 and any personal attestation. (Video script section 5 and the two feature-status sentences were approved late on Nov 18.)
+- [VERIFIED on `3f80618`] `pnpm tsc --noEmit` exit 0; `pnpm test` 1,417 passed, 42 files; `pnpm build` passed.
+- [VERIFIED on the live site, `1132c40`] The evidence page names six cues, three with "Depends on"; no console errors.
+- [VERIFIED] Video: `https://youtu.be/uPHFjbYAt80`, Unlisted, plays signed out, 173.1 s (2:53). Title and description set.
+- [VERIFIED by page compare] Deck: 16 pages, 663,888 bytes; pages 3, 7 and 9 changed on Nov 19; approved by Sim.
+- [VERIFIED by script] Form answers: summary 1,992 of 2,000; built 1,486 of 1,500; video link filled in.
+- [BLOCKED on Sim] Confirm the captions against the audio (then S4 can be ticked); the S5 submission, the conflict-of-interest box and Submit.
 
-## 4. Modified & Key Files
-- `components/handoff/sbar.ts` (123 lines): join, exact split, kept boxes (`SbarPair`), stored style.
-- `components/handoff/HandoffPanel.tsx`: style state, then `sections`, the two effects, `editSection` and `chooseStyle` just before `start`; the style fieldset and four boxes in the editor block.
-- `components/handoff/draft.ts`: `sr:style:v1:` entry, kept and deleted with the draft; `sr:handoff-style:v1`.
-- `components/educator/HuddleEditor.tsx`: `LearnerPreview`, `canPreview`. `components/learner/UnitHuddles.tsx`: `LearnerHuddleCard`. `lib/huddle-shared.ts`: `learnerHuddleContent`, preview wording.
-- Tests: `tests/unit/handoff-sbar.test.ts`, `tests/unit/huddle-editor.test.ts`.
-- `submission/video-script.md` section 5; `submission/feature-status.md` rows for the hand-off and the huddle.
+## 4. Modified & Key Files (Nov 19)
+- `lib/warning/load.ts` (`readWarningDetail`, `cueNames`), `components/educator/AlertDrilldown.tsx`, `components/educator/labels.ts`: named cues (K12).
+- `components/auth/ClearLoginError.tsx`, `app/(auth)/login/page.tsx`: the error leaves the login address after load; message points to demo accounts.
+- Tests: `tests/unit/warning.test.ts`, `tests/unit/educator-dashboard.test.ts`, `tests/unit/account-rules.test.ts`, `tests/db/warning-load.test.ts`.
+- `submission/video-script.md` section 0 (the video as recorded), `submission/feature-status.md` section 2.1 (third live result), `submission/form-answers.md`, `submission/deck-content.md`, `submission/build-deck.py`, the deck files.
+- `docs/KNOWN_ISSUES.md`: K12 closed; R08, R09, K07 added; R06 updated.
 
 ## 5. Active Decisions & Constraints
-- **One text.** The four boxes are joined with their headings; that text is counted, saved, submitted once and locked. No route, schema, prompt or scoring change.
-- **SBAR sections is guided practice** (Sim): the interface supplies the order, so the model's order comment says little there.
-- **D11 stands.** A guest or demo educator's huddle is private; the preview is drawn in the browser and publishes nothing. A unit huddle gets no preview button.
-- **Learner policy practice is deferred**; policy Q&A stays on the roadmap.
-- **Watch and second scenario skipped (Sim).** Signal A counts only critical key items, and all six critical Bed 12 items are in the Alert's family.
-- Paid calls, hosted changes, every push and any portal action need Sim's approval for that step. Claude does not type passwords into the live site.
+- **Reviewer's four findings are deferred until after Nov 20** (R08 timestamp tie, R06 episode count, R09 latency, K07 rejected output). Tie rule agreed: latest `submitted_at` at full precision, then the greatest attempt id. K07: digest and length until D4 is settled (Sim).
+- **The video does not follow the approved script** (Sim's decisions): improvised narration; two inaccurate spoken lines kept without notes; huddle approved on camera; a faint second voice at the start. See `submission/video-script.md` section 0.
+- **Texts keep dated measurements:** 1,416 tests on `1132c40` (the suite is now 1,417); two live results dated Nov 18 (there is now a third, Nov 19).
+- A blocked cue counts as a miss in the warning rule (proved by test); the evidence page says so.
+- Paid calls, hosted changes, every push and any portal action need Sim's approval for that step. Claude does not type passwords into the live site, and its writes to the hosted database are refused by the session's permission check.
 
 ## 6. Risks & Failing Checks
 - No failing checks known.
-- Not checked on the live site: the private preview (needs a paid draft), a submit or a scored result in SBAR sections, demo-account sign-in on this build.
-- No hand-off typed in sections has been scored by a model.
-- The preview shot in the video needs a huddle owned by the recording session.
-- Draft wording not yet confirmed: "Hand-off style", "Free text", "SBAR sections", the guided-practice hint.
-- The texts and the deck (pages 3 and 7, rebuilt, 663,731 bytes) now say 1,410 tests; Sim approved that change late on Nov 18.
+- The summary is exactly 2,000 characters if the portal counts a line break as two; revert "For each unit … two kinds of signal:" to "Per unit … two signal types:" if the counter shows over.
+- Judges on one network share the per-address guest limit (now 30 per hour); the six judge accounts are the fallback.
+- Captions came from an automatic transcript corrected by reading; Claude did not hear the audio.
 - The six hosted judge passwords are in an earlier chat transcript.
-- Deadline Fri Nov 20, 10:29 AM Pacific; submit Thu Nov 19.
 
 ## 7. Dead Ends (Do Not Retry)
-- A training-only Watch from seed data alone: impossible while every critical Bed 12 item is in recognizing deterioration.
-- Splitting the joined text to recover the boxes is ambiguous when a heading is typed as its own paragraph; the boxes are stored instead.
-- A local huddle draft with the kill switch on is refused; a preview check used a copied test row, then deleted it.
+- Removing the second voice from the opening by filtering: noise reduction and a gate do not separate speech from speech. Only a re-recorded opening would fix it; Sim chose to keep it.
+- Uploading the video through the browser tool: the file is over the tool's 10 MB limit; Sim uploads files.
+- Deleting guest profiles to reset the sign-in limit: destructive and refused; raise the limit instead.
 - Earlier dead ends still hold (see Git history of this file).
 
 ## 8. Exact Next Step
-Sim reads `submission/video-script.md` section 5 and approves or drops the two shots, then records S4. Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md and @HANDOFF.md. Run `git status -sb` and `pnpm vitest run`. Report the test count, then wait for my S4 video link before preparing S5."
+With Sim: open the portal form, paste sections 2.1 and 2.2 of `submission/form-answers.md`, the live URL and the video link, upload `submission/ShiftReady-deck.pdf`, and let Sim tick the conflict box and press Submit. Save the confirmation. Fresh session: "Read @PROJECT_STATE.md, @CLAUDE.md and @HANDOFF.md. Run `git status -sb`. Then help me submit S5."

@@ -1910,3 +1910,7 @@ REQ-NONFUNC-041. **Link:** `https://youtu.be/uPHFjbYAt80` (YouTube, Unlisted). *
 - **Form answers.** The video link is in section 0 (row 10) and section 3.
 - S4 is not ticked by Claude: Sim has not yet confirmed the captions against the audio.
 
+## 2026-11-19 — Login fix live; video link checked signed out; handoff rewritten (Sim)
+
+Pushed `4a09693..f0ed798` (Sim approved the login fix for after the recording). GitHub commit status for `f0ed798`: Vercel, "Deployment has completed". On the live site `/login?error=guest_limit` showed "Too many guest sign-ins right now. Try again later, or sign in with a demo account below." and its address became `/login`; plain `/login` showed no message and both guest buttons; no console errors. The video link `https://youtu.be/uPHFjbYAt80` opened in a browser with no Google sign-in: title as set, marked Unlisted, player duration 173.1 s. `HANDOFF.md` rewritten for the state at about 7:35 PM Pacific. Left: Sim's check of the captions against the audio (S4 tick), the guest-limit decision (30 or back to 10) and the S5 portal submission.
+
