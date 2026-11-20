@@ -1914,3 +1914,13 @@ REQ-NONFUNC-041. **Link:** `https://youtu.be/uPHFjbYAt80` (YouTube, Unlisted). *
 
 Pushed `4a09693..f0ed798` (Sim approved the login fix for after the recording). GitHub commit status for `f0ed798`: Vercel, "Deployment has completed". On the live site `/login?error=guest_limit` showed "Too many guest sign-ins right now. Try again later, or sign in with a demo account below." and its address became `/login`; plain `/login` showed no message and both guest buttons; no console errors. The video link `https://youtu.be/uPHFjbYAt80` opened in a browser with no Google sign-in: title as set, marked Unlisted, player duration 173.1 s. `HANDOFF.md` rewritten for the state at about 7:35 PM Pacific. Left: Sim's check of the captions against the audio (S4 tick), the guest-limit decision (30 or back to 10) and the S5 portal submission.
 
+## 2026-11-19 — S5: project submitted on the portal by Sim (Sim)
+
+REQ-NONFUNC-042. About 7:40 PM Pacific, roughly 14 hours 47 minutes before the portal closed.
+
+- **Filled by Claude in Sim's Chrome at Sim's request:** challenge "[Population Health] Population and Workforce Health Early Warning"; the summary and "built" texts from `submission/form-answers.md` sections 2.1 and 2.2, pasted from the clipboard (a first typed attempt entered only part of the summary and was replaced); stage Prototype; AI agent, Software application, Analytics; `https://shiftready-mauve.vercel.app`; `submission/ShiftReady-deck.pdf` (16 pages in the portal's preview); Software; `https://youtu.be/uPHFjbYAt80`. The portal counts a line break as one character: 1992/2000 and 1486/1500.
+- **Done by Sim:** the "None" conflict-of-interest box and Submit.
+- **Read back.** The form opened fresh in a second tab holds every value above, with the "None" box ticked and the file shown as `ShiftReadydeck.pdf`. Two screenshots are in `submission/`. No separate confirmation message or email was seen by Claude; the Roadmap still shows the module as "Live now" until it closes.
+- **Not done.** A full incognito judge flow on the final build. S4 is unticked until Sim confirms the captions against the audio. The hosted guest limit is still 30 per address per hour.
+- The form can be resubmitted until Fri Nov 20, 10:29 AM Pacific.
+
