@@ -43,6 +43,13 @@ One typed hand-off (a seeded 584-character text) was scored once by a Claude mod
 - One generation call and no retry. The model call took 9.7 s; submission to settlement took about 10.1 s by stored timestamps (not a browser measurement). That is one observation, not a typical value and not a limit.
 - The results page opened on the hosted site for this result: the counts, the learner's quotes, model comments labeled as model text, the order-of-urgency card, and the note that the 2 held items are not shown. The "See item feedback" link appeared after the scoring run.
 
+**Hosted, during the video recording (Nov 19, 2026, about 7:05 PM Pacific; a third live result).** Sim pasted the seeded 584-character text (the same text as the local result above) in a guest learner session on the public site and submitted it on camera.
+
+- Result as shown on screen in the recording: 8 of 11 key items covered, 0 partly covered, 1 missed, 2 not counted, 0 under educator review; 1 critical item missed ("Reports potassium 3.1 and the pending repeat BMP"). The same counts as the local Nov 18 result; that is one repeat, not evidence of repeatability.
+- Read from the recording's frames, not from the database. No timing was measured.
+- In the same recording a guest educator drafted one huddle on the public site with a Claude model (64 of 110 words on screen), ticked the confirmation and approved it as a private huddle, opened the private preview, and confirmed one seeded item in the review queue. The huddle is private to that guest profile.
+- The deck and the form answers still say two live results, both dated Nov 18. They were not changed for this one.
+
 ### 2.2 Verified on fixture rows only (test data, not model output)
 
 - An item held for educator review, shown as a count with nothing else returned.

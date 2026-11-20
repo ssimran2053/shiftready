@@ -1899,3 +1899,14 @@ L1.2 follow-up, REQ-FUNC-001 (partial). Sim found that after "Too many guest sig
 - The submission texts say 1,416 tests, measured on `1132c40` on Nov 19. They are left as that dated measurement.
 - Not pushed and not checked on the live site at the time of this entry.
 
+## 2026-11-19 — S4 video recorded on the live site, cut, and uploaded unlisted (Sim)
+
+REQ-NONFUNC-041. **Link:** `https://youtu.be/uPHFjbYAt80` (YouTube, Unlisted). **Length:** 2:53.1 by the file, 2:54 as YouTube shows it.
+
+- **Recording.** One take by Sim on the live site, improvised narration, 3:00.4, 3456 x 2234. Reviewed by Claude from one frame every 6 seconds and a local automatic transcript; the audio was not heard.
+- **Cut (Claude, at Sim's request).** Five silent pauses removed (about 10 s); background hum reduced with a noise sample from three pauses and the level raised by about 19 dB; captions of the spoken words; four on-screen notes; a 5-second closing status card. Four versions were made; v4 is the one uploaded. Sim uploaded the file; Claude set the title, the description, "not made for kids" and Unlisted in YouTube Studio at Sim's request.
+- **Departures from the approved script, by Sim's decision.** The narration is not the script's. Two inaccurate spoken lines stay without a correcting note (account creation "as a learner or educator"; the learner view "only coded here"). The huddle is approved on camera seconds after the draft. A second voice is faintly audible in the first 15 seconds. Details in `submission/video-script.md` section 0.
+- **New live activity on the hosted site from the recording.** A third live scoring result: 8 of 11 covered, 0 partly covered, 1 missed, 2 not counted, 0 under review, 1 critical item missed, read from the recording's frames. One huddle draft, approved as a private huddle; one review-queue confirmation. `submission/feature-status.md` section 2.1 records them. The deck and form answers still say two live results dated Nov 18.
+- **Form answers.** The video link is in section 0 (row 10) and section 3.
+- S4 is not ticked by Claude: Sim has not yet confirmed the captions against the audio.
+

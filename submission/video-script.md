@@ -10,6 +10,16 @@ Script approved by Sim on Nov 18, 2026, as committed at `2d08378`; the opener's 
 
 The video shows only what runs. There is no voice call or policy answer. Two different things are on screen, and the narration separates them: a **seeded unit-level Alert** (many synthetic learners and synthetic incident reports) and **one learner's result, scored on camera**.
 
+## 0. The video as recorded and uploaded (Nov 19)
+
+**Link:** `https://youtu.be/uPHFjbYAt80` (YouTube, Unlisted, uploaded by Sim). **Length:** 2:53.1 by the file (YouTube shows 2:54); under 3 minutes. File: `ShiftReady-demo-cut-v4.mp4` on Sim's Desktop, not in the repository.
+
+**It does not follow the script in section 1.** Sim recorded one take on the live site with improvised narration (original 3:00.4). Claude cut it at Sim's request: five silent pauses removed, background hum reduced and the level raised, captions of the spoken words burned in (from an automatic transcript corrected by reading, not by ear), four on-screen notes (seeded Alert data; live huddle draft; live hand-off score as the same text as Nov 18; modeled back-test with the 0.07 false-Alert figure), and a 5-second closing card with Built, Partial, Planned, synthetic data and "Nothing here has been clinically reviewed".
+
+**Known departures, by Sim's decision (Nov 19).** Two spoken lines are inaccurate and carry no correcting note: "you are able to create an account as a learner or educator" (public sign-up creates learner accounts; educator accounts are set up by an administrator) and "the learner view is only coded here… planned to be coded into the learner's dashboard" (approved unit huddles are shown on the learner page; a guest educator's huddle is private). Claude proposed cutting or annotating both; Sim chose to keep them without notes. The huddle is approved on camera a few seconds after the draft appears. Another voice is faintly audible in the first 15 seconds; Sim kept it. The potassium cue is not named in the narration.
+
+**Not checked by Claude:** the audio by ear, and every frame (frames were sampled every 6 seconds).
+
 ## 1. Script
 
 | Time | Words | Narration | On screen |

@@ -19,7 +19,7 @@ Read from the "Project Submission" form on the Hack2skill portal in Sim's signed
 | 7 | Upload your solution deck | PDF, up to 5 MB | `submission/ShiftReady-deck.pdf` (663,888 bytes) |
 | 8 | Does any member of your team have a conflict of interest to declare? | Checkboxes, "Select all that apply" | Only the last box: `None. No member of our team has a conflict of interest to declare.` |
 | 9 | Is your solution software-based, hardware-based, or both? | One choice: Software, Hardware, Both software and hardware, Other | `Software` |
-| 10 | Share a link to a short demo video of your solution | Text, counter 0/1024. "viewable by anyone who has it", "under 3 minutes" | To be added after the S4 recording |
+| 10 | Share a link to a short demo video of your solution | Text, counter 0/1024. "viewable by anyone who has it", "under 3 minutes" | `https://youtu.be/uPHFjbYAt80` (28). Unlisted on YouTube; 2:53 |
 
 **Not on the form:** project title, one-line description, success measures, country, age, role, affiliation, team name, team size, hardware. The texts for these in sections 2.3 and 3 are not needed for the portal.
 
@@ -111,7 +111,7 @@ A prototype that shows a nurse educator when many new nurses miss the same criti
 | Live URL | `https://shiftready-mauve.vercel.app` | Checked on Nov 18 |
 | Login | None needed. Use "Continue as Guest" for the learner or the educator | Checked on Nov 18 |
 | Deck | `submission/ShiftReady-deck.pdf` | Rebuilt again on Nov 18 for the educator huddle and the test count: 16 pages, 662,633 bytes, limit 5 MB. Sim approved the wording on Nov 18; pages 3, 4, 7, 9, 11 and 15 changed and Sim approved them on Nov 18. The PDF approved before this is in git at `96c1a79` |
-| Video link | to be added | Not recorded yet (ticket S4) |
+| Video link | `https://youtu.be/uPHFjbYAt80` | Unlisted on YouTube, uploaded by Sim on Nov 19; 2:53.1 by file, shown as 2:54 by YouTube; under 3 minutes |
 
 ## 4. Confirmations
 
