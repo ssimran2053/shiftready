@@ -8,3 +8,6 @@ next-env.d.ts
 .claude/worktrees/
 CLAUDE.local.md
 coverage/
+
+# macOS folder metadata
+.DS_Store
